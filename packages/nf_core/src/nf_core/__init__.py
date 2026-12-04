@@ -20,12 +20,14 @@ from nf_core.models import (
     Season,
     Team,
 )
+from nf_core.pitch import DEFAULT_GRID, PitchGrid
 from nf_core.provenance import Provenance
 from nf_core.registry import Registry, RegistryEntry, RegistryError
 
 __all__ = [
     "PITCH_LENGTH",
     "PITCH_WIDTH",
+    "DEFAULT_GRID",
     "Action",
     "ActionResult",
     "ActionType",
@@ -37,6 +39,7 @@ __all__ = [
     "Match",
     "MatchData",
     "Phase",
+    "PitchGrid",
     "Player",
     "Provenance",
     "Registry",

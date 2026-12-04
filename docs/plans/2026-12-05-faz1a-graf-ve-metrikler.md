@@ -42,7 +42,7 @@
 
 **Durum: tamamlandı (2026-12-05 gece).** 29 test (graf nesnesi 6, dönüşüm 9, metrik 14), 5 import-linter sözleşmesi.
 
-- 25 kayıtlı metrik:
+- 26 kayıtlı metrik:
   - **Düğüm (13):** degree, in/out_degree, strength, pagerank, personalized_pagerank, hub, authority, betweenness, closeness, eigenvector, katz, flow_centrality
   - **Çift (4):** simrank, jaccard, adamic_adar, common_neighbors
   - **Graf (8):** density, clustering, global_efficiency, algebraic_connectivity, largest_eigenvalue, gini, modularity; dağılım: triad_census
