@@ -2,16 +2,26 @@
 name = "netfootball"
 version = "0.0.0"
 requires-python = ">=3.12"
-dependencies = ["nf-core"]
+dependencies = ["nf-core", "nf-adapters", "nf-storage", "nf-pipelines"]
 
 [tool.uv.sources]
 nf-core = { workspace = true }
+nf-adapters = { workspace = true }
+nf-storage = { workspace = true }
+nf-pipelines = { workspace = true }
 
 [tool.uv.workspace]
 members = ["packages/*"]
 
 [dependency-groups]
-dev = ["pytest>=8.3", "ruff>=0.8", "mypy>=1.13"]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "import-linter>=2.1",
+    "pandas-stubs>=2.2",
+    "pyarrow-stubs>=17",
+]
 
 [tool.ruff]
 line-length = 100
@@ -30,6 +40,41 @@ strict = true
 plugins = ["pydantic.mypy"]
 files = ["packages/*/src"]
 
+[[tool.mypy.overrides]]
+module = ["socceraction.*", "duckdb.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
-testpaths = ["packages"]
-addopts = "--import-mode=importlib -q"
+testpaths = ["packages", "tests"]
+addopts = "--import-mode=importlib -q -m 'not real_data'"
+markers = ["real_data: data/raw altındaki gerçek veriyi kullanır (yavaş; -m real_data ile çalıştır)"]
+
+# Paketler arası bağımlılık kuralları (mimari ilke 1 ve 2). İhlal = CI kırmızı.
+[tool.importlinter]
+root_packages = ["nf_core", "nf_adapters", "nf_storage", "nf_pipelines"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "nf_core saf çekirdektir: diğer nf_* paketlerini ve ağır kütüphaneleri import etmez"
+type = "forbidden"
+source_modules = ["nf_core"]
+forbidden_modules = [
+    "nf_adapters",
+    "nf_storage",
+    "nf_pipelines",
+    "pandas",
+    "pyarrow",
+    "duckdb",
+    "socceraction",
+]
+
+[[tool.importlinter.contracts]]
+name = "Adaptörler ve depo birbirinden bağımsızdır"
+type = "independence"
+modules = ["nf_adapters", "nf_storage"]
+
+[[tool.importlinter.contracts]]
+name = "Adaptörler ve depo iş akışlarını import etmez"
+type = "forbidden"
+source_modules = ["nf_adapters", "nf_storage"]
+forbidden_modules = ["nf_pipelines"]

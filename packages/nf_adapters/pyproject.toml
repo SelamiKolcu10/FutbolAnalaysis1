@@ -1,0 +1,22 @@
+[project]
+name = "nf-adapters"
+version = "0.1.0"
+description = "Veri sağlayıcı adaptörleri: ham veri → kanonik model"
+requires-python = ">=3.12"
+dependencies = [
+    "nf-core",
+    "pandas>=2.2",
+    "socceraction==1.5.3",
+    # socceraction'ın sabitlediği pandera 0.17, multimethod 2.x ile import edilemiyor
+    "multimethod<2",
+]
+
+[tool.uv.sources]
+nf-core = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nf_adapters"]
