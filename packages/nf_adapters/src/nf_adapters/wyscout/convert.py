@@ -256,9 +256,50 @@ def convert_match(
     """Tek maçın ham verisi → kanonik `MatchData` (adaptör sözleşmesi)."""
     match = to_match(raw_match)
     home_team_id = int(_team_side(raw_match, "home")["teamId"])
+    appearances = to_appearances(raw_match, raw_events, roles)
+    actions = to_actions(raw_events, match_id=match.match_id, home_team_id=home_team_id)
+    appearances += _repair_missing_appearances(appearances, actions, raw_events, roles)
     return MatchData(
         match=match,
         capabilities=frozenset({Capability.EVENTS, Capability.LINEUPS}),
-        appearances=tuple(to_appearances(raw_match, raw_events, roles)),
-        actions=tuple(to_actions(raw_events, match_id=match.match_id, home_team_id=home_team_id)),
+        appearances=tuple(appearances),
+        actions=tuple(actions),
     )
+
+
+def _repair_missing_appearances(
+    appearances: Sequence[Appearance],
+    actions: Sequence[Action],
+    raw_events: Iterable[RawDict],
+    roles: Mapping[int, str] | None,
+) -> list[Appearance]:
+    """Wyscout ham verisinde bazı oyuncu değişiklikleri eksik (Premier Lig 17/18: 5/380 maç).
+
+    Aksiyon yapıp kadroda görünmeyen oyuncuya, ilk aksiyon dakikasından maç sonuna kadar
+    yedek kaydı açılır. Böylece "aksiyonu olan her oyuncunun kadro kaydı var" sözleşmesi korunur.
+    """
+    periods = _period_minutes(raw_events)
+    duration = sum(periods) or _DEFAULT_MATCH_MINUTES
+    known = {(a.team_id, a.player_id) for a in appearances}
+    first_minute: dict[tuple[str, str], int] = {}
+    for act in actions:
+        if act.player_id is None or (act.team_id, act.player_id) in known:
+            continue
+        offset = sum(periods[: act.period_id - 1])
+        minute = min(offset + int(act.time_seconds // 60), duration)
+        key = (act.team_id, act.player_id)
+        first_minute[key] = min(first_minute.get(key, minute), minute)
+
+    roles = roles or {}
+    return [
+        Appearance(
+            match_id=actions[0].match_id,
+            team_id=team_id,
+            player_id=player_id,
+            is_starter=False,
+            minute_in=minute,
+            minute_out=duration,
+            position=roles.get(int(player_id.split(":")[1])),
+        )
+        for (team_id, player_id), minute in sorted(first_minute.items())
+    ]

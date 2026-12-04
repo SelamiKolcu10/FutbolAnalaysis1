@@ -107,6 +107,15 @@ def test_actions_are_spadl_on_canonical_pitch(
     assert [a.action_id for a in actions] == list(range(len(actions)))
 
 
+def test_missing_substitution_is_repaired(raw_match: dict[str, Any], raw_events: list[Any]) -> None:
+    """Ham veride değişikliği kayıtlı olmayan ama aksiyon yapan oyuncuya kadro kaydı açılır."""
+    extra = dict(raw_events[6], id=99, playerId=15, eventSec=600.0)  # 2. yarı 10. dk
+    md = convert_match(raw_match, [*raw_events[:7], extra, raw_events[7]])
+    app = next(a for a in md.appearances if a.player_id == "wyscout:15")
+    assert (app.team_id, app.is_starter) == ("wyscout:1", False)
+    assert (app.minute_in, app.minute_out) == (56, 91)  # 1. yarı 46 dk + 10
+
+
 # --- Adaptör sözleşme testleri: her adaptörün MatchData çıktısı bunları sağlamalı ---
 
 

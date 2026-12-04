@@ -32,7 +32,7 @@ def download_open_data(root: Path) -> None:
     root.mkdir(parents=True, exist_ok=True)
     for name, url in DATASET_URLS.items():
         target = root / f"{name}.download"
-        print(f"indiriliyor: {name} ← {url}")
+        print(f"indiriliyor: {name} <- {url}")
         urllib.request.urlretrieve(url, target)  # noqa: S310 — sabit, güvenilir URL
         store_download(target, name, root)
 
