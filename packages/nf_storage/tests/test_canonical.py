@@ -100,3 +100,12 @@ def test_invalid_tenant_rejected(tmp_path: Path, bad: str) -> None:
 def test_unknown_table_rejected(tmp_path: Path) -> None:
     with pytest.raises(StorageError, match="tablo"):
         CanonicalParquetStore(tmp_path, tenant_id="public").read("nope")
+
+
+def test_read_all_match_data_groups_by_match(tmp_path: Path) -> None:
+    store = CanonicalParquetStore(tmp_path, tenant_id="public")
+    originals = [_match_data("wyscout:1000"), _match_data("wyscout:1001", n_actions=5)]
+    store.write_match_data("p", originals)
+    got = store.read_all_match_data()
+    assert sorted(got, key=lambda m: m.match.match_id) == originals
+    assert store.read_all_match_data(competition_id="wyscout:999") == []

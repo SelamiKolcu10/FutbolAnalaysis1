@@ -35,3 +35,12 @@
 - Gerçek veri (`real_data`): 20 takımın sezonluk pas ağı kurulur; her takımda ≥ 11 düğüm; kenar ağırlık toplamı başarılı pas sayısıyla tutarlı.
 
 ## Sonuç (uygulama sonunda doldurulur)
+
+**Durum: tamamlandı (2026-12-05 gece).** 11 birim test + 3 gerçek veri testi.
+
+- Premier Lig 17/18'de 20 takımın sezonluk pas ağı kuruluyor. Her takımda ≥ 11 oyuncu düğümü var; kenar toplamı başarılı pasların %80–100'ü (alıcısı bulunamayan paslar hariç). Lig çapında `player_zone` grafında 400+ oyuncu ve 24 bölge var.
+- `read_all_match_data`: tüm lig (380 maç, 484 bin aksiyon) 5,7 sn'de okunuyor.
+- **Pres zinciri seyrek:** takım başına sezonda 26–58 zincir.
+  - Neden: socceraction'ın Wyscout → SPADL dönüşümü savunma ikili mücadelelerinin çoğunu düşürüyor (sezonda yalnızca 3.350 `tackle`, 33.869 `interception`).
+  - Ara çözüm: rakip possession'ı içinde kalma şartı kaldırıldı (ikinci top kazanmaları da sayılıyor).
+  - Kalıcı çözüm (sonraki iş): Wyscout adaptöründe "Ground defending duel" olaylarını `tackle` olarak korumak veya 360/takip verisi (Faz 6).

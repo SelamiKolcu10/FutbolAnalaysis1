@@ -1,5 +1,10 @@
-"""DefensiveChainNetwork: pres zinciri. A rakip possession'ında savunma aksiyonu yaptı,
-kısa süre içinde takım arkadaşı B topu kazandı → A → B."""
+"""DefensiveChainNetwork: pres zinciri. Takım arkadaşı B'nin topu kazanmasından önceki kısa
+pencerede A savunma aksiyonu yaptı → A → B.
+
+A'nın aksiyonu başarısız müdahale/faul olabileceği gibi, A'nın kısa süreli top kazanıp topu
+yeniden kaybetmesi (ikinci top) de olabilir. Wyscout SPADL'de ikili mücadelelerin çoğu
+`tackle` olarak gelmediği için rakip possession'ı içinde kalma şartı aranmaz (v1.0.0).
+"""
 
 from collections.abc import Iterable, Sequence
 
@@ -67,7 +72,6 @@ def build_defensive_chain(
                     and p.action_type in DEFENSIVE_TYPES
                     and p.player_id is not None
                     and p.player_id != winner.player_id
-                    and owners[p.possession_id] != team_id  # type: ignore[index]
                     and in_phases(p, phase_set)
                 ):
                     pressers.add(p.player_id)

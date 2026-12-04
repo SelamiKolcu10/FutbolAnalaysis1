@@ -47,6 +47,19 @@ class StorageError(Exception):
     pass
 
 
+def _assemble(match: Match, appearances: list[Appearance], actions: list[Action]) -> MatchData:
+    """Okunan satırlardan MatchData. Yetenekler saklanmaz; içerikten türetilir."""
+    caps = {Capability.EVENTS} if actions else set()
+    if appearances:
+        caps.add(Capability.LINEUPS)
+    return MatchData(
+        match=match,
+        capabilities=frozenset(caps),
+        appearances=tuple(appearances),
+        actions=tuple(sorted(actions, key=lambda a: a.action_id)),
+    )
+
+
 def _safe_part(part: str) -> str:
     """Parça adını dosya adına çevirir (Windows'ta `:` ve `/` geçersiz)."""
     return _UNSAFE_CHARS.sub("_", part)
@@ -101,17 +114,29 @@ class CanonicalParquetStore:
         if not matches:
             raise StorageError(f"maç bulunamadı: {match_id} (kiracı {self.tenant_id})")
         appearances = self._read("appearances", Appearance, key)
-        actions = sorted(self._read("actions", Action, key), key=lambda a: a.action_id)
-        # Yetenekler saklanmaz; içerikten türetilir.
-        caps = {Capability.EVENTS} if actions else set()
-        if appearances:
-            caps.add(Capability.LINEUPS)
-        return MatchData(
-            match=matches[0],
-            capabilities=frozenset(caps),
-            appearances=tuple(appearances),
-            actions=tuple(actions),
-        )
+        actions = self._read("actions", Action, key)
+        return _assemble(matches[0], appearances, actions)
+
+    def read_all_match_data(self, competition_id: str | None = None) -> list[MatchData]:
+        """Tüm maçlar (isteğe bağlı yarışma filtresi), tabloları bir kez okuyarak.
+
+        Lig ölçeğinde graf kurmak için; maç maç `read_match_data` çağırmaktan çok daha hızlı.
+        """
+        where = ("competition_id", competition_id) if competition_id else None
+        matches = self._read("matches", Match, where)
+        ids = {m.match_id for m in matches}
+        apps: dict[str, list[Appearance]] = {}
+        for a in self._read("appearances", Appearance, None):
+            if a.match_id in ids:
+                apps.setdefault(a.match_id, []).append(a)
+        acts: dict[str, list[Action]] = {}
+        for x in self._read("actions", Action, None):
+            if x.match_id in ids:
+                acts.setdefault(x.match_id, []).append(x)
+        return [
+            _assemble(m, apps.get(m.match_id, []), acts.get(m.match_id, []))
+            for m in sorted(matches, key=lambda m: (m.kickoff is None, m.kickoff, m.match_id))
+        ]
 
     def connect(self) -> duckdb.DuckDBPyConnection:
         """Bellek içi DuckDB bağlantısı; bu kiracının her dolu tablosu için bir görünüm."""
