@@ -4,5 +4,6 @@
 - Paketler `packages/<ad>/src/<ad>/`, testler `packages/<ad>/tests/`. Bağımlılık tek yönlü; `nf_core` hiçbir `nf_*` paketini import etmez.
 - Çekirdek saftır: `nf_core`, `nf_graph`, `nf_engines` dosya/ağ/DB erişimi yapmaz. G/Ç yalnızca `nf_adapters`, `nf_storage`.
 - Yeni builder/metrik/motor = yeni dosya + registry dekoratörü; mevcut kod değişmez.
-- Komutlar: `uv run pytest`, `uv run ruff check .`, `uv run ruff format .`, `uv run mypy`.
+- Komutlar: `uv run pytest`, `uv run ruff check .`, `uv run ruff format .`, `uv run mypy`, `uv run lint-imports`. Gerçek veri testleri: `uv run pytest -m real_data`.
+- Veri: ham `data/raw/` (indir: `uv run python -m nf_adapters.wyscout.download`), kanonik `data/canonical/<kiracı>/` (yükle: `uv run python -m nf_pipelines.load_wyscout_open`). İkisi de git'e girmez; dosyaları bütünüyle okuma, DuckDB ile sorgula.
 - Gizli bilgiler `.env` (git'e girmez). Kod tanımlayıcıları İngilizce, yorum/hata mesajları Türkçe.

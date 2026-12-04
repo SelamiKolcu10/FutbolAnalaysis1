@@ -51,3 +51,13 @@ docs/adr/0002-kanonik-toplu-bicim.md
 6. **ADR 0002**, `CLAUDE.md` komut güncellemesi (`uv run lint-imports`), CI'ya `lint-imports` adımı.
 
 ## Sonuç (uygulama sonunda doldurulur)
+
+**Durum: tamamlandı (2026-12-05 gece).**
+
+- Premier Lig 2017/18 kanonik Parquet'te: 380 maç, 483.899 aksiyon, 10.448 kadro kaydı, 20 takım, 515 oyuncu. Koordinatlar [0,105]×[0,68]. Her maçta takım başına 11 ilk oyuncu.
+- En sık aksiyonlar: pas 324.697, top kesme 33.869, top sürme 33.228, taç 16.980, orta 12.251. 3.037 aksiyonun oyuncusu yok (Wyscout'ta oyuncusuz olaylar).
+- Planlanmamış iki bulgu:
+  - Wyscout ham verisinde 5 maçta oyuncu değişikliği kaydı eksik. Adaptör, aksiyon yapan ama kadroda olmayan oyuncuya yedek kaydı açıyor; testi var.
+  - Bağımlılık çakışması: socceraction → NumPy 1.x. Bu yüzden `pyarrow<21` ve `multimethod<2` sabitlendi (ADR 0002).
+- Yükleme süresi ~5 dk (380 maç). Darboğaz socceraction dönüşümü. Şimdilik yeterli.
+- Testler: 57 birim/sözleşme testi + 3 gerçek veri testi (`-m real_data`). import-linter: 3 sözleşme korunuyor.
