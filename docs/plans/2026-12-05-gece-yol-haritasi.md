@@ -20,7 +20,7 @@ Kullanıcı kararları (2026-12-05):
 
 ## Bloklar (sırayla)
 
-**İlerleme:** [x] Blok 0 (settings.json hariç) · [x] Blok 1 Faz 0a · [x] Blok 2 Faz 0b · [ ] Blok 3 Faz 0c · [ ] Blok 4 Faz 1a · [ ] Blok 5 Faz 1b · [ ] Blok 6 Faz 1c · [ ] Blok 7
+**İlerleme:** [x] Blok 0 (settings.json hariç) · [x] Blok 1 Faz 0a · [x] Blok 2 Faz 0b · [x] Blok 3 Faz 0c · [ ] Blok 4 Faz 1a · [ ] Blok 5 Faz 1b · [ ] Blok 6 Faz 1c · [ ] Blok 7
 
 ### Blok 0 — Hazırlık
 - `git checkout -b gece-calismasi`
@@ -83,7 +83,9 @@ Kullanıcı kararları (2026-12-05):
 ## Sabah kontrol et (gece boyunca doldurulacak)
 - Görev 8 CI doğrulaması: dalı push edip Actions'ı kontrol et.
 - `.claude/settings.json` yazılamadı: Katman güvenlik kancası [K-060] ajanın ayar dosyasına yazmasını engelliyor. Faz 0a planındaki `deny` listesini (ve istersen allow listesini) kendin ekle.
-- (Gece alınan varsayılan kararlar ve atlanan adımlar buraya eklenecek.)
+- Faz 0b: Wyscout eksik oyuncu değişikliği onarımı ve `pyarrow<21` sabitlemesi (ADR 0002). Bir göz at.
+- Faz 0c: faz kuralları gerçek veriye göre değişti (kontrolsüz dokunuş, geçiş penceresi 5 sn). Dağılım ve gerekçe `docs/plans/2026-12-05-faz0c-possession-faz.md` sonunda. Futbol tanımları açısından onayın gerekli.
+- (Diğer varsayılan kararlar aşağıya eklenecek.)
 
 ## Doğrulama (her blok sonunda)
 - `uv run pytest -q --tb=short`
