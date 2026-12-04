@@ -9,6 +9,7 @@ from nf_core.models.action import (
 from nf_core.models.base import CanonicalModel
 from nf_core.models.entities import Competition, Match, Player, Season, Team
 from nf_core.models.lineup import Appearance
+from nf_core.models.match_data import MatchData
 from nf_core.models.phase import Phase
 
 __all__ = [
@@ -22,6 +23,7 @@ __all__ = [
     "CanonicalModel",
     "Competition",
     "Match",
+    "MatchData",
     "Phase",
     "Player",
     "Season",
