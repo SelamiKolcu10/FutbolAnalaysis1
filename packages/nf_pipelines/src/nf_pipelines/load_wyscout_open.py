@@ -3,8 +3,8 @@
 Kullanım:
     uv run python -m nf_pipelines.load_wyscout_open --area England
 
-Bir bölgenin (lig/turnuva) tüm maçlarını dönüştürür, possession ve faz etiketler (nf_enrich)
-ve `<out>/<tenant>/` altına yazar.
+Bir bölgenin (lig/turnuva) tüm maçlarını dönüştürür, possession/faz etiketler ve xT
+hesaplar (nf_enrich), `<out>/<tenant>/` altına yazar; xT modeli `<models>/xt/` altına.
 Dönüştürülemeyen maçlar atlanır ve özetle birlikte raporlanır.
 """
 
@@ -25,6 +25,7 @@ from nf_adapters.wyscout.ids import wyscout_id
 from nf_adapters.wyscout.raw import WyscoutOpenData
 from nf_core import MatchData
 from nf_enrich.phases import enrich_match
+from nf_enrich.xt import apply_xt, fit_xt
 from nf_storage.canonical import CanonicalParquetStore
 
 
@@ -35,9 +36,16 @@ class LoadSummary:
     appearances: int = 0
     actions: int = 0
     failures: list[tuple[int, str]] = field(default_factory=list)
+    xt_model_path: Path | None = None
 
 
-def load_area(raw_root: Path, out_root: Path, area: str, tenant_id: str = "public") -> LoadSummary:
+def load_area(
+    raw_root: Path,
+    out_root: Path,
+    area: str,
+    tenant_id: str = "public",
+    models_root: Path | None = None,
+) -> LoadSummary:
     data = WyscoutOpenData(raw_root)
     raw_matches = data.matches(area)
     if not raw_matches:
@@ -65,6 +73,15 @@ def load_area(raw_root: Path, out_root: Path, area: str, tenant_id: str = "publi
         if i % 50 == 0:
             print(f"  {i}/{len(raw_matches)} maç dönüştürüldü", flush=True)
 
+    # xT sezonun tamamında fit edilip uygulanır (geriye dönük testte tarih kesmeli fit gerekir)
+    xt_model = fit_xt((a for md in converted for a in md.actions), data_version=part)
+    converted = [apply_xt(md, xt_model) for md in converted]
+    if models_root is not None:
+        model_dir = models_root / "xt" / tenant_id
+        model_dir.mkdir(parents=True, exist_ok=True)
+        summary.xt_model_path = model_dir / f"{part.replace(':', '_')}.json"
+        summary.xt_model_path.write_text(xt_model.model_dump_json(), encoding="utf-8")
+
     team_ids = {t for md in converted for t in (md.match.home_team_id, md.match.away_team_id)}
     player_ids = {a.player_id for md in converted for a in md.appearances}
     teams = [to_team(t) for t in data.teams() if wyscout_id(t["wyId"]) in team_ids]
@@ -89,11 +106,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=Path("data/canonical"))
     parser.add_argument("--area", default="England")
     parser.add_argument("--tenant", default="public")
+    parser.add_argument("--models", type=Path, default=Path("data/models"))
     args = parser.parse_args(argv)
 
     print(f"yükleniyor: {args.area} <- {args.raw}", flush=True)
-    s = load_area(args.raw, args.out, args.area, args.tenant)
+    s = load_area(args.raw, args.out, args.area, args.tenant, args.models)
     print(f"parça={s.part} maç={s.matches} kadro={s.appearances} aksiyon={s.actions}")
+    print(f"xT modeli: {s.xt_model_path}")
     for match_id, error in s.failures:
         print(f"  ATLANDI maç {match_id}: {error}")
     return 1 if s.failures else 0

@@ -24,3 +24,9 @@ def test_zone_center() -> None:
 def test_grid_must_be_positive() -> None:
     with pytest.raises(ValidationError):
         PitchGrid(columns=0, rows=4)
+
+
+def test_cell_indices() -> None:
+    assert DEFAULT_GRID.cell(0.0, 0.0) == (0, 0)
+    assert DEFAULT_GRID.cell(105.0, 68.0) == (5, 3)
+    assert PitchGrid(columns=16, rows=12).cell(104.9, 0.1) == (15, 0)

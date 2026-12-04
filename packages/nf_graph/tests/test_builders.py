@@ -145,3 +145,21 @@ def test_multi_match_scope() -> None:
 def test_unknown_builder() -> None:
     with pytest.raises(Exception, match="bulunamadı"):
         build("nope", [_match_data()], team_id="t1")
+
+
+def test_pass_network_xt_weight_sums_positive_threat() -> None:
+    md = _match_data()
+    xts = {0: 0.1, 1: -0.05, 2: 0.2, 8: 0.03}
+    actions = tuple(a.model_copy(update={"xt": xts.get(a.action_id, 0.0)}) for a in md.actions)
+    g = build(
+        "pass_network", [md.model_copy(update={"actions": actions})], team_id="t1", weight="xt"
+    )
+    w = _weights(g)
+    assert w[("p1", "p2")] == pytest.approx(0.33)
+    assert w[("p2", "p1")] == 0.0
+    assert g.card.weight == "xt"
+
+
+def test_pass_network_xt_requires_enrichment() -> None:
+    with pytest.raises(ValueError, match="xT"):
+        build("pass_network", [_match_data()], team_id="t1", weight="xt")

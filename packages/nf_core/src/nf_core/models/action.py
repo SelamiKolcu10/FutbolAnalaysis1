@@ -71,3 +71,4 @@ class Action(CanonicalModel):
     end_y: float = Field(ge=0, le=PITCH_WIDTH)
     possession_id: int | None = None
     phase: Phase | None = None
+    xt: float | None = None  # zenginleştirme: Expected Threat katkısı (nf_enrich.xt)

@@ -18,9 +18,19 @@ VERSION = "1.0.0"
 
 @builders.register("pass_network", requires={Capability.EVENTS}, version=VERSION)
 def build_pass_network(
-    matches: Sequence[MatchData], *, team_id: str, phases: Iterable[Phase] = ()
+    matches: Sequence[MatchData],
+    *,
+    team_id: str,
+    phases: Iterable[Phase] = (),
+    weight: str = "count",
 ) -> Graph:
-    """Düğüm = oyuncu (ort. konum, aksiyon ve pas sayısı); kenar passer → alıcı, ağırlık = pas."""
+    """Düğüm = oyuncu (ort. konum, aksiyon ve pas sayısı); kenar passer → alıcı.
+
+    weight="count": başarılı pas sayısı; weight="xt": pasların ürettiği pozitif xT toplamı
+    (aksiyonlarda `xt` alanı dolu olmalı, bkz. nf_enrich.xt).
+    """
+    if weight not in ("count", "xt"):
+        raise ValueError(f"bilinmeyen ağırlık: {weight!r} (count | xt)")
     phase_set = frozenset(phases)
     weights: dict[tuple[str, str], float] = {}
     positions: dict[str, list[tuple[float, float]]] = {}
@@ -36,7 +46,13 @@ def build_pass_network(
         for p, receiver in successful_passes(md):
             if p.team_id == team_id and in_phases(p, phase_set):
                 key = (str(p.player_id), str(receiver.player_id))
-                weights[key] = weights.get(key, 0.0) + 1.0
+                if weight == "xt":
+                    if p.xt is None:
+                        raise ValueError("aksiyonlarda xT yok; önce nf_enrich.xt uygulanmalı")
+                    value = max(p.xt, 0.0)
+                else:
+                    value = 1.0
+                weights[key] = weights.get(key, 0.0) + value
 
     players = sorted(set(passes) | {r for _, r in weights})
     nodes = []
@@ -57,7 +73,7 @@ def build_pass_network(
             )
         )
     return Graph(
-        card=make_card("pass_network", VERSION, matches, team_id, phase_set),
+        card=make_card("pass_network", VERSION, matches, team_id, phase_set, weight=weight),
         nodes=tuple(nodes),
         edges=tuple(Edge(source=s, target=t, weight=w) for (s, t), w in sorted(weights.items())),
     )

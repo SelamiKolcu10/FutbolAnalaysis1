@@ -107,6 +107,16 @@ def test_actions_are_spadl_on_canonical_pitch(
     assert [a.action_id for a in actions] == list(range(len(actions)))
 
 
+def test_every_team_attacks_left_to_right(raw_events: list[Any]) -> None:
+    """Wyscout konumları aksiyonu yapan takımın bakışından; kanonikte de öyle kalmalı.
+    Deplasmanın (10, 50) noktasından pası kendi kalesine yakın: x ≈ 10.5, y ≈ 34."""
+    actions = to_actions(raw_events, match_id="wyscout:1000", home_team_id=1)
+    away_first = next(a for a in actions if a.team_id == "wyscout:2")
+    assert away_first.start_x == pytest.approx(10.5)
+    home_shot = next(a for a in actions if a.action_type is ActionType.SHOT)
+    assert home_shot.start_x > 52.5
+
+
 def test_missing_substitution_is_repaired(raw_match: dict[str, Any], raw_events: list[Any]) -> None:
     """Ham veride değişikliği kayıtlı olmayan ama aksiyon yapan oyuncuya kadro kaydı açılır."""
     extra = dict(raw_events[6], id=99, playerId=15, eventSec=600.0)  # 2. yarı 10. dk

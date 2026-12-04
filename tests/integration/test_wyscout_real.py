@@ -67,3 +67,22 @@ def test_possessions_per_match_plausible(q: Query) -> None:
         " (select match_id, count(distinct possession_id) n from actions group by 1)"
     )
     assert lo >= 150 and hi <= 450
+
+
+def test_every_team_attacks_left_to_right(q: Query) -> None:
+    """Kanonik yön sözleşmesi: hem ev sahibi hem deplasman şutları rakip kaleye yakın."""
+    rows = q(
+        "select a.team_id = m.home_team_id, avg(start_x) from actions a"
+        " join matches m using (match_id) where action_type = 'shot' group by 1"
+    )
+    assert len(rows) == 2 and all(avg_x > 80 for _, avg_x in rows)
+
+
+def test_xt_model_increases_towards_goal() -> None:
+    import json
+
+    path = Path("data/models/xt/public/wyscout_364__wyscout_181150.json")
+    values = json.loads(path.read_text(encoding="utf-8"))["values"]
+    col_means = [sum(col) / len(col) for col in values]
+    assert col_means[-1] > 5 * col_means[0]
+    assert col_means == sorted(col_means)

@@ -48,13 +48,13 @@ Dönem başlangıcındaki (santra) possession açık oyunda kazanılmış sayıl
    - Kural eklenince: maç başına ort. 282 possession (205–351), ort. 4,5 aksiyon, medyan süre 4,8 sn, tek aksiyonlu oranı %20.
 2. **Geçiş penceresi 10 sn yerine 5 sn** (karşı-pres "5 saniye kuralı"). 10 sn'de aksiyonların %40'ı hücuma geçiş sayılıyordu.
 
-Premier Lig 17/18 faz dağılımı (v1.0.0):
+Premier Lig 17/18 faz dağılımı (v1.0.0). Faz 1c'deki yön düzeltmesinden sonra yeniden ölçüldü; ilk ölçümde deplasman aksiyonları ters yöndeydi, bu yüzden build_up %25,6, attack %28,2 çıkmıştı:
 
 | Faz | Pay |
 | --- | --- |
-| attack | %28,2 |
-| build_up | %25,6 |
+| attack | %31,7 |
 | transition_to_attack | %24,7 |
+| build_up | %22,1 |
 | set_piece | %10,2 |
 | defence | %9,3 |
 | transition_to_defence | %2,0 |

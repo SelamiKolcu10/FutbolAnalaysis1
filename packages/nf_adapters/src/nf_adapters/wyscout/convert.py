@@ -11,6 +11,7 @@ from typing import Any
 
 import pandas as pd
 from socceraction.spadl import config as spadl_config
+from socceraction.spadl import play_left_to_right
 from socceraction.spadl.wyscout import convert_to_actions
 
 from nf_adapters.wyscout.ids import external_ids, wyscout_id
@@ -228,6 +229,8 @@ def to_actions(raw_events: Sequence[RawDict], *, match_id: str, home_team_id: in
     if not raw_events:
         return []
     spadl = convert_to_actions(_events_frame(raw_events), home_team_id)
+    # socceraction SPADL'inde deplasman sağdan sola hücum eder; kanonikte her takım soldan sağa
+    spadl = play_left_to_right(spadl, home_team_id)
     return [
         Action(
             action_id=int(r["action_id"]),

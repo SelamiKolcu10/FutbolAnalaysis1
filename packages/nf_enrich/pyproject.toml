@@ -3,7 +3,7 @@ name = "nf-enrich"
 version = "0.1.0"
 description = "Kanonik veriye türetilmiş alanlar: possession, faz, saha bölgeleri, xT"
 requires-python = ">=3.12"
-dependencies = ["nf-core"]
+dependencies = ["nf-core", "numpy>=1.26"]
 
 [tool.uv.sources]
 nf-core = { workspace = true }

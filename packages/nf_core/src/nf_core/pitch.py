@@ -12,10 +12,15 @@ class PitchGrid(CanonicalModel):
     columns: int = Field(default=6, gt=0)  # boyuna (x) bölme
     rows: int = Field(default=4, gt=0)  # enine (y) bölme
 
-    def zone_of(self, x: float, y: float) -> str:
+    def cell(self, x: float, y: float) -> tuple[int, int]:
+        """(sütun, satır); saha dışına taşan koordinatlar kenar hücreye sıkıştırılır."""
         col = min(int(x / (PITCH_LENGTH / self.columns)), self.columns - 1)
         row = min(int(y / (PITCH_WIDTH / self.rows)), self.rows - 1)
-        return f"z{max(col, 0)}_{max(row, 0)}"
+        return max(col, 0), max(row, 0)
+
+    def zone_of(self, x: float, y: float) -> str:
+        col, row = self.cell(x, y)
+        return f"z{col}_{row}"
 
     def zones(self) -> list[str]:
         return [f"z{c}_{r}" for c in range(self.columns) for r in range(self.rows)]

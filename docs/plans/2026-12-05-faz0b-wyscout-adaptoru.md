@@ -61,3 +61,5 @@ docs/adr/0002-kanonik-toplu-bicim.md
   - Bağımlılık çakışması: socceraction → NumPy 1.x. Bu yüzden `pyarrow<21` ve `multimethod<2` sabitlendi (ADR 0002).
 - Yükleme süresi ~5 dk (380 maç). Darboğaz socceraction dönüşümü. Şimdilik yeterli.
 - Testler: 57 birim/sözleşme testi + 3 gerçek veri testi (`-m real_data`). import-linter: 3 sözleşme korunuyor.
+
+- **Sonradan bulunan hata (Faz 1c'de düzeltildi):** socceraction SPADL'inde deplasman sağdan sola hücum ediyor. Kanonik "her takım soldan sağa" kuralı için `play_left_to_right` eksikti. xT matrisi U şeklinde çıkınca fark edildi. Düzeltildi; birim testi ve gerçek veri sözleşme testi (`test_every_team_attacks_left_to_right`) eklendi.

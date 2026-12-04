@@ -562,10 +562,14 @@ version = "0.1.0"
 source = { editable = "packages/nf_enrich" }
 dependencies = [
     { name = "nf-core" },
+    { name = "numpy" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "nf-core", editable = "packages/nf_core" }]
+requires-dist = [
+    { name = "nf-core", editable = "packages/nf_core" },
+    { name = "numpy", specifier = ">=1.26" },
+]
 
 [[package]]
 name = "nf-graph"

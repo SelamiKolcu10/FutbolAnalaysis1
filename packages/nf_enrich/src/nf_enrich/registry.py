@@ -4,6 +4,7 @@ from collections.abc import Callable
 
 from nf_core import MatchData, Registry
 
-Enricher = Callable[[MatchData], MatchData]
+# İlk argüman MatchData; ek parametreler (kurallar, fit edilmiş model) zenginleştiriciye özgü
+Enricher = Callable[..., MatchData]
 
 enrichers: Registry[Enricher] = Registry[Enricher]("enricher")
