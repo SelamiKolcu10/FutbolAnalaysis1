@@ -3,7 +3,7 @@ name = "nf-storage"
 version = "0.1.0"
 description = "Depo uygulamaları: kanonik katman için Parquet + DuckDB"
 requires-python = ">=3.12"
-dependencies = ["nf-core", "pyarrow>=17", "duckdb>=1.1"]
+dependencies = ["nf-core", "pyarrow>=17,<21", "duckdb>=1.1"]
 
 [tool.uv.sources]
 nf-core = { workspace = true }

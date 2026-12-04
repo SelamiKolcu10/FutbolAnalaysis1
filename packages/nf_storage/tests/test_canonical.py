@@ -1,0 +1,102 @@
+from datetime import UTC, date, datetime
+from pathlib import Path
+
+import pytest
+
+from nf_core import Action, Appearance, Capability, Match, MatchData, Player
+from nf_storage.canonical import CanonicalParquetStore, StorageError
+
+
+def _match_data(match_id: str, n_actions: int = 3) -> MatchData:
+    match = Match(
+        match_id=match_id,
+        competition_id="wyscout:364",
+        season_id="wyscout:181150",
+        home_team_id="wyscout:1",
+        away_team_id="wyscout:2",
+        kickoff=datetime(2017, 8, 11, 18, 45, tzinfo=UTC),
+        home_score=1,
+        away_score=0,
+        external_ids={"wyscout": match_id.split(":")[1]},
+    )
+    actions = tuple(
+        Action(
+            action_id=i,
+            match_id=match_id,
+            period_id=1,
+            time_seconds=float(i),
+            team_id="wyscout:1" if i % 2 == 0 else "wyscout:2",
+            player_id="wyscout:11" if i % 2 == 0 else None,
+            action_type="pass",
+            result="success",
+            bodypart="foot",
+            start_x=10.0,
+            start_y=20.0,
+            end_x=30.5,
+            end_y=40.0,
+        )
+        for i in range(n_actions)
+    )
+    apps = (
+        Appearance(
+            match_id=match_id,
+            team_id="wyscout:1",
+            player_id="wyscout:11",
+            is_starter=True,
+            minute_in=0,
+            minute_out=90,
+            position="GK",
+        ),
+    )
+    return MatchData(
+        match=match,
+        capabilities=frozenset({Capability.EVENTS, Capability.LINEUPS}),
+        appearances=apps,
+        actions=actions,
+    )
+
+
+def test_match_data_round_trip(tmp_path: Path) -> None:
+    store = CanonicalParquetStore(tmp_path, tenant_id="public")
+    originals = [_match_data("wyscout:1000"), _match_data("wyscout:1001", n_actions=5)]
+    store.write_match_data("wyscout:364/wyscout:181150", originals)
+
+    got = store.read_match_data("wyscout:1001")
+    assert got == originals[1]
+
+
+def test_write_entities_and_read_back(tmp_path: Path) -> None:
+    store = CanonicalParquetStore(tmp_path, tenant_id="public")
+    players = [Player(player_id="wyscout:11", name="Özil", birth_date=date(1988, 10, 15))]
+    path = store.write("players", "wyscout:364", players)
+    assert ":" not in path.name and path.exists()
+    assert store.read("players") == players
+
+
+def test_duckdb_views(tmp_path: Path) -> None:
+    store = CanonicalParquetStore(tmp_path, tenant_id="public")
+    store.write_match_data("p", [_match_data("wyscout:1000"), _match_data("wyscout:1001", 5)])
+    con = store.connect()
+    assert con.execute("select count(*) from matches").fetchone() == (2,)
+    assert con.execute("select count(*) from actions").fetchone() == (8,)
+
+
+def test_tenants_are_isolated(tmp_path: Path) -> None:
+    CanonicalParquetStore(tmp_path, tenant_id="club_a").write_match_data(
+        "p", [_match_data("wyscout:1000")]
+    )
+    other = CanonicalParquetStore(tmp_path, tenant_id="club_b")
+    assert other.read("matches") == []
+    with pytest.raises(StorageError, match="bulunamadı"):
+        other.read_match_data("wyscout:1000")
+
+
+@pytest.mark.parametrize("bad", ["", "../x", "a/b", "a:b"])
+def test_invalid_tenant_rejected(tmp_path: Path, bad: str) -> None:
+    with pytest.raises(StorageError, match="kiracı"):
+        CanonicalParquetStore(tmp_path, tenant_id=bad)
+
+
+def test_unknown_table_rejected(tmp_path: Path) -> None:
+    with pytest.raises(StorageError, match="tablo"):
+        CanonicalParquetStore(tmp_path, tenant_id="public").read("nope")
