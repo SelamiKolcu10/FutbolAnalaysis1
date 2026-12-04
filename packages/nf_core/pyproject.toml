@@ -1,0 +1,13 @@
+[project]
+name = "nf-core"
+version = "0.1.0"
+description = "Kanonik model, sözleşmeler ve registry — saf çekirdek"
+requires-python = ">=3.12"
+dependencies = ["pydantic>=2.8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nf_core"]
