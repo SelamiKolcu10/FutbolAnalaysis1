@@ -24,13 +24,14 @@ class MatchData(CanonicalModel):
         if self.appearances and Capability.LINEUPS not in self.capabilities:
             raise ValueError("kadro var ama 'lineups' yeteneği beyan edilmemiş")
 
-        match_id = self.match.match_id
-        records = (*self.actions, *self.appearances)
-        if any(r.match_id != match_id for r in records):
+        # (match_id, team_id) çiftleri: aksiyonlar ve kadro aynı kurallara tabi
+        keys = [(a.match_id, a.team_id) for a in self.actions]
+        keys += [(p.match_id, p.team_id) for p in self.appearances]
+        if any(m != self.match.match_id for m, _ in keys):
             raise ValueError("tüm kayıtlar aynı maça ait olmalı")
 
         teams = {self.match.home_team_id, self.match.away_team_id}
-        if any(r.team_id not in teams for r in records):
+        if any(t not in teams for _, t in keys):
             raise ValueError("kayıttaki takım bu maçta oynamıyor")
 
         ids = [a.action_id for a in self.actions]
