@@ -4,21 +4,35 @@ __version__ = "0.1.0"
 
 from nf_core.capabilities import Capability, missing_capabilities
 from nf_core.models import (
+    PITCH_LENGTH,
+    PITCH_WIDTH,
+    Action,
+    ActionResult,
+    ActionType,
     Appearance,
+    BodyPart,
     CanonicalModel,
     Competition,
     Match,
+    Phase,
     Player,
     Season,
     Team,
 )
 
 __all__ = [
+    "PITCH_LENGTH",
+    "PITCH_WIDTH",
+    "Action",
+    "ActionResult",
+    "ActionType",
     "Appearance",
+    "BodyPart",
     "CanonicalModel",
     "Capability",
     "Competition",
     "Match",
+    "Phase",
     "Player",
     "Season",
     "Team",

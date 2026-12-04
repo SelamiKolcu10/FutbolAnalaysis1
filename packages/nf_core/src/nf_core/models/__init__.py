@@ -1,5 +1,29 @@
+from nf_core.models.action import (
+    PITCH_LENGTH,
+    PITCH_WIDTH,
+    Action,
+    ActionResult,
+    ActionType,
+    BodyPart,
+)
 from nf_core.models.base import CanonicalModel
 from nf_core.models.entities import Competition, Match, Player, Season, Team
 from nf_core.models.lineup import Appearance
+from nf_core.models.phase import Phase
 
-__all__ = ["Appearance", "CanonicalModel", "Competition", "Match", "Player", "Season", "Team"]
+__all__ = [
+    "PITCH_LENGTH",
+    "PITCH_WIDTH",
+    "Action",
+    "ActionResult",
+    "ActionType",
+    "Appearance",
+    "BodyPart",
+    "CanonicalModel",
+    "Competition",
+    "Match",
+    "Phase",
+    "Player",
+    "Season",
+    "Team",
+]
