@@ -20,6 +20,8 @@ from nf_core.models import (
     Season,
     Team,
 )
+from nf_core.provenance import Provenance
+from nf_core.registry import Registry, RegistryEntry, RegistryError
 
 __all__ = [
     "PITCH_LENGTH",
@@ -36,6 +38,10 @@ __all__ = [
     "MatchData",
     "Phase",
     "Player",
+    "Provenance",
+    "Registry",
+    "RegistryEntry",
+    "RegistryError",
     "Season",
     "Team",
     "__version__",
