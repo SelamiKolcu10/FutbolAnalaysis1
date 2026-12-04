@@ -47,6 +47,7 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 testpaths = ["packages", "tests"]
 addopts = "--import-mode=importlib -q -m 'not real_data'"
+filterwarnings = ["ignore::DeprecationWarning:multimethod"]
 markers = ["real_data: data/raw altındaki gerçek veriyi kullanır (yavaş; -m real_data ile çalıştır)"]
 
 # Paketler arası bağımlılık kuralları (mimari ilke 1 ve 2). İhlal = CI kırmızı.
