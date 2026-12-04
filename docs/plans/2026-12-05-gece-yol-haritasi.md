@@ -20,7 +20,7 @@ Kullanıcı kararları (2026-12-05):
 
 ## Bloklar (sırayla)
 
-**İlerleme:** [x] Blok 0 (settings.json hariç) · [x] Blok 1 Faz 0a · [x] Blok 2 Faz 0b · [x] Blok 3 Faz 0c · [x] Blok 4 Faz 1a · [x] Blok 5 Faz 1b · [ ] Blok 6 Faz 1c · [ ] Blok 7
+**İlerleme:** [x] Blok 0 (settings.json hariç) · [x] Blok 1 Faz 0a · [x] Blok 2 Faz 0b · [x] Blok 3 Faz 0c · [x] Blok 4 Faz 1a · [x] Blok 5 Faz 1b · [x] Blok 6 Faz 1c · [ ] Blok 7
 
 ### Blok 0 — Hazırlık
 - `git checkout -b gece-calismasi`
@@ -86,6 +86,8 @@ Kullanıcı kararları (2026-12-05):
 - Faz 0b: Wyscout eksik oyuncu değişikliği onarımı ve `pyarrow<21` sabitlemesi (ADR 0002). Bir göz at.
 - Faz 0c: faz kuralları gerçek veriye göre değişti (kontrolsüz dokunuş, geçiş penceresi 5 sn). Dağılım ve gerekçe `docs/plans/2026-12-05-faz0c-possession-faz.md` sonunda. Futbol tanımları açısından onayın gerekli.
 - Faz 1b: saha grid'i plandaki nf_enrich yerine `nf_core/pitch.py`'de (import kuralı). Pres zinciri Wyscout verisinde seyrek; adaptörde ikili mücadeleleri korumak gerekiyor (ayrıntı Faz 1b planı sonunda).
+- Faz 1c: deplasman yön hatası bulundu ve düzeltildi (bkz. Faz 0b ve 1c planlarının sonu). xT aynı sezonda fit edilip uygulanıyor; geriye dönük testte tarih kesmeli fit gerekecek. VAEP yapılmadı.
+- Ağ çizimleri: `data/out/networks/*.png` (40 dosya). Yeniden üretmek için: `uv run python -m nf_pipelines.draw_team_networks`.
 - (Diğer varsayılan kararlar aşağıya eklenecek.)
 
 ## Doğrulama (her blok sonunda)

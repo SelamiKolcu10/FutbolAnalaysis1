@@ -35,3 +35,14 @@
 - **Gerçek veri:** xT matrisi rakip kaleye doğru artar (son sütun ort. > ilk sütun ort.); 20 takım × 2 PNG üretilir.
 
 ## Sonuç (uygulama sonunda doldurulur)
+
+**Durum: tamamlandı (2026-12-05 gece). Faz 1 çıkış koşulu sağlandı:** 20 takımın hücum ve pres ağları sahada çizilebiliyor. 40 PNG `data/out/networks/` altında, ~15 sn'de üretiliyor.
+
+- **xT (Premier Lig 17/18):**
+  - 30 yinelemede yakınsadı. Sütun ortalaması kendi kalesinden rakip kaleye 0,007 → 0,098 düzenli artıyor. En yüksek hücre ceza sahası önü.
+  - En yüksek toplam xT: Sigurðsson, Holebas, Groß (duran top kullanıcıları ve ortacılar, makul).
+  - Kaleci Pope da üst sıralarda: uzun degajlar hareket sayılıyor. Kaleci aksiyonlarını hariç tutmak ayrı bir karar konusu.
+- **Önemli hata bulundu ve düzeltildi:** deplasman aksiyonları kanonik yöne çevrilmemişti (socceraction `play_left_to_right` eksikti). Faz etiketleri ve tüm graflar etkilenmişti; lig yeniden yüklendi.
+- **Çizim:** düğüm = ortalama konum, boyut = pas sayısı (pres ağında zincire katılım), kenar = iki yön toplam. Okunabilirlik için en hacimli 14 oyuncu ve en güçlü kenarın ≥ %15'i gösteriliyor.
+  - Bilinen sınır: ortalama konumu çok yakın iki oyuncunun etiketleri üst üste binebiliyor (ör. Fernandinho / Danilo). Çözüm: etiket çakışma önleme (`adjustText`).
+- VAEP yapılmadı (model eğitimi gerektiriyor), sonraki işe bırakıldı.

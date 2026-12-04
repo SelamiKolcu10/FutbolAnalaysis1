@@ -3,12 +3,21 @@ name = "nf-pipelines"
 version = "0.1.0"
 description = "İş akışları: adaptör, zenginleştirme ve depoyu birleştirir"
 requires-python = ">=3.12"
-dependencies = ["nf-core", "nf-adapters", "nf-enrich", "nf-storage"]
+dependencies = [
+    "nf-core",
+    "nf-adapters",
+    "nf-enrich",
+    "nf-graph",
+    "nf-storage",
+    "matplotlib>=3.8",
+    "mplsoccer>=1.4",
+]
 
 [tool.uv.sources]
 nf-core = { workspace = true }
 nf-adapters = { workspace = true }
 nf-enrich = { workspace = true }
+nf-graph = { workspace = true }
 nf-storage = { workspace = true }
 
 [build-system]
