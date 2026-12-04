@@ -1,0 +1,39 @@
+# Gizli ayarlar
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+.coverage
+htmlcov/
+
+# Node / frontend
+node_modules/
+.pnpm-store/
+.vite/
+*.tsbuildinfo
+
+# Veri ve deney çıktıları (yeniden üretilebilir, repoya girmez)
+data/
+mlruns/
+*.parquet
+*.duckdb
+*.duckdb.wal
+
+# Notebook çıktıları
+.ipynb_checkpoints/
+
+# Editör / işletim sistemi
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
