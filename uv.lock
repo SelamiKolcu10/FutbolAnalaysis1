@@ -11,6 +11,7 @@ members = [
     "netfootball",
     "nf-adapters",
     "nf-core",
+    "nf-enrich",
     "nf-pipelines",
     "nf-storage",
 ]
@@ -477,6 +478,7 @@ source = { virtual = "." }
 dependencies = [
     { name = "nf-adapters" },
     { name = "nf-core" },
+    { name = "nf-enrich" },
     { name = "nf-pipelines" },
     { name = "nf-storage" },
 ]
@@ -495,6 +497,7 @@ dev = [
 requires-dist = [
     { name = "nf-adapters", editable = "packages/nf_adapters" },
     { name = "nf-core", editable = "packages/nf_core" },
+    { name = "nf-enrich", editable = "packages/nf_enrich" },
     { name = "nf-pipelines", editable = "packages/nf_pipelines" },
     { name = "nf-storage", editable = "packages/nf_storage" },
 ]
@@ -540,12 +543,24 @@ dependencies = [
 requires-dist = [{ name = "pydantic", specifier = ">=2.8" }]
 
 [[package]]
+name = "nf-enrich"
+version = "0.1.0"
+source = { editable = "packages/nf_enrich" }
+dependencies = [
+    { name = "nf-core" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "nf-core", editable = "packages/nf_core" }]
+
+[[package]]
 name = "nf-pipelines"
 version = "0.1.0"
 source = { editable = "packages/nf_pipelines" }
 dependencies = [
     { name = "nf-adapters" },
     { name = "nf-core" },
+    { name = "nf-enrich" },
     { name = "nf-storage" },
 ]
 
@@ -553,6 +568,7 @@ dependencies = [
 requires-dist = [
     { name = "nf-adapters", editable = "packages/nf_adapters" },
     { name = "nf-core", editable = "packages/nf_core" },
+    { name = "nf-enrich", editable = "packages/nf_enrich" },
     { name = "nf-storage", editable = "packages/nf_storage" },
 ]
 

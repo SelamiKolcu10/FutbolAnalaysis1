@@ -20,6 +20,8 @@ Kullanıcı kararları (2026-12-05):
 
 ## Bloklar (sırayla)
 
+**İlerleme:** [x] Blok 0 (settings.json hariç) · [x] Blok 1 Faz 0a · [x] Blok 2 Faz 0b · [ ] Blok 3 Faz 0c · [ ] Blok 4 Faz 1a · [ ] Blok 5 Faz 1b · [ ] Blok 6 Faz 1c · [ ] Blok 7
+
 ### Blok 0 — Hazırlık
 - `git checkout -b gece-calismasi`
 - `.claude/settings.json`:

@@ -52,3 +52,18 @@ def test_eleven_starters_per_team(q: Query) -> None:
         " where is_starter group by 1, 2)"
     )
     assert counts == [(11,)]
+
+
+def test_every_action_has_phase_and_possession(q: Query) -> None:
+    missing = q("select count(*) from actions where phase is null or possession_id is null")
+    assert missing == [(0,)]
+    ((n_phases,),) = q("select count(distinct phase) from actions")
+    assert n_phases == 6
+
+
+def test_possessions_per_match_plausible(q: Query) -> None:
+    ((lo, hi),) = q(
+        "select min(n), max(n) from"
+        " (select match_id, count(distinct possession_id) n from actions group by 1)"
+    )
+    assert lo >= 150 and hi <= 450

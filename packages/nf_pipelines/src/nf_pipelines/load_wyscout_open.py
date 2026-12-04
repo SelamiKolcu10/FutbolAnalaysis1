@@ -3,7 +3,8 @@
 Kullanım:
     uv run python -m nf_pipelines.load_wyscout_open --area England
 
-Bir bölgenin (lig/turnuva) tüm maçlarını dönüştürür ve `<out>/<tenant>/` altına yazar.
+Bir bölgenin (lig/turnuva) tüm maçlarını dönüştürür, possession ve faz etiketler (nf_enrich)
+ve `<out>/<tenant>/` altına yazar.
 Dönüştürülemeyen maçlar atlanır ve özetle birlikte raporlanır.
 """
 
@@ -23,6 +24,7 @@ from nf_adapters.wyscout.convert import (
 from nf_adapters.wyscout.ids import wyscout_id
 from nf_adapters.wyscout.raw import WyscoutOpenData
 from nf_core import MatchData
+from nf_enrich.phases import enrich_match
 from nf_storage.canonical import CanonicalParquetStore
 
 
@@ -56,7 +58,8 @@ def load_area(raw_root: Path, out_root: Path, area: str, tenant_id: str = "publi
     for i, raw in enumerate(raw_matches, start=1):
         match_id = int(raw["wyId"])
         try:
-            converted.append(convert_match(raw, events.get(match_id, []), roles))
+            md = convert_match(raw, events.get(match_id, []), roles)
+            converted.append(enrich_match(md))
         except Exception as exc:  # noqa: BLE001 — maç atlanır, özetle raporlanır
             summary.failures.append((match_id, f"{type(exc).__name__}: {exc}"))
         if i % 50 == 0:
