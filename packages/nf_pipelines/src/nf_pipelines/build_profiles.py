@@ -12,7 +12,9 @@ koleksiyonlar tek seferde yazılır (yazmak koleksiyonu yeniler: yalnız verilen
 `--backend mongo` → MongoDB `results_<koleksiyon>` (`.env`). Bölge payları
 `nf_core.DEFAULT_GRID.zones()` sırasıyladır. `impacts`: hücum fazı vazgeçilmezlik (simüle +
 gözlenen etki, düzenli oyuncular). `replacements`: aynı düzenli oyuncuların olası ve gözlenen
-yedeği (faz grubundan bağımsız).
+yedeği (faz grubundan bağımsız). `similar`: uygun oyuncu (≥ 900 dk, kaleci hariç) × faz grubu
+için SimRank'e göre en benzer 10 oyuncu; havuz `--similar-pool` (`all`: verilen tüm ligler,
+`league`: oyuncunun kendi ligi).
 """
 
 import argparse
@@ -30,6 +32,7 @@ from nf_engines.irreplaceability import (
 )
 from nf_engines.replacement import ReplacementRequest, ReplacementResult, replacement
 from nf_engines.role import RoleRequest, role_profiles
+from nf_engines.similarity import SimilarityRequest, SimilarityResult, similar_players_many
 from nf_pipelines.result_stores import BACKENDS, open_result_store
 from nf_storage.canonical import CanonicalParquetStore
 
@@ -151,6 +154,60 @@ def replacement_rows(
     return rows
 
 
+def similarity_rows(
+    results: Sequence[SimilarityResult],
+    names: Mapping[str, str],
+    short_names: Mapping[str, str] | None = None,
+) -> list[dict[str, Any]]:
+    """`similar` koleksiyonu: oyuncu × faz grubu; sıralama 1'den başlar, adlarla (skor kalibre
+    değil, Faz 2: istemci yüzde olarak göstermez)."""
+    short = short_names or {}
+    rows = []
+    for result in results:
+        prov = result.provenance
+        rows.append(
+            {
+                "player_id": result.query_player_id,
+                "phase_group": result.phase_group.value,
+                "method": result.method,
+                "ranking": [
+                    {
+                        "rank": i,
+                        "player_id": s.player_id,
+                        "team_id": s.team_id,
+                        "player_name": names.get(s.player_id, s.player_id),
+                        "player_short_name": short.get(s.player_id),
+                        "score": s.score,
+                    }
+                    for i, s in enumerate(result.ranking, start=1)
+                ],
+                "data_version": prov.data_version,
+                "algorithm_version": prov.algorithm_version,
+                "provenance_key": prov.cache_key(),
+            }
+        )
+    return rows
+
+
+SIMILAR_POOLS = ("all", "league")
+SIMILAR_TOP_N = 10
+
+
+def similar_results(
+    pool: Sequence[MatchData], groups: Sequence[PhaseGroup], top_n: int = SIMILAR_TOP_N
+) -> list[SimilarityResult]:
+    """Havuzdaki her uygun oyuncu için faz grubu başına benzerlik; matris faz başına bir kez
+    hesaplanır, uygun olmayan oyuncu (dakika az, kaleci) sonuçta yer almaz."""
+    players = sorted({a.player_id for md in pool for a in md.appearances})
+    results: list[SimilarityResult] = []
+    for group in groups:
+        requests = [
+            SimilarityRequest(query_player_id=p, phase_group=group, top_n=top_n) for p in players
+        ]
+        results.extend(similar_players_many(pool, requests).values())
+    return results
+
+
 def team_replacements(league: Sequence[MatchData]) -> list[ReplacementResult]:
     teams = sorted(
         {md.match.home_team_id for md in league} | {md.match.away_team_id for md in league}
@@ -210,13 +267,13 @@ def merge_collections(
 def league_collections(
     store: CanonicalParquetStore,
     competition_id: str,
+    league: Sequence[MatchData],
     names: Mapping[str, str],
     short: Mapping[str, str],
     team_names: Mapping[str, str],
     min_minutes: float = 0.0,
 ) -> dict[str, list[dict[str, Any]]]:
     """Tek ligin dört koleksiyonu; motorlar yalnız bu ligin maçlarını görür."""
-    league = store.read_all_match_data(competition_id)
     rows = profile_rows(league, list(PhaseGroup), dict(names), min_minutes, short)
     return {
         "role_profiles": rows,
@@ -234,6 +291,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--competition", action="append", dest="competitions")
     parser.add_argument("--min-minutes", type=float, default=0.0)
     parser.add_argument("--backend", choices=BACKENDS, default="parquet")
+    parser.add_argument("--similar-pool", choices=SIMILAR_POOLS, default="all")
     args = parser.parse_args(argv)
 
     store = CanonicalParquetStore(args.canonical, tenant_id=args.tenant)
@@ -246,10 +304,27 @@ def main(argv: list[str] | None = None) -> int:
     short = {p.player_id: p.short_name for p in players if p.short_name}
     team_names = {t.team_id: t.name for t in store.read("teams") if isinstance(t, Team)}
     parts = []
+    matches: dict[str, list[MatchData]] = {}
     for competition_id in leagues:
-        part = league_collections(store, competition_id, names, short, team_names, args.min_minutes)
+        matches[competition_id] = store.read_all_match_data(competition_id)
+        part = league_collections(
+            store,
+            competition_id,
+            matches[competition_id],
+            names,
+            short,
+            team_names,
+            args.min_minutes,
+        )
         print(f"{competition_id}: {len(part['teams'])} takım, {len(part['role_profiles'])} profil")
         parts.append(part)
+    pools = (
+        [[md for ms in matches.values() for md in ms]]
+        if args.similar_pool == "all"
+        else list(matches.values())
+    )
+    similar = [r for pool in pools for r in similar_results(pool, list(PhaseGroup))]
+    parts.append({"similar": similarity_rows(similar, names, short)})
     out = open_result_store(args.backend, results_root=args.results, tenant=args.tenant)
     collections = merge_collections(parts)
     for name, rows in collections.items():

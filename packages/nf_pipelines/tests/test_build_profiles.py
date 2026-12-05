@@ -15,12 +15,14 @@ from nf_engines.replacement import (
     PlayerReplacement,
     ReplacementResult,
 )
+from nf_engines.similarity import Scope, ScoredPlayer, SimilarityResult
 from nf_pipelines.build_profiles import (
     competition_ids,
     impact_rows,
     league_label,
     merge_collections,
     replacement_rows,
+    similarity_rows,
     team_rows,
 )
 from nf_storage.canonical import CanonicalParquetStore
@@ -179,3 +181,48 @@ def test_merge_collections_concatenates_leagues_in_order() -> None:
         "teams": [{"team_id": "t1"}, {"team_id": "t2"}],
         "impacts": [{"i": 1}],
     }
+
+
+def test_similarity_rows_name_ranking_with_rank_and_provenance() -> None:
+    prov = Provenance(data_version="dv", algorithm="similarity/simrank", algorithm_version="1.0.0")
+    result = SimilarityResult(
+        query_player_id="p1",
+        method="simrank",
+        phase_group=PhaseGroup.IN_POSSESSION,
+        scope=Scope.LEAGUE,
+        ranking=(
+            ScoredPlayer(player_id="p7", team_id="t2", score=0.98),
+            ScoredPlayer(player_id="p9", team_id="t3", score=0.97),
+        ),
+        provenance=prov,
+    )
+    rows = similarity_rows([result], {"p1": "Bir", "p7": "Yedi"}, {"p7": "Y. Yedi"})
+    assert rows == [
+        {
+            "player_id": "p1",
+            "phase_group": "in_possession",
+            "method": "simrank",
+            "ranking": [
+                {
+                    "rank": 1,
+                    "player_id": "p7",
+                    "team_id": "t2",
+                    "player_name": "Yedi",
+                    "player_short_name": "Y. Yedi",
+                    "score": 0.98,
+                },
+                # ad bilinmiyorsa kimlik görünür
+                {
+                    "rank": 2,
+                    "player_id": "p9",
+                    "team_id": "t3",
+                    "player_name": "p9",
+                    "player_short_name": None,
+                    "score": 0.97,
+                },
+            ],
+            "data_version": "dv",
+            "algorithm_version": "1.0.0",
+            "provenance_key": prov.cache_key(),
+        }
+    ]
