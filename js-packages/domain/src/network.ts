@@ -1,6 +1,6 @@
 import type { PhaseGroup, RoleProfileOut } from "@nf/api-client";
 import { labelName } from "./format";
-import { centroid, type PitchGeometry } from "./pitch";
+import { playerPoint, type PitchGeometry } from "./pitch";
 
 export interface NetworkNode {
   id: string;
@@ -9,6 +9,7 @@ export interface NetworkNode {
   position: string | null;
   x: number;
   y: number;
+  estimated: boolean; // true: ortalama konum yok, bölge ağırlık merkezi kullanıldı
   pagerank: number;
   profile: RoleProfileOut;
 }
@@ -35,8 +36,8 @@ export interface NetworkOptions {
 }
 
 /**
- * Takımın faz grubundaki pas ağı. Düğüm konumu bölge ağırlık merkezidir; kenarlar oyuncuların en
- * güçlü bağlantılarının birleşimidir (ağırlık iki yönün toplamı olduğundan simetriktir).
+ * Takımın faz grubundaki pas ağı. Düğüm konumu ortalama temas konumudur (`playerPoint`); kenarlar
+ * oyuncuların en güçlü bağlantılarının birleşimidir (ağırlık iki yönün toplamı, simetrik).
  */
 export function buildNetwork(
   profiles: readonly RoleProfileOut[],
@@ -47,7 +48,7 @@ export function buildNetwork(
   const all: NetworkNode[] = [];
   for (const p of profiles) {
     if (p.phase_group !== phase) continue;
-    const c = centroid(p.zone_share, g);
+    const c = playerPoint(p, g);
     if (!c) continue;
     all.push({ id: p.player_id, name: p.player_name, label: labelName(p), position: p.position ?? null, ...c, pagerank: p.pagerank, profile: p });
   }
@@ -78,4 +79,12 @@ export function buildNetwork(
     maxPagerank: Math.max(0, ...nodes.map((n) => n.pagerank)),
     total: all.length,
   };
+}
+
+/** Senaryo: oyuncu ağdan çıkarılınca kalan kenarlar ve kesilen (oyuncuya değen) kenarlar. */
+export function splitEdges(network: PassNetwork, playerId: string): { kept: NetworkEdge[]; cut: NetworkEdge[] } {
+  const kept: NetworkEdge[] = [];
+  const cut: NetworkEdge[] = [];
+  for (const e of network.edges) (e.a === playerId || e.b === playerId ? cut : kept).push(e);
+  return { kept, cut };
 }

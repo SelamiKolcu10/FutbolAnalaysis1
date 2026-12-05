@@ -71,6 +71,28 @@ const fake: ApiClient = {
   playerProfiles: async (id: string) => {
     throw new ApiError(404, `oyuncu profili bulunamadı: ${id}`);
   },
+  teamImpact: async (teamId: string) => {
+    if (teamId !== "t1") throw new ApiError(404, `takım etki sonucu bulunamadı: ${teamId}`);
+    const drop = (ge: number) => ({ pass_volume: 0.3, global_efficiency: ge, clustering: 0.01, algebraic_connectivity: 0.05 });
+    return {
+      team_id: "t1",
+      phase_group: "in_possession",
+      metrics: ["pass_volume", "global_efficiency", "clustering", "algebraic_connectivity"],
+      baseline: { pass_volume: 500, global_efficiency: 0.5, clustering: 0.4, algebraic_connectivity: 2 },
+      players: [
+        { player_id: "p2", player_name: "Jordan Henderson", player_short_name: "J. Henderson", simulated: drop(0.12), observed: null },
+        {
+          player_id: "p1",
+          player_name: "Mohamed Salah",
+          player_short_name: "M. Salah",
+          simulated: drop(0.04),
+          observed: { n_absent: 4, n_present: 30, effect: drop(0.02) },
+        },
+      ],
+      data_version: "d",
+      algorithm_version: "1.0.0",
+    };
+  },
 };
 
 // Bildirimsel yönlendirici: jsdom'un AbortSignal'i Node'un Request'iyle uyuşmadığından veri

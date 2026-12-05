@@ -57,6 +57,19 @@ export function zoneName(zone: Zone, g: PitchGeometry): string {
   return `${third} · ${lane}`;
 }
 
+/**
+ * Oyuncunun sahadaki noktası: rol motorunun ortalama temas konumu (`avg_x`, `avg_y`; bölge
+ * paylarıyla aynı temaslar). Eski sonuçlarda yoksa bölge ağırlık merkezine düşer (`estimated`).
+ */
+export function playerPoint(
+  p: { avg_x?: number | null; avg_y?: number | null; zone_share: readonly number[] },
+  g: PitchGeometry,
+): (Point & { estimated: boolean }) | null {
+  if (p.avg_x != null && p.avg_y != null) return { x: p.avg_x, y: p.avg_y, estimated: false };
+  const c = centroid(p.zone_share, g);
+  return c ? { ...c, estimated: true } : null;
+}
+
 /** Bölge paylarının ağırlık merkezi (gerçek ortalama konumun yaklaşığı); payı yoksa `null`. */
 export function centroid(zoneShare: readonly number[], g: PitchGeometry): Point | null {
   const zs = zones(g);

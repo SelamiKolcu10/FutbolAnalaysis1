@@ -11,6 +11,9 @@ export type RoleProfileOut = Schemas["RoleProfileOut"];
 export type PhaseGroup = Schemas["PhaseGroup"];
 export type Link = Schemas["Link"];
 export type Triangle = Schemas["Triangle"];
+export type TeamImpactOut = Schemas["TeamImpactOut"];
+export type PlayerImpactOut = Schemas["PlayerImpactOut"];
+export type ObservedImpact = Schemas["ObservedImpact"];
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -75,6 +78,8 @@ export function createApiClient({ baseUrl, tenantId, fetch: fetchImpl }: ApiClie
     teamProfiles: (teamId: string, phaseGroup?: PhaseGroup) =>
       get<RoleProfileOut[]>(`/v1/teams/${seg(teamId)}/profiles`, { phase_group: phaseGroup }),
     playerProfiles: (playerId: string) => get<RoleProfileOut[]>(`/v1/players/${seg(playerId)}/profiles`),
+    /** "Giderse ne olur?": düzenli oyuncuların simüle ve gözlenen etkisi (yoksa 404). */
+    teamImpact: (teamId: string) => get<TeamImpactOut>(`/v1/teams/${seg(teamId)}/impact`),
   };
 }
 

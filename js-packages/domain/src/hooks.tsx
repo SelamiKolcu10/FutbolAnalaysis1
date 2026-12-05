@@ -4,7 +4,7 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import { createContext, useContext, type ReactNode } from "react";
-import type { ApiClient } from "@nf/api-client";
+import { ApiError, type ApiClient } from "@nf/api-client";
 
 const ApiContext = createContext<ApiClient | null>(null);
 
@@ -23,6 +23,7 @@ export const queryKeys = {
   teams: ["teams"] as const,
   teamProfiles: (teamId: string) => ["teams", teamId, "profiles"] as const,
   playerProfiles: (playerId: string) => ["players", playerId, "profiles"] as const,
+  teamImpact: (teamId: string) => ["teams", teamId, "impact"] as const,
 };
 
 /** Sonuçlar toplu işle üretilir; oturum boyunca değişmez kabul edilir. */
@@ -46,6 +47,18 @@ export function useTeamProfiles(teamId: string | undefined) {
     queryFn: () => api.teamProfiles(teamId!),
     enabled: Boolean(teamId),
     staleTime: RESULT_STALE_MS,
+  });
+}
+
+/** 404 = bu takım için senaryo sonucu yayınlanmamış; yeniden denemek anlamsız. */
+export function useTeamImpact(teamId: string | undefined) {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.teamImpact(teamId ?? ""),
+    queryFn: () => api.teamImpact(teamId!),
+    enabled: Boolean(teamId),
+    staleTime: RESULT_STALE_MS,
+    retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 2,
   });
 }
 

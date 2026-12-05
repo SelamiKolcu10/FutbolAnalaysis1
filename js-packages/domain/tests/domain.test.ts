@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
-import type { RoleProfileOut } from "@nf/api-client";
+import type { PlayerImpactOut, RoleProfileOut, TeamImpactOut } from "@nf/api-client";
 import {
+  DEFAULT_IMPACT_METRIC,
   buildNetwork,
   centroid,
+  formatChange,
+  impactMetrics,
+  isImpactMetric,
+  observedSummary,
+  rankImpacts,
+  splitEdges,
   formatMinutes,
   formatNumber,
   geometry,
@@ -97,6 +104,33 @@ describe("pas ağı", () => {
     expect(net.total).toBe(2);
   });
 
+  it("düğüm ortalama temas konumunda; yoksa bölge ağırlık merkezine düşer", () => {
+    const net = buildNetwork(
+      [profile("a", { avg_x: 40, avg_y: 20 }), profile("b", { avg_x: null, avg_y: null })],
+      G,
+      "in_possession",
+    );
+    expect(net.nodes.map((n) => [n.x, n.y, n.estimated])).toEqual([
+      [40, 20, false],
+      [105 / 12, 68 / 8, true], // z0_0 merkezi
+    ]);
+  });
+
+  it("oyuncu çıkarılınca bağlantıları kesilen ve kalan kenarlar ayrılır", () => {
+    const net = buildNetwork(
+      [
+        profile("a", { top_links: [{ player_id: "b", weight: 10 }, { player_id: "c", weight: 3 }] }),
+        profile("b", { top_links: [{ player_id: "c", weight: 6 }] }),
+        profile("c"),
+      ],
+      G,
+      "in_possession",
+    );
+    const { kept, cut } = splitEdges(net, "a");
+    expect(kept).toEqual([{ a: "b", b: "c", weight: 6 }]);
+    expect(cut.map((e) => e.weight)).toEqual([3, 10]);
+  });
+
   it("en çok süre alan N oyuncuyu tutar; seçili oyuncu her zaman dahil", () => {
     const squad = [
       profile("a", { minutes: 3000, top_links: [{ player_id: "c", weight: 5 }] }),
@@ -130,6 +164,72 @@ describe("metrikler", () => {
   it("faz grubuna göre metrik sırası değişir; savunmada pres önde", () => {
     expect(metricsFor("in_possession")[0]?.key).toBe("pagerank");
     expect(metricsFor("out_of_possession")[0]?.key).toBe("press_out_per90");
+  });
+});
+
+describe("senaryo etkisi", () => {
+  function impact(over: Partial<TeamImpactOut> = {}): TeamImpactOut {
+    const player = (id: string, ge: number, observed: PlayerImpactOut["observed"] = null): PlayerImpactOut => ({
+      player_id: id,
+      player_name: id.toUpperCase(),
+      player_short_name: null,
+      simulated: { pass_volume: 0.1, global_efficiency: ge, clustering: 0, algebraic_connectivity: 0 },
+      observed,
+    });
+    return {
+      team_id: "t",
+      phase_group: "in_possession",
+      metrics: ["pass_volume", "global_efficiency", "clustering", "algebraic_connectivity"],
+      baseline: { pass_volume: 500, global_efficiency: 0.5, clustering: 0.4, algebraic_connectivity: 2 },
+      players: [
+        player("b", 0.02),
+        player("a", 0.08, { n_absent: 5, n_present: 30, effect: { global_efficiency: 0.03 } }),
+        player("c", 0.02),
+      ],
+      data_version: "d",
+      algorithm_version: "1.0.0",
+      ...over,
+    };
+  }
+
+  it("seçili metriğe göre büyükten küçüğe sıralar (eşitlikte ad)", () => {
+    const ranked = rankImpacts(impact(), "global_efficiency");
+    expect(ranked.map((r) => [r.rank, r.player.player_id])).toEqual([
+      [1, "a"],
+      [2, "b"],
+      [2, "c"],
+    ]);
+  });
+
+  it("metrik tanımları motorun sırasıyla; varsayılan ağ verimliliği", () => {
+    expect(impactMetrics(impact()).map((m) => m.key)).toEqual([
+      "pass_volume",
+      "global_efficiency",
+      "clustering",
+      "algebraic_connectivity",
+    ]);
+    expect(DEFAULT_IMPACT_METRIC).toBe("global_efficiency");
+    expect(isImpactMetric("pagerank")).toBe(false);
+  });
+
+  it("düşüşü işaretli yüzde olarak yazar", () => {
+    expect(formatChange(0.123)).toBe("−%12");
+    expect(formatChange(-0.03)).toBe("+%3");
+    expect(formatChange(0.001)).toBe("%0");
+  });
+
+  it("gözlenen etkiyi maç sayısıyla okunur kılar", () => {
+    const a = impact().players[1]!;
+    expect(observedSummary(a.observed, "global_efficiency")).toEqual({
+      available: true,
+      change: "−%3",
+      basis: "5 maç yokken, 30 maç varken",
+    });
+    expect(observedSummary(null, "global_efficiency")).toEqual({
+      available: false,
+      change: null,
+      basis: "Yeterli yokluk maçı yok (en az 3 yokken ve 3 varken)",
+    });
   });
 });
 
