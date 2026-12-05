@@ -17,6 +17,8 @@ export type ObservedImpact = Schemas["ObservedImpact"];
 export type ReplacementOut = Schemas["ReplacementOut"];
 export type ReplacementCandidateOut = Schemas["ReplacementCandidateOut"];
 export type ObservedReplacementOut = Schemas["ObservedReplacementOut"];
+export type SimilarOut = Schemas["SimilarOut"];
+export type SimilarPlayerOut = Schemas["SimilarPlayerOut"];
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -83,6 +85,8 @@ export function createApiClient({ baseUrl, tenantId, fetch: fetchImpl }: ApiClie
     playerProfiles: (playerId: string) => get<RoleProfileOut[]>(`/v1/players/${seg(playerId)}/profiles`),
     /** "Giderse ne olur?": düzenli oyuncuların simüle ve gözlenen etkisi (yoksa 404). */
     teamImpact: (teamId: string) => get<TeamImpactOut>(`/v1/teams/${seg(teamId)}/impact`),
+    /** Benzer roller (kendi liginde, faz grubu başına); uygun olmayan oyuncu için boş liste. */
+    playerSimilar: (playerId: string) => get<SimilarOut[]>(`/v1/players/${seg(playerId)}/similar`),
   };
 }
 

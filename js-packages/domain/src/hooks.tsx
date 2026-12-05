@@ -24,6 +24,7 @@ export const queryKeys = {
   teamProfiles: (teamId: string) => ["teams", teamId, "profiles"] as const,
   playerProfiles: (playerId: string) => ["players", playerId, "profiles"] as const,
   teamImpact: (teamId: string) => ["teams", teamId, "impact"] as const,
+  playerSimilar: (playerId: string) => ["players", playerId, "similar"] as const,
 };
 
 /** Sonuçlar toplu işle üretilir; oturum boyunca değişmez kabul edilir. */
@@ -67,6 +68,17 @@ export function usePlayerProfiles(playerId: string | undefined) {
   return useQuery({
     queryKey: queryKeys.playerProfiles(playerId ?? ""),
     queryFn: () => api.playerProfiles(playerId!),
+    enabled: Boolean(playerId),
+    staleTime: RESULT_STALE_MS,
+  });
+}
+
+/** Benzer roller; uygun olmayan oyuncu için boş liste döner (404 değil). */
+export function usePlayerSimilar(playerId: string | undefined) {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.playerSimilar(playerId ?? ""),
+    queryFn: () => api.playerSimilar(playerId!),
     enabled: Boolean(playerId),
     staleTime: RESULT_STALE_MS,
   });
