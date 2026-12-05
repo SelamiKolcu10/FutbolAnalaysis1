@@ -35,6 +35,7 @@ dev = [
     "pandas-stubs>=2.2,<3",
     "pyarrow-stubs>=17,<21",
     "types-networkx>=3.3",
+    "mongomock>=4.3",
 ]
 
 [tool.ruff]

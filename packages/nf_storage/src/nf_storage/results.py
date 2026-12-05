@@ -1,18 +1,27 @@
-"""Sonuç katmanı (geçici): motor çıktılarını kiracı başına Parquet'e yazar.
+"""Sonuç katmanı: `ResultStore` arayüzü ve yerel Parquet uygulaması.
 
-Mimari hedef MongoDB (ADR 0001); bağlantı bilgisi gelince aynı arayüzle MongoDB deposu eklenir.
-Yerleşim: `<root>/<tenant_id>/<koleksiyon>.parquet`. Yeniden yazmak dosyayı yeniler.
+Ürün deposu MongoDB'dir (ADR 0001, `nf_storage.mongo.ResultMongoStore`); Parquet çevrimdışı
+çalışma ve testler için kalır. Yerleşim: `<root>/<tenant_id>/<koleksiyon>.parquet`. Yeniden
+yazmak dosyayı yeniler.
 """
 
 import re
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 import pyarrow as pa
 import pyarrow.parquet as pq
 
 _NAME_RE = re.compile(r"^[A-Za-z0-9_-]+$")
+
+
+class ResultStore(Protocol):
+    """Kiracıya bağlı sonuç deposu: `write` koleksiyonu yeniler, `read` yazılış sırasıyla döner."""
+
+    def write(self, collection: str, rows: Sequence[Mapping[str, Any]]) -> object: ...
+
+    def read(self, collection: str) -> list[dict[str, Any]]: ...
 
 
 class ResultParquetStore:
