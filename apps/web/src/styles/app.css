@@ -900,7 +900,13 @@
 .similar__body {
   display: grid;
   gap: var(--space-3) var(--space-6);
-  margin-top: var(--space-2);
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+/* Yükleniyor / uygun değil / hata satırları da panel iç boşluğuyla hizalı. */
+.similar > :not(.roster__head):not(.similar__body) {
+  padding-inline: var(--space-4);
+  padding-bottom: var(--space-4);
 }
 
 @media (min-width: 768px) {
