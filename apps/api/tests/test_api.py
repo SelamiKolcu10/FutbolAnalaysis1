@@ -254,3 +254,34 @@ def test_player_similar(client: TestClient, tmp_path: Path) -> None:
     # uygun olmayan (dakika az / kaleci) ya da başka kiracı: boş liste, 404 değil
     assert client.get("/v1/players/p9/similar", headers=A).json() == []
     assert client.get("/v1/players/p1/similar", headers={"X-Tenant-Id": "club_b"}).json() == []
+
+
+def test_player_similar_other_leagues(client: TestClient, tmp_path: Path) -> None:
+    row = {
+        "player_id": "p1",
+        "competition_id": "wyscout:364",
+        "phase_group": "in_possession",
+        "method": "simrank",
+        "ranking": [
+            {
+                "rank": 1,
+                "player_id": "d1",
+                "team_id": "wyscout:2444",
+                "player_name": "Dört",
+                "player_short_name": None,
+                "score": 0.9,
+            }
+        ],
+        "data_version": "dv",
+        "algorithm_version": "1.0.0",
+        "provenance_key": "k",
+    }
+    ResultParquetStore(tmp_path, tenant_id="club_a").write("similar_other_leagues", [row])
+    body = client.get("/v1/players/p1/similar/other-leagues", headers=A).json()
+    assert [(s["competition_id"], s["ranking"][0]["player_id"]) for s in body] == [
+        ("wyscout:364", "d1")
+    ]
+    assert client.get("/v1/players/p1/similar", headers=A).json() == []  # ayrı koleksiyon
+    assert client.get("/v1/players/p9/similar/other-leagues", headers=A).json() == []
+    other = client.get("/v1/players/p1/similar/other-leagues", headers={"X-Tenant-Id": "club_b"})
+    assert other.json() == []

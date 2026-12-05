@@ -33,7 +33,7 @@ def create_app(
     ping: Callable[[], bool] | None = None,
     cors_origins: Sequence[str] = (),
 ) -> FastAPI:
-    app = FastAPI(title="netfootball API", version="0.6.0")
+    app = FastAPI(title="netfootball API", version="0.7.0")
     if cors_origins:
         app.add_middleware(
             CORSMiddleware,
@@ -100,5 +100,11 @@ def create_app(
         """Benzer roller (kendi liginde, faz grubu başına). Uygun olmayan oyuncu (dakika az,
         kaleci) için boş liste; benzerlik transfer önerisi değildir."""
         return SimilarityService(store).player_similar(player_id)
+
+    @app.get("/v1/players/{player_id}/similar/other-leagues")
+    def player_similar_other_leagues(player_id: str, store: Store) -> list[SimilarOut]:
+        """Diğer liglerde benzer roller (birleşik havuz, kendi ligi dışı; `competition_id` =
+        görüntülenen lig). Uygun değilse boş liste; transfer önerisi değildir."""
+        return SimilarityService(store).player_similar_other_leagues(player_id)
 
     return app

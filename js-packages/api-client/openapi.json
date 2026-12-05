@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "netfootball API",
-    "version": "0.6.0"
+    "version": "0.7.0"
   },
   "paths": {
     "/v1/health": {
@@ -326,6 +326,61 @@
                     "$ref": "#/components/schemas/SimilarOut"
                   },
                   "title": "Response Player Similar V1 Players  Player Id  Similar Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/players/{player_id}/similar/other-leagues": {
+      "get": {
+        "summary": "Player Similar Other Leagues",
+        "description": "Diğer liglerde benzer roller (birleşik havuz, kendi ligi dışı; `competition_id` =\ngörüntülenen lig). Uygun değilse boş liste; transfer önerisi değildir.",
+        "operationId": "player_similar_other_leagues_v1_players__player_id__similar_other_leagues_get",
+        "parameters": [
+          {
+            "name": "player_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Player Id"
+            }
+          },
+          {
+            "name": "x-tenant-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SimilarOut"
+                  },
+                  "title": "Response Player Similar Other Leagues V1 Players  Player Id  Similar Other Leagues Get"
                 }
               }
             }
