@@ -12,6 +12,8 @@ from nf_validation.self_retrieval import (
     RetrievalScore,
     compare,
     comparison_table,
+    league_breakdown,
+    league_diagnostic_table,
     markdown_table,
     ranks_of_self,
     score,
@@ -140,3 +142,36 @@ def test_compare_verdicts() -> None:
     assert "simrank − stats_vector" in comparison_table(
         compare([good, bad], "simrank", ["stats_vector"])
     )
+
+
+def test_league_breakdown_restricts_ranks_and_measures_same_league_excess(
+    season: list[MatchData],
+) -> None:
+    first, second = split_season(season)
+    space = SampleSpace({"h1": first, "h2": second}, PhaseGroup.IN_POSSESSION)
+    label = {"p1": "A", "p2": "A", "p3": "B", "p4": "B"}
+    label_of = {k: label[space.player_of[k]] for k in space.keys}
+    # düz benzerlik: eşitler aleyhe; havuzda 4, kendi ligine daraltınca 2 aday
+    flat = np.ones((len(space.keys), len(space.keys)))
+    within, _ = league_breakdown(space, flat, label_of)
+    assert set(within.values()) == {2}
+    # yalnız aynı oyuncu benzer: ilk 1 hep kendi liginden, beklenen pay 0.5 → fazla +0.5
+    same_player = np.array(
+        [[float(space.player_of[a] == space.player_of[b]) for b in space.keys] for a in space.keys]
+    )
+    within, excess = league_breakdown(space, same_player, label_of, k=1)
+    assert set(within.values()) == {1}
+    assert excess == pytest.approx(0.5)
+
+
+def test_self_retrieval_reports_league_diagnostics_only_when_asked(season: list[MatchData]) -> None:
+    plain = self_retrieval(season, ["stats_vector"], [PhaseGroup.IN_POSSESSION])
+    assert plain[0].hit_at_within_league is None and plain[0].same_league_excess is None
+    # tek lig: daraltma bir şey değiştirmez, fazla 0
+    pooled = self_retrieval(
+        season, ["stats_vector"], [PhaseGroup.IN_POSSESSION], league_of_team={"t1": "c"}
+    )
+    assert pooled[0].hit_at_within_league == pooled[0].hit_at
+    assert pooled[0].same_league_excess == pytest.approx(0.0)
+    assert "Kendi ligine daraltılmış" in league_diagnostic_table(pooled)
+    assert league_diagnostic_table(plain) == ""

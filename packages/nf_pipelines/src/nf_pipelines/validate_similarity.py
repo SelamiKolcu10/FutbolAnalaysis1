@@ -20,7 +20,13 @@ from nf_engines import PhaseGroup
 from nf_engines.similarity import methods
 from nf_pipelines.build_profiles import competition_ids
 from nf_storage.canonical import CanonicalParquetStore
-from nf_validation.self_retrieval import compare, comparison_table, markdown_table, self_retrieval
+from nf_validation.self_retrieval import (
+    compare,
+    comparison_table,
+    league_diagnostic_table,
+    markdown_table,
+    self_retrieval,
+)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -36,7 +42,20 @@ def main(argv: list[str] | None = None) -> int:
     store = CanonicalParquetStore(args.canonical, tenant_id=args.tenant)
     leagues = competition_ids(store, args.competitions or ["wyscout:364"])
     league = [md for c in leagues for md in store.read_all_match_data(c)]
-    scores = self_retrieval(league, args.methods, list(PhaseGroup), min_minutes=args.min_minutes)
+    league_of_team = {
+        team: md.match.competition_id
+        for md in league
+        for team in (md.match.home_team_id, md.match.away_team_id)
+    }
+    scores = self_retrieval(
+        league,
+        args.methods,
+        list(PhaseGroup),
+        min_minutes=args.min_minutes,
+        # havuz N kat büyür: lig içi ilk 10'un karşılığı yaklaşık ilk 10·N
+        ks=sorted({1, 5, 10, 10 * len(leagues)}),
+        league_of_team=league_of_team if len(leagues) > 1 else None,
+    )
     baselines = [m for m in ("stats_vector", "netmf") if m in args.methods]
     comparisons = compare(scores, "simrank", baselines) if "simrank" in args.methods else []
     args.out.mkdir(parents=True, exist_ok=True)
@@ -55,6 +74,7 @@ def main(argv: list[str] | None = None) -> int:
     table = "\n\n".join(
         [
             markdown_table(scores),
+            *filter(None, [league_diagnostic_table(scores)]),
             comparison_table(comparisons),
             f"Çıkış koşulu (SimRank ≥ tabanlar): {met}",
         ]

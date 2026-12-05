@@ -30,6 +30,10 @@ class RetrievalScore(CanonicalModel):
     hit_at: dict[int, float]
     mrr: float
     ranks: dict[str, int] = Field(default_factory=dict)  # oyuncu → kendini bulduğu sıra
+    # Çok ligli havuz teşhisi (`league_of_team` verilince): kendi ligine daraltılmış Hit@k ve
+    # ilk 10'daki kendi lig payı fazlası (`league_breakdown`).
+    hit_at_within_league: dict[int, float] | None = None
+    same_league_excess: float | None = None
 
 
 def split_season(matches: Sequence[MatchData]) -> tuple[list[MatchData], list[MatchData]]:
@@ -54,6 +58,34 @@ def ranks_of_self(space: SampleSpace, sim: np.ndarray[Any, np.dtype[np.float64]]
     return result
 
 
+def league_breakdown(
+    space: SampleSpace,
+    sim: np.ndarray[Any, np.dtype[np.float64]],
+    label_of: Mapping[str, str],
+    k: int = 10,
+) -> tuple[dict[str, int], float]:
+    """Birleşik (çok ligli) havuz teşhisi. (1) Aday havuzu sorgunun kendi ligine daraltılmış
+    kendi kendini bulma sırası; (2) ilk `k` benzerdeki kendi lig payının, ikinci yarı havuzundaki
+    payına göre ortalama fazlası (0 ≈ ligler orantılı karışıyor, yanlılık yok). Düşüş havuz
+    büyüklüğünden mi lig farkından mı, ayırmak için (Faz 5h ek teşhis)."""
+    second_keys = space.keys_in(SECOND)
+    labels = sorted({label_of[c] for c in second_keys})
+    share = {lab: float(np.mean([label_of[c] == lab for c in second_keys])) for lab in labels}
+    within: dict[str, int] = {}
+    excess: list[float] = []
+    for pid, key in sorted({space.player_of[q]: q for q in space.keys_in(FIRST)}.items()):
+        target = sample_key(pid, SECOND)
+        if target not in space.index:
+            continue
+        row = sim[space.index[key]]
+        same = np.array([space.index[c] for c in second_keys if label_of[c] == label_of[key]])
+        within[pid] = int(np.sum(row[same] >= row[space.index[target]]))
+        top = sorted(second_keys, key=lambda c: (-row[space.index[c]], c))[:k]
+        own = float(np.mean([label_of[c] == label_of[key] for c in top]))
+        excess.append(own - share[label_of[key]])
+    return within, float(np.mean(excess)) if excess else 0.0
+
+
 def score(ranks: Mapping[str, int], ks: Iterable[int]) -> tuple[dict[int, float], float]:
     values = np.array(list(ranks.values()), dtype=float)
     if values.size == 0:
@@ -70,6 +102,7 @@ def self_retrieval(
     min_minutes: float = 900.0,
     ks: Sequence[int] = (1, 5, 10),
     method_params: Mapping[str, Mapping[str, Any]] | None = None,
+    league_of_team: Mapping[str, str] | None = None,
 ) -> list[RetrievalScore]:
     first, second = split_season(matches)
     results = []
@@ -80,6 +113,12 @@ def self_retrieval(
             sim = similarity_matrix(space, method, **params)
             ranks = ranks_of_self(space, sim)
             hits, mrr = score(ranks, ks)
+            within_hits: dict[int, float] | None = None
+            excess: float | None = None
+            if league_of_team is not None:
+                label_of = {k: league_of_team[space.team_of[k]] for k in space.keys}
+                within, excess = league_breakdown(space, sim, label_of)
+                within_hits, _ = score(within, ks)
             results.append(
                 RetrievalScore(
                     method=method,
@@ -89,6 +128,8 @@ def self_retrieval(
                     hit_at=hits,
                     mrr=mrr,
                     ranks=ranks,
+                    hit_at_within_league=within_hits,
+                    same_league_excess=excess,
                 )
             )
     return results
@@ -107,6 +148,23 @@ def markdown_table(scores: Sequence[RetrievalScore]) -> str:
         for s in scores
     ]
     return "\n".join([head, sep, *rows])
+
+
+def league_diagnostic_table(scores: Sequence[RetrievalScore]) -> str:
+    """Çok ligli havuz teşhisi tablosu; teşhis yoksa boş metin."""
+    rows = [
+        f"| {s.phase_group.value} | {s.method} | {s.hit_at_within_league.get(10, 0.0):.3f} "
+        f"| {s.same_league_excess:+.3f} |"
+        for s in scores
+        if s.hit_at_within_league is not None and s.same_league_excess is not None
+    ]
+    if not rows:
+        return ""
+    head = (
+        "| Faz grubu | Yöntem | Kendi ligine daraltılmış Hit@10 "
+        "| İlk 10'da kendi lig payı − beklenen |"
+    )
+    return "\n".join([head, "| --- | --- | ---: | ---: |", *rows])
 
 
 class Comparison(CanonicalModel):
