@@ -111,26 +111,28 @@ export function TeamsPage() {
       {teams.isSuccess && all.length > 0 && (
         <>
           <div className="toolbar">
-            {showTabs && (
-              <LeagueTabs
-                leagues={leagues}
-                value={selected?.competition_id ?? null}
-                onChange={setLeague}
-                controls={listId}
-              />
-            )}
-            <div className="field">
-              <label htmlFor={inputId}>Takım ara</label>
-              <div className="input">
-                <Search aria-hidden="true" />
-                <input
-                  id={inputId}
-                  type="search"
-                  autoComplete="off"
-                  placeholder="Örn. Liverpool"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
+            <div className="toolbar__group">
+              {showTabs && (
+                <LeagueTabs
+                  leagues={leagues}
+                  value={selected?.competition_id ?? null}
+                  onChange={setLeague}
+                  controls={listId}
                 />
+              )}
+              <div className="field">
+                <label htmlFor={inputId}>Takım ara</label>
+                <div className="input">
+                  <Search aria-hidden="true" />
+                  <input
+                    id={inputId}
+                    type="search"
+                    autoComplete="off"
+                    placeholder="Örn. Liverpool"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
+                </div>
               </div>
             </div>
             <p className="meta num" aria-live="polite">
