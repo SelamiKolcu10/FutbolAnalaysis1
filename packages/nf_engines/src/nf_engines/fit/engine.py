@@ -1,7 +1,9 @@
 """Fit motoru: "Bu aday bizim boşluğumuza oturur mu?" — adayı hedef takımın ağına yerleştirir.
 
-1. Hedef takımın faz grubu pas ağı maç başı orana çevrilir (T). Giden oyuncu çıkarılır (T − d).
-2. Adayın kaynak takımındaki (en çok dakika aldığı takım) pas bağlantıları 90 dk başına alınır.
+1. Hedef takımın faz grubu pas ağı (çekirdek kadro: ≥ `mapping_min_minutes` dk + giden) maç
+   başı orana çevrilir (T). Giden oyuncu çıkarılır (T − d).
+2. Adayın kaynak takımındaki (en çok dakika aldığı takım) pas bağlantıları 90 dk başına alınır ve
+   gidenin maç başı dakika payıyla ölçeklenir (aday gidenin dakikalarını oynar).
 3. Her eski takım arkadaşı x hedef kadroya eşlenir: x hedefte de varsa kendisine (kadro içi aday),
    yoksa bölge payı vektörü en yakın hedef oyuncuya (kosinüs). d ve adayın kendisi eşlenmez.
 4. Toparlanma oranı (metrik başına) = (M(T − d + c) − M(T − d)) / (M(T) − M(T − d)); yalnızca
@@ -142,14 +144,23 @@ def placement(matches: Sequence[MatchData], request: FitRequest) -> Placement:
         raise ValueError(f"aday '{c}' maç verisinde oynamamış")
     source = target if c in target_summary.minutes else summary.team[c]
 
-    full = _scaled(build("pass_network", own, team_id=target, phases=phases), 1.0 / len(own))
+    # çekirdek ağ: eşleme eşiğini geçen oyuncular + giden (+ kadro içi aday). Birkaç dakikalık
+    # yedekler yalnızca giden üzerinden bağlı kalıp ağı "koparabilir"; ölçümü bozmasınlar.
+    core = set(target_summary.eligible(request.mapping_min_minutes)) | {d}
+    if c in target_summary.minutes:
+        core.add(c)
+    season = build("pass_network", own, team_id=target, phases=phases)
+    season = remove_nodes(season, [n for n in season.node_ids() if n not in core])
+    full = _scaled(season, 1.0 / len(own))
     without_d = remove_nodes(full, [d]) if d in full.node_ids() else full
     base = remove_nodes(without_d, [c]) if c in without_d.node_ids() else without_d
 
     source_own = own if source == target else team_matches(matches, source)
     source_minutes = PlayerSummary(source_own, team_id=source).minutes.get(c, 0.0)
     source_graph = build("pass_network", source_own, team_id=source, phases=phases)
-    scale = 90.0 / source_minutes if source_minutes else 0.0
+    # aday gidenin dakika payıyla oynar: 90 dk başı oranı × gidenin maç başı dakika payı
+    d_share = target_summary.minutes[d] / (90.0 * len(own))
+    scale = 90.0 / source_minutes * d_share if source_minutes else 0.0
 
     pool = [
         p

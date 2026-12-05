@@ -172,3 +172,22 @@ def test_metrics_without_material_drop_are_ignored(league: list[MatchData]) -> N
     )
     assert "pass_volume" in r.ignored_metrics  # e'nin payı 2/18 < %50
     assert 0.0 <= r.score <= 1.0
+
+
+def test_candidate_plays_departing_players_minute_share(
+    league: list[MatchData], lineup_match: Any
+) -> None:
+    # t'nin üçüncü maçında d yok: d'nin maç başı payı 2/3. Birebir aday c de 2/3 pay oynar.
+    extra = _team_match(
+        lineup_match, "t9", 30, "t", [("a", 0, 90, "DF"), ("b", 0, 90, "FW")], [["a", "b"]]
+    )
+    r = fit(
+        [*league, extra],
+        FitRequest(
+            target_team_id="t",
+            departing_player_id="d",
+            candidate_player_id="c",
+            mapping_min_minutes=90,
+        ),
+    )
+    assert r.recovery["pass_volume"] == pytest.approx(1.0, rel=0.05)
