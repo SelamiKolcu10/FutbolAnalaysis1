@@ -35,3 +35,12 @@ def short(name: str, limit: int = 16) -> str:
     if len(name) <= limit or len(tokens) < 2:
         return name
     return f"{tokens[0][0]}. {tokens[-1]}"
+
+
+def unique_labels(names: dict[str, str]) -> dict[str, str]:
+    """Kimlik → çizim etiketi; kısa adı çakışan oyuncular tam adıyla yazılır."""
+    shorts = {pid: short(name) for pid, name in names.items()}
+    counts: dict[str, int] = {}
+    for label in shorts.values():
+        counts[label] = counts.get(label, 0) + 1
+    return {pid: (names[pid] if counts[lab] > 1 else lab) for pid, lab in shorts.items()}

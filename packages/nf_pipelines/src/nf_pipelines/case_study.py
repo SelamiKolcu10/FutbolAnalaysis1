@@ -20,7 +20,7 @@ from nf_engines.market import MarketContext, MarketRequest, market
 from nf_engines.recommendation import RecommendationRequest, recommend
 from nf_engines.similarity import SimilarityRequest, similar_players_many
 from nf_graph.graph import Graph
-from nf_pipelines.names import fold, load_names, load_teams, short
+from nf_pipelines.names import fold, load_names, load_teams, short, unique_labels
 from nf_pipelines.plots import draw_network
 from nf_storage.canonical import CanonicalParquetStore
 from nf_validation.backtest import history
@@ -144,7 +144,7 @@ def main(argv: list[str] | None = None) -> int:
     pos = _positions(placed.full)
     if slot in pos:
         pos[signing] = pos[slot]  # aday giden oyuncunun ortalama konumuna yerleşir
-    labels = {p: short(n(p)) for p in pos}
+    labels = unique_labels({p: n(p) for p in pos})
     draw_network(
         placed.full,
         pos,
