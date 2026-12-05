@@ -1,7 +1,11 @@
 """build_profiles yardımcıları: takım satırları profil satırlarından, etki satırları
 vazgeçilmezlik sonucundan, yedek satırları replacement sonucundan türetilir."""
 
-from nf_core import Provenance
+from pathlib import Path
+
+import pytest
+
+from nf_core import Competition, Provenance, Season
 from nf_engines import PhaseGroup
 from nf_engines.irreplaceability import IrreplaceabilityResult
 from nf_engines.irreplaceability.engine import ObservedImpact, PlayerImpact
@@ -11,7 +15,15 @@ from nf_engines.replacement import (
     PlayerReplacement,
     ReplacementResult,
 )
-from nf_pipelines.build_profiles import impact_rows, replacement_rows, team_rows
+from nf_pipelines.build_profiles import (
+    competition_ids,
+    impact_rows,
+    league_label,
+    merge_collections,
+    replacement_rows,
+    team_rows,
+)
+from nf_storage.canonical import CanonicalParquetStore
 
 
 def test_impact_rows_flatten_result_with_names_and_baseline() -> None:
@@ -122,3 +134,48 @@ def test_replacement_rows_name_candidates_and_observed() -> None:
             "provenance_key": result.provenance.cache_key(),
         }
     ]
+
+
+def _league_store(tmp_path: Path) -> CanonicalParquetStore:
+    store = CanonicalParquetStore(tmp_path, tenant_id="public")
+    for comp, country, season in [("c:2", "Germany", "s:2"), ("c:1", "England", "s:1")]:
+        store.write(
+            "competitions",
+            comp,
+            [Competition(competition_id=comp, name=f"{country} first", country=country)],
+        )
+        store.write(
+            "seasons", comp, [Season(season_id=season, competition_id=comp, name="2017/2018")]
+        )
+    return store
+
+
+def test_league_label_includes_country(tmp_path: Path) -> None:
+    label = league_label(_league_store(tmp_path), "c:2")
+    assert label == {
+        "competition_id": "c:2",
+        "competition_name": "Germany first",
+        "country": "Germany",
+        "season": "2017/2018",
+    }
+
+
+def test_competition_ids_default_to_all_leagues_sorted(tmp_path: Path) -> None:
+    store = _league_store(tmp_path)
+    assert competition_ids(store, None) == ["c:1", "c:2"]
+    assert competition_ids(store, ["c:2"]) == ["c:2"]
+
+
+def test_competition_ids_reject_unknown_league(tmp_path: Path) -> None:
+    # bilinmeyen lig boş koleksiyon yazıp mevcut sonuçları silmemeli
+    with pytest.raises(ValueError, match="c:9"):
+        competition_ids(_league_store(tmp_path), ["c:1", "c:9"])
+
+
+def test_merge_collections_concatenates_leagues_in_order() -> None:
+    a = {"teams": [{"team_id": "t1"}], "impacts": [{"i": 1}]}
+    b = {"teams": [{"team_id": "t2"}], "impacts": []}
+    assert merge_collections([a, b]) == {
+        "teams": [{"team_id": "t1"}, {"team_id": "t2"}],
+        "impacts": [{"i": 1}],
+    }

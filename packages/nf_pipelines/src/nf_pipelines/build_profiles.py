@@ -1,7 +1,11 @@
 """Ligdeki her takım ve faz grubu için rol profillerini üretir, sonuç katmanına yazar.
 
 Kullanım:
+    uv run python -m nf_pipelines.build_profiles                          # tüm ligler
     uv run python -m nf_pipelines.build_profiles --competition wyscout:364
+
+`--competition` tekrarlanabilir; verilmezse kanonik depodaki tüm ligler. Her lig ayrı hesaplanır,
+koleksiyonlar tek seferde yazılır (yazmak koleksiyonu yeniler: yalnız verilen ligler kalır).
 
 Çıktı: `--backend parquet` →
 `<results>/<kiracı>/{role_profiles,teams,impacts,replacements}.parquet` (git'e girmez);
@@ -13,7 +17,7 @@ yedeği (faz grubundan bağımsız).
 
 import argparse
 import sys
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -59,10 +63,12 @@ def profile_rows(
 
 
 def team_rows(
-    profiles: Sequence[Mapping[str, Any]], names: Mapping[str, str], league: Mapping[str, str]
+    profiles: Sequence[Mapping[str, Any]],
+    names: Mapping[str, str],
+    league: Mapping[str, str | None],
 ) -> list[dict[str, Any]]:
     """Profili olan takımlar (`teams` koleksiyonu): ad, lig (`competition_id`,
-    `competition_name`, `season`) ve farklı oyuncu sayısı."""
+    `competition_name`, `country`, `season`) ve farklı oyuncu sayısı."""
     players: dict[str, set[str]] = {}
     for p in profiles:
         players.setdefault(p["team_id"], set()).add(p["player_id"])
@@ -160,10 +166,9 @@ def team_impacts(league: Sequence[MatchData]) -> list[IrreplaceabilityResult]:
     return [irreplaceability(league, IrreplaceabilityRequest(team_id=t)) for t in teams]
 
 
-def league_label(store: CanonicalParquetStore, competition_id: str) -> dict[str, str]:
-    comp = {
-        c.competition_id: c.name for c in store.read("competitions") if isinstance(c, Competition)
-    }
+def league_label(store: CanonicalParquetStore, competition_id: str) -> dict[str, str | None]:
+    comps = {c.competition_id: c for c in store.read("competitions") if isinstance(c, Competition)}
+    comp = comps.get(competition_id)
     seasons = [
         s.name
         for s in store.read("seasons")
@@ -171,8 +176,53 @@ def league_label(store: CanonicalParquetStore, competition_id: str) -> dict[str,
     ]
     return {
         "competition_id": competition_id,
-        "competition_name": comp.get(competition_id, competition_id),
+        "competition_name": comp.name if comp else competition_id,
+        "country": comp.country if comp else None,
         "season": ", ".join(sorted(seasons)),
+    }
+
+
+def competition_ids(store: CanonicalParquetStore, requested: Sequence[str] | None) -> list[str]:
+    """İstenen ligler (verilmezse depodaki tümü, sıralı). Bilinmeyen lig hatadır: boş sonuç
+    yazmak mevcut koleksiyonları silerdi."""
+    known = sorted(
+        {c.competition_id for c in store.read("competitions") if isinstance(c, Competition)}
+    )
+    if not requested:
+        return known
+    unknown = [c for c in requested if c not in known]
+    if unknown:
+        raise ValueError(f"kanonik depoda olmayan lig: {', '.join(unknown)} (mevcut: {known})")
+    return list(dict.fromkeys(requested))
+
+
+def merge_collections(
+    parts: Iterable[Mapping[str, Sequence[dict[str, Any]]]],
+) -> dict[str, list[dict[str, Any]]]:
+    """Lig lig üretilen koleksiyonları birleştirir (sıra korunur)."""
+    merged: dict[str, list[dict[str, Any]]] = {}
+    for part in parts:
+        for name, rows in part.items():
+            merged.setdefault(name, []).extend(rows)
+    return merged
+
+
+def league_collections(
+    store: CanonicalParquetStore,
+    competition_id: str,
+    names: Mapping[str, str],
+    short: Mapping[str, str],
+    team_names: Mapping[str, str],
+    min_minutes: float = 0.0,
+) -> dict[str, list[dict[str, Any]]]:
+    """Tek ligin dört koleksiyonu; motorlar yalnız bu ligin maçlarını görür."""
+    league = store.read_all_match_data(competition_id)
+    rows = profile_rows(league, list(PhaseGroup), dict(names), min_minutes, short)
+    return {
+        "role_profiles": rows,
+        "teams": team_rows(rows, team_names, league_label(store, competition_id)),
+        "impacts": impact_rows(team_impacts(league), names, short),
+        "replacements": replacement_rows(team_replacements(league), names, short),
     }
 
 
@@ -181,29 +231,32 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--canonical", type=Path, default=Path("data/canonical"))
     parser.add_argument("--results", type=Path, default=Path("data/results"))
     parser.add_argument("--tenant", default="public")
-    parser.add_argument("--competition", default="wyscout:364")
+    parser.add_argument("--competition", action="append", dest="competitions")
     parser.add_argument("--min-minutes", type=float, default=0.0)
     parser.add_argument("--backend", choices=BACKENDS, default="parquet")
     args = parser.parse_args(argv)
 
     store = CanonicalParquetStore(args.canonical, tenant_id=args.tenant)
-    league = store.read_all_match_data(args.competition)
+    leagues = competition_ids(store, args.competitions)
+    if not leagues:
+        print(f"kanonik depoda lig yok: {store.base}")
+        return 1
     players = [p for p in store.read("players") if isinstance(p, Player)]
     names = {p.player_id: p.name for p in players}
     short = {p.player_id: p.short_name for p in players if p.short_name}
-    rows = profile_rows(league, list(PhaseGroup), names, args.min_minutes, short)
-    out = open_result_store(args.backend, results_root=args.results, tenant=args.tenant)
-    out.write("role_profiles", rows)
     team_names = {t.team_id: t.name for t in store.read("teams") if isinstance(t, Team)}
-    teams = team_rows(rows, team_names, league_label(store, args.competition))
-    out.write("teams", teams)
-    impacts = impact_rows(team_impacts(league), names, short)
-    out.write("impacts", impacts)
-    replacements = replacement_rows(team_replacements(league), names, short)
-    out.write("replacements", replacements)
+    parts = []
+    for competition_id in leagues:
+        part = league_collections(store, competition_id, names, short, team_names, args.min_minutes)
+        print(f"{competition_id}: {len(part['teams'])} takım, {len(part['role_profiles'])} profil")
+        parts.append(part)
+    out = open_result_store(args.backend, results_root=args.results, tenant=args.tenant)
+    collections = merge_collections(parts)
+    for name, rows in collections.items():
+        out.write(name, rows)
     print(
-        f"{len(rows)} profil, {len(teams)} takım, {len(impacts)} etki, "
-        f"{len(replacements)} yedek satırı yazıldı ({args.backend}, kiracı {args.tenant})"
+        ", ".join(f"{len(rows)} {name}" for name, rows in collections.items())
+        + f" yazıldı ({args.backend}, kiracı {args.tenant}, {len(leagues)} lig)"
     )
     return 0
 
