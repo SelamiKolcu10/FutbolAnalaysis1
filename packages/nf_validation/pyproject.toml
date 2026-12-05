@@ -3,7 +3,7 @@ name = "nf-validation"
 version = "0.1.0"
 description = "Doğrulama: motorların geriye dönük testleri (kendi kendini bulma, backtest)"
 requires-python = ">=3.12"
-dependencies = ["nf-core", "nf-engines", "numpy>=1.26"]
+dependencies = ["nf-core", "nf-engines", "numpy>=1.26", "scipy>=1.11"]
 
 [tool.uv.sources]
 nf-core = { workspace = true }

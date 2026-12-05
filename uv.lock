@@ -1147,6 +1147,7 @@ dependencies = [
     { name = "nf-core" },
     { name = "nf-engines" },
     { name = "numpy" },
+    { name = "scipy" },
 ]
 
 [package.metadata]
@@ -1154,6 +1155,7 @@ requires-dist = [
     { name = "nf-core", editable = "packages/nf_core" },
     { name = "nf-engines", editable = "packages/nf_engines" },
     { name = "numpy", specifier = ">=1.26" },
+    { name = "scipy", specifier = ">=1.11" },
 ]
 
 [[package]]
