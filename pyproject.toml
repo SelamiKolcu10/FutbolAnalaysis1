@@ -203,6 +203,7 @@ forbidden_modules = [
     "nf_storage.results",
     "nf_storage.mongo",
     "nf_storage.canonical",
+    "nf_storage.api_keys",
     "pyarrow",
     "duckdb",
     "pymongo",

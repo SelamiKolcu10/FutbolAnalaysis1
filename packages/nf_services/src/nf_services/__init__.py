@@ -1,6 +1,7 @@
 """Servis katmanı: kullanım senaryoları. G/Ç yapmaz; depo arayüzü (`nf_storage.results.ResultStore`)
 dışarıdan verilir. API (`apps/api`) yalnızca bu paketi çağırır."""
 
+from nf_services.auth import AuthService, IssuedKey, SessionOut, hash_api_key
 from nf_services.impacts import (
     ImpactService,
     ObservedReplacementOut,
@@ -14,7 +15,9 @@ from nf_services.similar import SimilarityService, SimilarOut, SimilarPlayerOut
 from nf_services.teams import MetaOut, TeamOut, TeamService, meta
 
 __all__ = [
+    "AuthService",
     "ImpactService",
+    "IssuedKey",
     "MetaOut",
     "ObservedReplacementOut",
     "PlayerImpactOut",
@@ -22,11 +25,13 @@ __all__ = [
     "ReplacementCandidateOut",
     "ReplacementOut",
     "RoleProfileOut",
+    "SessionOut",
     "SimilarOut",
     "SimilarPlayerOut",
     "SimilarityService",
     "TeamImpactOut",
     "TeamOut",
     "TeamService",
+    "hash_api_key",
     "meta",
 ]
