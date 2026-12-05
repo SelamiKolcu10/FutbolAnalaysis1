@@ -95,6 +95,14 @@ def test_match_players_by_birth_date_and_name_tokens() -> None:
     assert mapping == {"transfermarkt:3366": "wyscout:1", "transfermarkt:40433": "wyscout:2"}
 
 
+def test_match_players_ignores_duplicate_canonical_records() -> None:
+    """Ligler arası transfer yapan oyuncu her lig yüklemesinde bir kez yazılır (aynı kimlik);
+    bu kopyalar belirsizlik sayılmamalı."""
+    van_dijk = Player(player_id="wyscout:1", name="Virgil  van Dijk", birth_date=date(1991, 7, 8))
+    mapping = match_players([van_dijk, van_dijk.model_copy()], load_players_from_text())
+    assert mapping == {"transfermarkt:3366": "wyscout:1"}
+
+
 def load_players_from_text() -> list[Player]:
     return [
         Player(player_id="transfermarkt:3366", name="Virgil van Dijk", birth_date=date(1991, 7, 8)),

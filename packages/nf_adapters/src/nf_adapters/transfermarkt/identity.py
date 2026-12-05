@@ -35,9 +35,12 @@ def match_players(canonical: Sequence[Player], transfermarkt: Sequence[Player]) 
         if tm.birth_date is None:
             continue
         wanted = set(_tokens(tm.name))
-        hits = [p for p in by_birth.get(tm.birth_date, []) if wanted <= set(_tokens(p.name))]
+        # aynı kimliğin kopyaları (her lig yüklemesinde bir kayıt) tek aday sayılır
+        hits = {
+            p.player_id for p in by_birth.get(tm.birth_date, []) if wanted <= set(_tokens(p.name))
+        }
         if len(hits) == 1:
-            mapping[tm.player_id] = hits[0].player_id
+            mapping[tm.player_id] = hits.pop()
     return mapping
 
 
