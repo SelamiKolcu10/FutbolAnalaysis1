@@ -41,6 +41,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Me
+         * @description Anahtarın bağlı olduğu kiracı ve etiket (istemci girişte anahtarı bununla doğrular).
+         */
+        get: operations["me_v1_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/teams": {
         parameters: {
             query?: never;
@@ -314,6 +334,13 @@ export interface components {
             /** Provenance Key */
             provenance_key: string;
         };
+        /** SessionOut */
+        SessionOut: {
+            /** Tenant Id */
+            tenant_id: string;
+            /** Label */
+            label: string;
+        };
         /** SimilarOut */
         SimilarOut: {
             /** Player Id */
@@ -469,12 +496,30 @@ export interface operations {
             };
         };
     };
+    me_v1_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+        };
+    };
     teams_v1_teams_get: {
         parameters: {
             query?: never;
-            header: {
-                "x-tenant-id": string;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -489,15 +534,6 @@ export interface operations {
                     "application/json": components["schemas"]["TeamOut"][];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
         };
     };
     team_profiles_v1_teams__team_id__profiles_get: {
@@ -505,9 +541,7 @@ export interface operations {
             query?: {
                 phase_group?: components["schemas"]["PhaseGroup"] | null;
             };
-            header: {
-                "x-tenant-id": string;
-            };
+            header?: never;
             path: {
                 team_id: string;
             };
@@ -538,9 +572,7 @@ export interface operations {
     team_impact_v1_teams__team_id__impact_get: {
         parameters: {
             query?: never;
-            header: {
-                "x-tenant-id": string;
-            };
+            header?: never;
             path: {
                 team_id: string;
             };
@@ -571,9 +603,7 @@ export interface operations {
     player_profiles_v1_players__player_id__profiles_get: {
         parameters: {
             query?: never;
-            header: {
-                "x-tenant-id": string;
-            };
+            header?: never;
             path: {
                 player_id: string;
             };
@@ -604,9 +634,7 @@ export interface operations {
     player_similar_v1_players__player_id__similar_get: {
         parameters: {
             query?: never;
-            header: {
-                "x-tenant-id": string;
-            };
+            header?: never;
             path: {
                 player_id: string;
             };
@@ -637,9 +665,7 @@ export interface operations {
     player_similar_other_leagues_v1_players__player_id__similar_other_leagues_get: {
         parameters: {
             query?: never;
-            header: {
-                "x-tenant-id": string;
-            };
+            header?: never;
             path: {
                 player_id: string;
             };

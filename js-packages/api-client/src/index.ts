@@ -19,13 +19,16 @@ export type ReplacementCandidateOut = Schemas["ReplacementCandidateOut"];
 export type ObservedReplacementOut = Schemas["ObservedReplacementOut"];
 export type SimilarOut = Schemas["SimilarOut"];
 export type SimilarPlayerOut = Schemas["SimilarPlayerOut"];
+export type SessionOut = Schemas["SessionOut"];
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
 export interface ApiClientOptions {
   /** Örn. `https://api.netfootball.app` ya da aynı köken için boş dize. */
   baseUrl: string;
-  tenantId: string;
+  /** Erişim anahtarı (`Authorization: Bearer`); her istekte okunur, oturum değişince istemci
+   * yeniden kurulmaz. Kiracı anahtardan çıkar. Anahtar yoksa `null` (yalnızca açık uçlar). */
+  getApiKey: () => string | null;
   fetch?: FetchLike;
 }
 
@@ -55,19 +58,23 @@ function detailMessage(body: unknown, status: number): string {
   return `İstek başarısız (HTTP ${status})`;
 }
 
-export function createApiClient({ baseUrl, tenantId, fetch: fetchImpl }: ApiClientOptions) {
+export function createApiClient({ baseUrl, getApiKey, fetch: fetchImpl }: ApiClientOptions) {
   const doFetch: FetchLike = fetchImpl ?? ((url, init) => fetch(url, init));
   const root = baseUrl.replace(/\/+$/, "");
 
-  async function get<T>(path: string, query?: Record<string, string | undefined>): Promise<T> {
+  async function get<T>(
+    path: string,
+    query?: Record<string, string | undefined>,
+    apiKey: string | null = getApiKey(),
+  ): Promise<T> {
     const params = new URLSearchParams();
     for (const [k, v] of Object.entries(query ?? {})) if (v !== undefined) params.set(k, v);
     const qs = params.toString();
+    const headers: Record<string, string> = { Accept: "application/json" };
+    if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
     let res: Response;
     try {
-      res = await doFetch(`${root}${path}${qs ? `?${qs}` : ""}`, {
-        headers: { Accept: "application/json", "X-Tenant-Id": tenantId },
-      });
+      res = await doFetch(`${root}${path}${qs ? `?${qs}` : ""}`, { headers });
     } catch {
       throw new ApiError(0, "Sunucuya ulaşılamıyor. Bağlantınızı kontrol edip tekrar deneyin.");
     }
@@ -78,6 +85,8 @@ export function createApiClient({ baseUrl, tenantId, fetch: fetchImpl }: ApiClie
 
   const seg = encodeURIComponent;
   return {
+    /** Anahtarın kiracısı ve etiketi. Girişte aday anahtar `apiKey` ile doğrulanır; geçersizse 401. */
+    me: (apiKey?: string) => get<SessionOut>("/v1/me", undefined, apiKey ?? getApiKey()),
     meta: () => get<MetaOut>("/v1/meta"),
     teams: () => get<TeamOut[]>("/v1/teams"),
     teamProfiles: (teamId: string, phaseGroup?: PhaseGroup) =>
