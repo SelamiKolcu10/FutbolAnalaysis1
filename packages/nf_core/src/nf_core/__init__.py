@@ -13,12 +13,14 @@ from nf_core.models import (
     BodyPart,
     CanonicalModel,
     Competition,
+    MarketValue,
     Match,
     MatchData,
     Phase,
     Player,
     Season,
     Team,
+    Transfer,
 )
 from nf_core.pitch import DEFAULT_GRID, PitchGrid
 from nf_core.provenance import Provenance
@@ -36,6 +38,7 @@ __all__ = [
     "CanonicalModel",
     "Capability",
     "Competition",
+    "MarketValue",
     "Match",
     "MatchData",
     "Phase",
@@ -47,6 +50,7 @@ __all__ = [
     "RegistryError",
     "Season",
     "Team",
+    "Transfer",
     "__version__",
     "missing_capabilities",
 ]

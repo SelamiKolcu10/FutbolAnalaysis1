@@ -22,11 +22,13 @@ from nf_core import (
     CanonicalModel,
     Capability,
     Competition,
+    MarketValue,
     Match,
     MatchData,
     Player,
     Season,
     Team,
+    Transfer,
 )
 from nf_storage.arrow_schema import arrow_schema, from_table, to_table
 
@@ -38,6 +40,8 @@ TABLES: dict[str, type[CanonicalModel]] = {
     "matches": Match,
     "appearances": Appearance,
     "actions": Action,
+    "transfers": Transfer,
+    "market_values": MarketValue,
 }
 
 _TENANT_RE = re.compile(r"^[A-Za-z0-9_-]+$")

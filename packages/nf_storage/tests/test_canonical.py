@@ -130,3 +130,24 @@ def test_read_all_match_data_before_cutoff_excludes_later_and_undated(tmp_path: 
     got = store.read_all_match_data(before=cutoff)
     assert [m.match.match_id for m in got] == ["wyscout:1000"]
     assert len(store.read_all_match_data()) == 3
+
+
+def test_transfers_and_market_values_round_trip(tmp_path: Path) -> None:
+    from nf_core import MarketValue, Transfer
+
+    store = CanonicalParquetStore(tmp_path, tenant_id="public")
+    transfers = [
+        Transfer(
+            player_id="wyscout:1",
+            from_team_id=None,
+            to_team_id="wyscout:2",
+            date=date(2018, 1, 31),
+            source="transfermarkt",
+            fee_eur=7.5e7,
+        ),  # fmt: skip
+    ]
+    values = [MarketValue(player_id="wyscout:1", date=date(2018, 1, 1), value_eur=5e7)]
+    store.write("transfers", "tm", transfers)
+    store.write("market_values", "tm", values)
+    assert store.read("transfers") == transfers
+    assert store.read("market_values") == values
