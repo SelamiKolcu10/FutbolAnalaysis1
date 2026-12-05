@@ -10,6 +10,6 @@
     "gen:api": "pnpm --filter @nf/api-client gen"
   },
   "devDependencies": {
-    "pnpm": "9.15.4"
+    "pnpm": "10.34.5"
   }
 }
