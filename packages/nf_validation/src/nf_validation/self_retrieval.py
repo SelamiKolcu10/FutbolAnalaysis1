@@ -107,3 +107,69 @@ def markdown_table(scores: Sequence[RetrievalScore]) -> str:
         for s in scores
     ]
     return "\n".join([head, sep, *rows])
+
+
+class Comparison(CanonicalModel):
+    """Yöntem − taban MRR farkı, sorgular üzerinde eşleştirilmiş bootstrap ile %95 aralık."""
+
+    phase_group: PhaseGroup
+    method: str
+    baseline: str
+    mrr_diff: float
+    ci_low: float
+    ci_high: float
+    verdict: str  # better | equal | worse
+
+
+def compare(
+    scores: Sequence[RetrievalScore],
+    method: str,
+    baselines: Sequence[str],
+    *,
+    n_boot: int = 2000,
+    seed: int = 0,
+) -> list[Comparison]:
+    """`equal`: aralık 0'ı içeriyor (fark anlamlı değil); `better`/`worse`: aralık 0'ın
+    üstünde/altında."""
+    by_key = {(s.phase_group, s.method): s for s in scores}
+    rng = np.random.default_rng(seed)
+    result = []
+    for group in sorted({s.phase_group for s in scores}):
+        ours = by_key.get((group, method))
+        if ours is None:
+            continue
+        for base in baselines:
+            theirs = by_key.get((group, base))
+            if theirs is None:
+                continue
+            players = sorted(set(ours.ranks) & set(theirs.ranks))
+            if not players:
+                continue
+            diff = np.array([1 / ours.ranks[p] - 1 / theirs.ranks[p] for p in players])
+            idx = rng.integers(0, len(diff), size=(n_boot, len(diff)))
+            boots = diff[idx].mean(axis=1)
+            low, high = (float(x) for x in np.quantile(boots, [0.025, 0.975]))
+            verdict = "better" if low > 0 else "worse" if high < 0 else "equal"
+            result.append(
+                Comparison(
+                    phase_group=group,
+                    method=method,
+                    baseline=base,
+                    mrr_diff=float(diff.mean()),
+                    ci_low=low,
+                    ci_high=high,
+                    verdict=verdict,
+                )
+            )
+    return result
+
+
+def comparison_table(comparisons: Sequence[Comparison]) -> str:
+    head = "| Faz grubu | Yöntem − taban | MRR farkı | %95 aralık | Sonuç |"
+    sep = "| --- | --- | ---: | --- | --- |"
+    rows = [
+        f"| {c.phase_group.value} | {c.method} − {c.baseline} | {c.mrr_diff:+.3f} | "
+        f"[{c.ci_low:+.3f}, {c.ci_high:+.3f}] | {c.verdict} |"
+        for c in comparisons
+    ]
+    return "\n".join([head, sep, *rows])

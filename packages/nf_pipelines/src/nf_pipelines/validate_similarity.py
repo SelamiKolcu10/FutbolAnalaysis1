@@ -3,7 +3,8 @@
 Kullanım:
     uv run python -m nf_pipelines.validate_similarity --competition wyscout:364
 
-Çıktı: `<out>/self_retrieval.json` (sıralar dahil) ve `<out>/self_retrieval.md` (tablo).
+Çıktı: `<out>/self_retrieval.json` (sıralar dahil) ve `<out>/self_retrieval.md` (tablolar).
+Çıkış koşulu: hiçbir faz grubunda SimRank − taban MRR farkının %95 aralığı 0'ın altında değil.
 """
 
 import argparse
@@ -14,7 +15,7 @@ from pathlib import Path
 from nf_engines import PhaseGroup
 from nf_engines.similarity import methods
 from nf_storage.canonical import CanonicalParquetStore
-from nf_validation.self_retrieval import markdown_table, self_retrieval
+from nf_validation.self_retrieval import compare, comparison_table, markdown_table, self_retrieval
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -31,17 +32,28 @@ def main(argv: list[str] | None = None) -> int:
         args.competition
     )
     scores = self_retrieval(league, args.methods, list(PhaseGroup), min_minutes=args.min_minutes)
+    baselines = [m for m in ("stats_vector", "netmf") if m in args.methods]
+    comparisons = compare(scores, "simrank", baselines) if "simrank" in args.methods else []
     args.out.mkdir(parents=True, exist_ok=True)
     payload = {
         "competition": args.competition,
         "matches": len(league),
         "min_minutes": args.min_minutes,
         "scores": [s.model_dump(mode="json") for s in scores],
+        "comparisons": [c.model_dump(mode="json") for c in comparisons],
+        "exit_criterion_met": bool(comparisons) and all(c.verdict != "worse" for c in comparisons),
     }
     (args.out / "self_retrieval.json").write_text(
         json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
     )
-    table = markdown_table(scores)
+    met = payload["exit_criterion_met"]
+    table = "\n\n".join(
+        [
+            markdown_table(scores),
+            comparison_table(comparisons),
+            f"Çıkış koşulu (SimRank ≥ tabanlar): {met}",
+        ]
+    )
     (args.out / "self_retrieval.md").write_text(table + "\n", encoding="utf-8")
     print(table)
     return 0

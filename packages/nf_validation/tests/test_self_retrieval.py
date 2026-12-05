@@ -9,6 +9,9 @@ from nf_core import Action, Appearance, Capability, Match, MatchData
 from nf_engines import PhaseGroup
 from nf_engines.similarity import SampleSpace
 from nf_validation.self_retrieval import (
+    RetrievalScore,
+    compare,
+    comparison_table,
     markdown_table,
     ranks_of_self,
     score,
@@ -106,3 +109,34 @@ def test_score() -> None:
     hits, mrr = score({"a": 1, "b": 2, "c": 10}, [1, 5])
     assert hits == {1: pytest.approx(1 / 3), 5: pytest.approx(2 / 3)}
     assert mrr == pytest.approx((1 + 0.5 + 0.1) / 3)
+
+
+def _fake(method: str, ranks: dict[str, int]) -> RetrievalScore:
+    hits, mrr = score(ranks, [1])
+    return RetrievalScore(
+        method=method,
+        phase_group=PhaseGroup.IN_POSSESSION,
+        queries=len(ranks),
+        candidates=10,
+        hit_at=hits,
+        mrr=mrr,
+        ranks=ranks,
+    )
+
+
+def test_compare_verdicts() -> None:
+    players = [f"p{i}" for i in range(50)]
+    good = _fake("simrank", dict.fromkeys(players, 1))
+    bad = _fake("stats_vector", dict.fromkeys(players, 5))
+    same = _fake("netmf", dict.fromkeys(players, 1))
+    result = {
+        c.baseline: c for c in compare([good, bad, same], "simrank", ["stats_vector", "netmf"])
+    }
+    assert result["stats_vector"].verdict == "better"
+    assert result["stats_vector"].mrr_diff == pytest.approx(0.8)
+    assert result["netmf"].verdict == "equal"
+    reverse = compare([good, bad], "stats_vector", ["simrank"])
+    assert reverse[0].verdict == "worse"
+    assert "simrank − stats_vector" in comparison_table(
+        compare([good, bad], "simrank", ["stats_vector"])
+    )
