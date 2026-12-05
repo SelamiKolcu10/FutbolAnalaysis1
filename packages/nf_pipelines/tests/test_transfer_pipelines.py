@@ -78,9 +78,9 @@ def test_validate_transfers_writes_report_and_logs(store: Path, tmp_path: Path) 
         "90",
     ]
     assert validate_transfers.main(args) == 0
-    data = json.loads((out / "transfer_backtest.json").read_text(encoding="utf-8"))
+    data = json.loads((out / "coarse" / "transfer_backtest.json").read_text(encoding="utf-8"))
     assert data["queries"][0]["best_arrival"] == "c"
-    assert "Oyuncu D" in (out / "transfer_backtest.md").read_text(encoding="utf-8")
+    assert "Oyuncu D" in (out / "coarse" / "transfer_backtest.md").read_text(encoding="utf-8")
     assert (exp / "public" / "runs.jsonl").exists()
 
 

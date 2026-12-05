@@ -26,7 +26,7 @@ from scipy.stats import spearmanr
 
 from nf_core import CanonicalModel, MatchData
 from nf_engines import PhaseGroup
-from nf_engines.common import PlayerSummary, phases_of, team_matches
+from nf_engines.common import PlayerSummary, PositionLevel, phases_of, team_matches
 from nf_engines.fit import FitRequest, fit
 from nf_engines.irreplaceability import chronological
 from nf_engines.recommendation import RecommendationRequest, recommend
@@ -73,6 +73,7 @@ class ArrivalOutcome(CanonicalModel):
 
 class TransferBacktest(CanonicalModel):
     as_of: datetime
+    position_level: PositionLevel = PositionLevel.COARSE
     queries: tuple[QueryOutcome, ...]
     arrivals: tuple[ArrivalOutcome, ...]
     summary: dict[str, float]
@@ -123,12 +124,16 @@ def window_moves(
 
 
 def need_slot(
-    arrival: Arrival, departures: Sequence[Departure], past: Sequence[MatchData], min_minutes: float
+    arrival: Arrival,
+    departures: Sequence[Departure],
+    past: Sequence[MatchData],
+    min_minutes: float,
+    position_level: PositionLevel | str = PositionLevel.COARSE,
 ) -> str | None:
     """Kulübün doldurmak istediği boşluk, yalnızca gelen oyuncunun mevkisi bilinerek: o mevkiden
     ayrılan (birden çoksa en çok dakikalı); yoksa o mevkide en çok dakika almış düzenli oyuncu."""
     team = arrival.to_team_id
-    position = PlayerSummary(past).position
+    position = PlayerSummary(past).positions(position_level)
     wanted = position.get(arrival.player_id)
     gone = [d for d in departures if d.team_id == team and position.get(d.player_id) == wanted]
     if gone:
@@ -189,7 +194,9 @@ def transfer_backtest(
     shortlist: int = 40,
     mapping_min_minutes: float = 270.0,
     ks: Sequence[int] = (5, 10, 40),
+    position_level: PositionLevel | str = PositionLevel.COARSE,
 ) -> TransferBacktest:
+    level = PositionLevel(position_level)
     past = history(matches, as_of)
     arrivals, departures = window_moves(matches, as_of=as_of, min_minutes_before=min_minutes_before)
     arriving_teams = {a.to_team_id for a in arrivals}
@@ -198,7 +205,9 @@ def transfer_backtest(
         for d in departures
         if d.team_id in arriving_teams
     ]
-    slots = {a.player_id: need_slot(a, departures, past, min_minutes_before) for a in arrivals}
+    slots = {
+        a.player_id: need_slot(a, departures, past, min_minutes_before, level) for a in arrivals
+    }
     need_queries = [
         (a.to_team_id, slot, (a.player_id,))
         for a in arrivals
@@ -209,7 +218,7 @@ def transfer_backtest(
     sims: dict[str, SimilarityResult] = similar_players_many(
         past, [template.model_copy(update={"query_player_id": p}) for p in sorted(wanted)]
     )
-    position = PlayerSummary(past).position
+    position = PlayerSummary(past).positions(level)
 
     def evaluate(framing: str, team: str, slot: str, truth: tuple[str, ...]) -> QueryOutcome:
         pool = [
@@ -228,6 +237,7 @@ def transfer_backtest(
                 top_n=shortlist,
                 as_of=as_of.date(),
                 mapping_min_minutes=mapping_min_minutes,
+                position_level=level,
             ),
             similarity=sims[slot],
         )
@@ -292,5 +302,9 @@ def transfer_backtest(
         summary[f"spearman_fit_{name}"] = _spearman(fits, perf)
         summary[f"spearman_similarity_{name}"] = _spearman(sims_slot, perf)
     return TransferBacktest(
-        as_of=as_of, queries=tuple(outcomes), arrivals=tuple(arrival_outcomes), summary=summary
+        as_of=as_of,
+        position_level=level,
+        queries=tuple(outcomes),
+        arrivals=tuple(arrival_outcomes),
+        summary=summary,
     )

@@ -4,7 +4,7 @@ anındaki önerileriyle karşılaştırır.
 Kullanım:
     uv run python -m nf_pipelines.validate_transfers --as-of 2018-01-01
 
-Çıktı: `<out>/transfer_backtest.{md,json}` ve deney kaydına bir satır.
+Çıktı: `<out>/<coarse|fine>/transfer_backtest.{md,json}` ve deney kaydına bir satır.
 """
 
 import argparse
@@ -13,7 +13,7 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
-from nf_engines.common import data_version_of
+from nf_engines.common import PositionLevel, data_version_of
 from nf_engines.recommendation.engine import VERSION as REC_VERSION
 from nf_pipelines.names import load_names
 from nf_storage.canonical import CanonicalParquetStore
@@ -28,7 +28,7 @@ def report(bt: TransferBacktest, names: dict[str, str], teams: dict[str, str]) -
     s = bt.summary
     ks = sorted({int(k.split("@")[1]) for k in s if "_recommendation_hit@" in k})
     lines = [
-        f"## Transfer geriye dönük testi (kesme {bt.as_of.date()})",
+        f"## Transfer geriye dönük testi (kesme {bt.as_of.date()}, mevki: {bt.position_level})",
         "",
         f"Gelen oyuncu: {s['arrivals']:.0f} · sorgu: ayrılan çerçevesi "
         f"{s.get('departure_queries', 0):.0f}, ihtiyaç çerçevesi {s.get('need_queries', 0):.0f}",
@@ -98,19 +98,27 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--experiments", type=Path, default=Path("data/experiments"))
     parser.add_argument("--min-minutes-before", type=float, default=450.0)
     parser.add_argument("--shortlist", type=int, default=40)
+    parser.add_argument(
+        "--position-level", choices=[x.value for x in PositionLevel], default="coarse"
+    )
     args = parser.parse_args(argv)
 
     store = CanonicalParquetStore(args.canonical, tenant_id=args.tenant)
     matches = store.read_all_match_data()
     as_of = datetime.fromisoformat(args.as_of).replace(tzinfo=UTC)
     bt = transfer_backtest(
-        matches, as_of=as_of, min_minutes_before=args.min_minutes_before, shortlist=args.shortlist
+        matches,
+        as_of=as_of,
+        min_minutes_before=args.min_minutes_before,
+        shortlist=args.shortlist,
+        position_level=args.position_level,
     )
     _, names, teams = load_names(store)
     text = report(bt, names, teams)
-    args.out.mkdir(parents=True, exist_ok=True)
-    (args.out / "transfer_backtest.md").write_text(text + "\n", encoding="utf-8")
-    (args.out / "transfer_backtest.json").write_text(
+    out = args.out / args.position_level
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "transfer_backtest.md").write_text(text + "\n", encoding="utf-8")
+    (out / "transfer_backtest.json").write_text(
         json.dumps(bt.model_dump(mode="json"), ensure_ascii=False, indent=2), encoding="utf-8"
     )
     print(text)
@@ -122,6 +130,7 @@ def main(argv: list[str] | None = None) -> int:
             "as_of": args.as_of,
             "min_minutes_before": args.min_minutes_before,
             "shortlist": args.shortlist,
+            "position_level": args.position_level,
         },
         metrics=bt.summary,
     )

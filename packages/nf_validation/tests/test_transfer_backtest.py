@@ -93,3 +93,13 @@ def test_need_slot_uses_only_position(league: list[MatchData]) -> None:
     # MD ayrılan yoksa o mevkide en çok dakikalı düzenli oyuncu (yine d)
     assert need_slot(arrivals[0], gone[:1], past, 90) == "d"
     assert need_slot(arrivals[0], [], past, 9999) is None
+
+
+def test_fine_position_narrows_pool_and_keeps_signing(league: list[MatchData]) -> None:
+    kw: dict[str, Any] = {"as_of": AS_OF, "min_minutes_before": 90, "mapping_min_minutes": 90}
+    coarse = transfer_backtest(league, **kw)
+    fine = transfer_backtest(league, position_level="fine", **kw)
+    for qc, qf in zip(coarse.queries, fine.queries, strict=True):
+        assert qf.pool_size < qc.pool_size  # kenardaki MD'ler (c2, o1, o2) havuzdan çıkar
+        assert qf.best_arrival == "c" and qf.recommendation_rank == 1
+    assert fine.position_level == "fine" and coarse.position_level == "coarse"

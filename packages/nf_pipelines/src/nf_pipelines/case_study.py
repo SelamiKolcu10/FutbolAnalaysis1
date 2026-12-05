@@ -14,7 +14,7 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
-from nf_engines.common import PlayerSummary
+from nf_engines.common import PlayerSummary, PositionLevel
 from nf_engines.fit import FitRequest, fit, placement
 from nf_engines.market import MarketContext, MarketRequest, market
 from nf_engines.recommendation import RecommendationRequest, recommend
@@ -60,6 +60,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=Path("data/out/case_studies"))
     parser.add_argument("--min-minutes-before", type=float, default=450.0)
     parser.add_argument("--top", type=int, default=10)
+    parser.add_argument(
+        "--position-level", choices=[x.value for x in PositionLevel], default="coarse"
+    )
     args = parser.parse_args(argv)
 
     store = CanonicalParquetStore(args.canonical, tenant_id=args.tenant)
@@ -98,13 +101,13 @@ def main(argv: list[str] | None = None) -> int:
             for p in sorted(team_players | {signing})
         ],
     )
-    found_slot = need_slot(arr, departures, past, args.min_minutes_before)
+    found_slot = need_slot(arr, departures, past, args.min_minutes_before, args.position_level)
     if found_slot is None or found_slot not in sims:
         print("boşluk bulunamadı (o mevkide düzenli oyuncu yok)")
         return 1
     slot = found_slot
     left = any(d.player_id == slot and d.team_id == team for d in departures)
-    position = PlayerSummary(past).position
+    position = PlayerSummary(past).positions(args.position_level)
     ctx = MarketContext(players=tuple(players), teams=tuple(team_models))
     rec = recommend(
         past,
@@ -115,6 +118,7 @@ def main(argv: list[str] | None = None) -> int:
             shortlist=40,
             top_n=40,
             as_of=as_of.date(),
+            position_level=args.position_level,
         ),
         context=ctx,
         similarity=sims[slot],
