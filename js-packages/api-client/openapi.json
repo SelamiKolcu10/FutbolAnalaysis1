@@ -436,6 +436,17 @@
             "type": "string",
             "title": "Player Name"
           },
+          "player_short_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Player Short Name"
+          },
           "data_version": {
             "type": "string",
             "title": "Data Version"
@@ -492,6 +503,14 @@
             "type": "string",
             "title": "Competition Id"
           },
+          "competition_name": {
+            "type": "string",
+            "title": "Competition Name"
+          },
+          "season": {
+            "type": "string",
+            "title": "Season"
+          },
           "players": {
             "type": "integer",
             "title": "Players"
@@ -502,6 +521,8 @@
           "team_id",
           "name",
           "competition_id",
+          "competition_name",
+          "season",
           "players"
         ],
         "title": "TeamOut"

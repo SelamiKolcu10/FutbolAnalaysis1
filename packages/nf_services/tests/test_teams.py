@@ -11,8 +11,22 @@ def test_teams_sorted_by_name(tmp_path: Path) -> None:
     store.write(
         "teams",
         [
-            {"team_id": "wyscout:2", "name": "Wolves", "competition_id": "c", "players": 20},
-            {"team_id": "wyscout:1", "name": "Arsenal", "competition_id": "c", "players": 25},
+            {
+                "team_id": "wyscout:2",
+                "name": "Wolves",
+                "competition_id": "c",
+                "competition_name": "L",
+                "season": "s",
+                "players": 20,
+            },
+            {
+                "team_id": "wyscout:1",
+                "name": "Arsenal",
+                "competition_id": "c",
+                "competition_name": "L",
+                "season": "s",
+                "players": 25,
+            },
         ],
     )
     teams = TeamService(store).list()

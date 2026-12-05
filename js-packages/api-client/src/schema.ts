@@ -180,6 +180,8 @@ export interface components {
             xt_net_per90: number;
             /** Player Name */
             player_name: string;
+            /** Player Short Name */
+            player_short_name?: string | null;
             /** Data Version */
             data_version: string;
             /** Algorithm Version */
@@ -195,6 +197,10 @@ export interface components {
             name: string;
             /** Competition Id */
             competition_id: string;
+            /** Competition Name */
+            competition_name: string;
+            /** Season */
+            season: string;
             /** Players */
             players: number;
         };

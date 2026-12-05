@@ -14,6 +14,7 @@ class RoleProfileOut(RoleProfile):
     """API yanıtı: motor çıktısı + görüntü adı ve köken (veri ve algoritma sürümü)."""
 
     player_name: str
+    player_short_name: str | None = None  # saha etiketi için görüntü adı (örn. "M. Salah")
     data_version: str
     algorithm_version: str
     provenance_key: str

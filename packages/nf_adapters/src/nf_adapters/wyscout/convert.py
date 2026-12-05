@@ -79,9 +79,11 @@ def to_player(raw: RawDict) -> Player:
     full = f"{raw.get('firstName', '')} {raw.get('lastName', '')}".strip()
     name = decode_text(full or raw.get("shortName", "") or str(raw["wyId"]))
     birth = raw.get("birthDate")
+    short = decode_text(raw.get("shortName") or "").strip()
     return Player(
         player_id=wyscout_id(raw["wyId"]),
         name=name,
+        short_name=short or None,
         birth_date=date.fromisoformat(birth) if birth else None,
         external_ids=external_ids(raw["wyId"]),
     )

@@ -14,7 +14,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from nf_core import MatchData, Player, Team
+from nf_core import Competition, MatchData, Player, Season, Team
 from nf_engines import PhaseGroup
 from nf_engines.role import RoleRequest, role_profiles
 from nf_pipelines.result_stores import BACKENDS, open_result_store
@@ -26,6 +26,7 @@ def profile_rows(
     groups: Sequence[PhaseGroup],
     names: dict[str, str],
     min_minutes: float = 0.0,
+    short_names: Mapping[str, str] | None = None,
 ) -> list[dict[str, Any]]:
     teams = sorted(
         {md.match.home_team_id for md in league} | {md.match.away_team_id for md in league}
@@ -40,6 +41,7 @@ def profile_rows(
             for p in result.profiles:
                 row = p.model_dump(mode="json")
                 row["player_name"] = names.get(p.player_id, p.player_id)
+                row["player_short_name"] = (short_names or {}).get(p.player_id)
                 row["data_version"] = prov.data_version
                 row["algorithm_version"] = prov.algorithm_version
                 row["provenance_key"] = prov.cache_key()
@@ -48,9 +50,10 @@ def profile_rows(
 
 
 def team_rows(
-    profiles: Sequence[Mapping[str, Any]], names: Mapping[str, str], competition_id: str
+    profiles: Sequence[Mapping[str, Any]], names: Mapping[str, str], league: Mapping[str, str]
 ) -> list[dict[str, Any]]:
-    """Profili olan takımlar (`teams` koleksiyonu): ad ve farklı oyuncu sayısı."""
+    """Profili olan takımlar (`teams` koleksiyonu): ad, lig (`competition_id`,
+    `competition_name`, `season`) ve farklı oyuncu sayısı."""
     players: dict[str, set[str]] = {}
     for p in profiles:
         players.setdefault(p["team_id"], set()).add(p["player_id"])
@@ -58,11 +61,27 @@ def team_rows(
         {
             "team_id": team,
             "name": names.get(team, team),
-            "competition_id": competition_id,
+            **league,
             "players": len(members),
         }
         for team, members in sorted(players.items())
     ]
+
+
+def league_label(store: CanonicalParquetStore, competition_id: str) -> dict[str, str]:
+    comp = {
+        c.competition_id: c.name for c in store.read("competitions") if isinstance(c, Competition)
+    }
+    seasons = [
+        s.name
+        for s in store.read("seasons")
+        if isinstance(s, Season) and s.competition_id == competition_id
+    ]
+    return {
+        "competition_id": competition_id,
+        "competition_name": comp.get(competition_id, competition_id),
+        "season": ", ".join(sorted(seasons)),
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -77,12 +96,14 @@ def main(argv: list[str] | None = None) -> int:
 
     store = CanonicalParquetStore(args.canonical, tenant_id=args.tenant)
     league = store.read_all_match_data(args.competition)
-    names = {p.player_id: p.name for p in store.read("players") if isinstance(p, Player)}
-    rows = profile_rows(league, list(PhaseGroup), names, args.min_minutes)
+    players = [p for p in store.read("players") if isinstance(p, Player)]
+    names = {p.player_id: p.name for p in players}
+    short = {p.player_id: p.short_name for p in players if p.short_name}
+    rows = profile_rows(league, list(PhaseGroup), names, args.min_minutes, short)
     out = open_result_store(args.backend, results_root=args.results, tenant=args.tenant)
     out.write("role_profiles", rows)
     team_names = {t.team_id: t.name for t in store.read("teams") if isinstance(t, Team)}
-    teams = team_rows(rows, team_names, args.competition)
+    teams = team_rows(rows, team_names, league_label(store, args.competition))
     out.write("teams", teams)
     print(f"{len(rows)} profil, {len(teams)} takım yazıldı ({args.backend}, kiracı {args.tenant})")
     return 0

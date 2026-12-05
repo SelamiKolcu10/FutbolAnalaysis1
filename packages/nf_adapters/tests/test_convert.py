@@ -47,12 +47,14 @@ def test_to_competition_team_player() -> None:
         }
     )
     assert player.name == "Mesut Özil"
+    assert player.short_name == "M. Özil"  # görüntü adı (saha etiketi); tam ad eşleştirme için
     assert player.birth_date == date(1988, 10, 15)
 
 
 def test_player_without_names_falls_back_to_short_name() -> None:
     player = to_player({"wyId": 8, "firstName": "", "lastName": "", "shortName": "Ze"})
     assert player.name == "Ze"
+    assert to_player({"wyId": 9, "firstName": "A", "lastName": "B"}).short_name is None
 
 
 def test_season_name_from_match_dates() -> None:

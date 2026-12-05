@@ -31,6 +31,7 @@ class Team(CanonicalModel):
 class Player(CanonicalModel):
     player_id: str
     name: str
+    short_name: str | None = None  # sağlayıcının görüntü adı (örn. "M. Salah"); tam ad `name`
     birth_date: date | None = None
     external_ids: dict[str, str] = Field(default_factory=dict)
 

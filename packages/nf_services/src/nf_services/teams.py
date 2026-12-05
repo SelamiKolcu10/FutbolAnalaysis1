@@ -17,6 +17,8 @@ class TeamOut(BaseModel):
     team_id: str
     name: str
     competition_id: str
+    competition_name: str
+    season: str
     players: int  # profili olan farklı oyuncu sayısı
 
 

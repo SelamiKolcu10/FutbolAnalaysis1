@@ -108,7 +108,17 @@ def test_openapi_is_typed(client: TestClient) -> None:
 
 def test_teams_list_is_tenant_scoped(client: TestClient, tmp_path: Path) -> None:
     ResultParquetStore(tmp_path, tenant_id="club_a").write(
-        "teams", [{"team_id": "wyscout:10", "name": "Ten FC", "competition_id": "c", "players": 2}]
+        "teams",
+        [
+            {
+                "team_id": "wyscout:10",
+                "name": "Ten FC",
+                "competition_id": "c",
+                "competition_name": "L",
+                "season": "s",
+                "players": 2,
+            }
+        ],
     )
     assert [t["name"] for t in client.get("/v1/teams", headers=A).json()] == ["Ten FC"]
     assert client.get("/v1/teams", headers={"X-Tenant-Id": "club_b"}).json() == []
