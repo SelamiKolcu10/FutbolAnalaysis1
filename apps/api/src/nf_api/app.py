@@ -10,7 +10,16 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
 from nf_engines import PhaseGroup
-from nf_services import MetaOut, ProfileService, RoleProfileOut, TeamOut, TeamService, meta
+from nf_services import (
+    ImpactService,
+    MetaOut,
+    ProfileService,
+    RoleProfileOut,
+    TeamImpactOut,
+    TeamOut,
+    TeamService,
+    meta,
+)
 from nf_storage.protocols import ResultStore
 
 TENANT_PATTERN = r"^[A-Za-z0-9_-]+$"
@@ -22,7 +31,7 @@ def create_app(
     ping: Callable[[], bool] | None = None,
     cors_origins: Sequence[str] = (),
 ) -> FastAPI:
-    app = FastAPI(title="netfootball API", version="0.2.0")
+    app = FastAPI(title="netfootball API", version="0.3.0")
     if cors_origins:
         app.add_middleware(
             CORSMiddleware,
@@ -68,6 +77,14 @@ def create_app(
         phase_group: Annotated[PhaseGroup | None, Query()] = None,
     ) -> list[RoleProfileOut]:
         return service.team_profiles(team_id, phase_group)
+
+    @app.get("/v1/teams/{team_id}/impact")
+    def team_impact(team_id: str, store: Store) -> TeamImpactOut:
+        """Giderse ne olur: düzenli oyuncuların simüle (yapısal) ve gözlenen (yokken) etkisi."""
+        found = ImpactService(store).team_impact(team_id)
+        if found is None:
+            raise HTTPException(404, f"takım etki sonucu bulunamadı: {team_id}")
+        return found
 
     @app.get("/v1/players/{player_id}/profiles")
     def player_profiles(player_id: str, service: Profiles) -> list[RoleProfileOut]:

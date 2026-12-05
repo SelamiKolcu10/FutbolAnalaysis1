@@ -75,6 +75,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/teams/{team_id}/impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Team Impact
+         * @description Giderse ne olur: düzenli oyuncuların simüle (yapısal) ve gözlenen (yokken) etkisi.
+         */
+        get: operations["team_impact_v1_teams__team_id__impact_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/players/{player_id}/profiles": {
         parameters: {
             query?: never;
@@ -125,6 +145,17 @@ export interface components {
             /** Phase Groups */
             phase_groups: components["schemas"]["PhaseGroup"][];
         };
+        /** ObservedImpact */
+        ObservedImpact: {
+            /** N Absent */
+            n_absent: number;
+            /** N Present */
+            n_present: number;
+            /** Effect */
+            effect: {
+                [key: string]: number;
+            };
+        };
         /**
          * PhaseGroup
          * @description Profil blokları. Fazlar aksiyonu yapan takımın bakış açısındandır (nf_enrich.phases).
@@ -137,6 +168,20 @@ export interface components {
             length: number;
             /** Width */
             width: number;
+        };
+        /** PlayerImpactOut */
+        PlayerImpactOut: {
+            /** Player Id */
+            player_id: string;
+            /** Simulated */
+            simulated: {
+                [key: string]: number;
+            };
+            observed: components["schemas"]["ObservedImpact"] | null;
+            /** Player Name */
+            player_name: string;
+            /** Player Short Name */
+            player_short_name?: string | null;
         };
         /**
          * RoleProfileOut
@@ -192,6 +237,24 @@ export interface components {
             algorithm_version: string;
             /** Provenance Key */
             provenance_key: string;
+        };
+        /** TeamImpactOut */
+        TeamImpactOut: {
+            /** Team Id */
+            team_id: string;
+            phase_group: components["schemas"]["PhaseGroup"];
+            /** Metrics */
+            metrics: string[];
+            /** Baseline */
+            baseline: {
+                [key: string]: number;
+            };
+            /** Players */
+            players: components["schemas"]["PlayerImpactOut"][];
+            /** Data Version */
+            data_version: string;
+            /** Algorithm Version */
+            algorithm_version: string;
         };
         /** TeamOut */
         TeamOut: {
@@ -346,6 +409,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RoleProfileOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    team_impact_v1_teams__team_id__impact_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-tenant-id": string;
+            };
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamImpactOut"];
                 };
             };
             /** @description Validation Error */

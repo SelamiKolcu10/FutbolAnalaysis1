@@ -125,6 +125,40 @@ def test_teams_list_is_tenant_scoped(client: TestClient, tmp_path: Path) -> None
     assert client.get("/v1/teams").status_code == 422
 
 
+def test_team_impact_and_404(client: TestClient, tmp_path: Path) -> None:
+    row = {
+        "team_id": "wyscout:10",
+        "phase_group": "in_possession",
+        "player_id": "wyscout:1",
+        "player_name": "Hub",
+        "player_short_name": "H.",
+        "simulated": {"pass_volume": 0.3},
+        "observed": None,
+        "baseline": {"pass_volume": 500.0},
+        "data_version": "dv",
+        "algorithm_version": "1.0.0",
+        "provenance_key": "k",
+    }
+    ResultParquetStore(tmp_path, tenant_id="club_a").write("impacts", [row])
+    body = client.get("/v1/teams/wyscout:10/impact", headers=A).json()
+    assert body["metrics"] == ["pass_volume"] and body["baseline"] == {"pass_volume": 500.0}
+    assert body["players"] == [
+        {
+            "player_id": "wyscout:1",
+            "player_name": "Hub",
+            "player_short_name": "H.",
+            "simulated": {"pass_volume": 0.3},
+            "observed": None,
+        }
+    ]
+    assert client.get("/v1/teams/wyscout:99/impact", headers=A).status_code == 404
+    # başka kiracı aynı takımı görmez
+    assert (
+        client.get("/v1/teams/wyscout:10/impact", headers={"X-Tenant-Id": "club_b"}).status_code
+        == 404
+    )
+
+
 def test_meta_describes_pitch_and_grid(client: TestClient) -> None:
     meta = client.get("/v1/meta").json()
     assert meta["pitch"] == {"length": 105.0, "width": 68.0}

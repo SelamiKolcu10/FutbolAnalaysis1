@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "netfootball API",
-    "version": "0.2.0"
+    "version": "0.3.0"
   },
   "paths": {
     "/v1/health": {
@@ -183,6 +183,57 @@
         }
       }
     },
+    "/v1/teams/{team_id}/impact": {
+      "get": {
+        "summary": "Team Impact",
+        "description": "Giderse ne olur: düzenli oyuncuların simüle (yapısal) ve gözlenen (yokken) etkisi.",
+        "operationId": "team_impact_v1_teams__team_id__impact_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "x-tenant-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamImpactOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/players/{player_id}/profiles": {
       "get": {
         "summary": "Player Profiles",
@@ -315,6 +366,33 @@
         "title": "MetaOut",
         "description": "`zone_share` sırası: sütun dış döngü, satır iç döngü (`z{sütun}_{satır}`)."
       },
+      "ObservedImpact": {
+        "properties": {
+          "n_absent": {
+            "type": "integer",
+            "title": "N Absent"
+          },
+          "n_present": {
+            "type": "integer",
+            "title": "N Present"
+          },
+          "effect": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Effect"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "n_absent",
+          "n_present",
+          "effect"
+        ],
+        "title": "ObservedImpact"
+      },
       "PhaseGroup": {
         "type": "string",
         "enum": [
@@ -342,6 +420,55 @@
           "width"
         ],
         "title": "PitchOut"
+      },
+      "PlayerImpactOut": {
+        "properties": {
+          "player_id": {
+            "type": "string",
+            "title": "Player Id"
+          },
+          "simulated": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Simulated"
+          },
+          "observed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservedImpact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "player_name": {
+            "type": "string",
+            "title": "Player Name"
+          },
+          "player_short_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Player Short Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "player_id",
+          "simulated",
+          "observed",
+          "player_name"
+        ],
+        "title": "PlayerImpactOut"
       },
       "RoleProfileOut": {
         "properties": {
@@ -510,6 +637,57 @@
         ],
         "title": "RoleProfileOut",
         "description": "API yanıtı: motor çıktısı + görüntü adı ve köken (veri ve algoritma sürümü)."
+      },
+      "TeamImpactOut": {
+        "properties": {
+          "team_id": {
+            "type": "string",
+            "title": "Team Id"
+          },
+          "phase_group": {
+            "$ref": "#/components/schemas/PhaseGroup"
+          },
+          "metrics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Metrics"
+          },
+          "baseline": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Baseline"
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerImpactOut"
+            },
+            "type": "array",
+            "title": "Players"
+          },
+          "data_version": {
+            "type": "string",
+            "title": "Data Version"
+          },
+          "algorithm_version": {
+            "type": "string",
+            "title": "Algorithm Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "team_id",
+          "phase_group",
+          "metrics",
+          "baseline",
+          "players",
+          "data_version",
+          "algorithm_version"
+        ],
+        "title": "TeamImpactOut"
       },
       "TeamOut": {
         "properties": {
