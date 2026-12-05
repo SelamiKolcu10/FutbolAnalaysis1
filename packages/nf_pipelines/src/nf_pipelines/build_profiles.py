@@ -3,9 +3,10 @@
 Kullanım:
     uv run python -m nf_pipelines.build_profiles --competition wyscout:364
 
-Çıktı: `--backend parquet` → `<results>/<kiracı>/role_profiles.parquet` (git'e girmez);
-`--backend mongo` → MongoDB `results_role_profiles` (`.env`). Bölge payları
-`nf_core.DEFAULT_GRID.zones()` sırasıyladır.
+Çıktı: `--backend parquet` → `<results>/<kiracı>/{role_profiles,teams,impacts}.parquet`
+(git'e girmez); `--backend mongo` → MongoDB `results_<koleksiyon>` (`.env`). Bölge payları
+`nf_core.DEFAULT_GRID.zones()` sırasıyladır. `impacts`: hücum fazı vazgeçilmezlik (simüle +
+gözlenen etki, düzenli oyuncular).
 """
 
 import argparse
@@ -16,6 +17,11 @@ from typing import Any
 
 from nf_core import Competition, MatchData, Player, Season, Team
 from nf_engines import PhaseGroup
+from nf_engines.irreplaceability import (
+    IrreplaceabilityRequest,
+    IrreplaceabilityResult,
+    irreplaceability,
+)
 from nf_engines.role import RoleRequest, role_profiles
 from nf_pipelines.result_stores import BACKENDS, open_result_store
 from nf_storage.canonical import CanonicalParquetStore
@@ -68,6 +74,43 @@ def team_rows(
     ]
 
 
+def impact_rows(
+    results: Sequence[IrreplaceabilityResult],
+    names: Mapping[str, str],
+    short_names: Mapping[str, str] | None = None,
+) -> list[dict[str, Any]]:
+    """`impacts` koleksiyonu: takım × düzenli oyuncu; simüle ve gözlenen etki yan yana, takımın
+    sezon taban değerleriyle (istemci göreli düşüşü mutlak değere çevirebilsin)."""
+    rows = []
+    for result in results:
+        prov = result.provenance
+        for p in result.players:
+            rows.append(
+                {
+                    "team_id": result.team_id,
+                    "phase_group": result.phase_group.value,
+                    "player_id": p.player_id,
+                    "player_name": names.get(p.player_id, p.player_id),
+                    "player_short_name": (short_names or {}).get(p.player_id),
+                    "simulated": dict(p.simulated),
+                    "observed": p.observed.model_dump(mode="json") if p.observed else None,
+                    "baseline": dict(result.baseline),
+                    "data_version": prov.data_version,
+                    "algorithm_version": prov.algorithm_version,
+                    "provenance_key": prov.cache_key(),
+                }
+            )
+    return rows
+
+
+def team_impacts(league: Sequence[MatchData]) -> list[IrreplaceabilityResult]:
+    """Her takım için hücum fazı vazgeçilmezlik sonucu (Faz 3 doğrulaması bu fazda)."""
+    teams = sorted(
+        {md.match.home_team_id for md in league} | {md.match.away_team_id for md in league}
+    )
+    return [irreplaceability(league, IrreplaceabilityRequest(team_id=t)) for t in teams]
+
+
 def league_label(store: CanonicalParquetStore, competition_id: str) -> dict[str, str]:
     comp = {
         c.competition_id: c.name for c in store.read("competitions") if isinstance(c, Competition)
@@ -105,7 +148,12 @@ def main(argv: list[str] | None = None) -> int:
     team_names = {t.team_id: t.name for t in store.read("teams") if isinstance(t, Team)}
     teams = team_rows(rows, team_names, league_label(store, args.competition))
     out.write("teams", teams)
-    print(f"{len(rows)} profil, {len(teams)} takım yazıldı ({args.backend}, kiracı {args.tenant})")
+    impacts = impact_rows(team_impacts(league), names, short)
+    out.write("impacts", impacts)
+    print(
+        f"{len(rows)} profil, {len(teams)} takım, {len(impacts)} etki satırı yazıldı "
+        f"({args.backend}, kiracı {args.tenant})"
+    )
     return 0
 
 
