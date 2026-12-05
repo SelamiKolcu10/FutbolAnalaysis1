@@ -1,0 +1,108 @@
+"""Kendi kendini bulma: sentetik ligde her oyuncu ikinci yarıda kendini ilk sırada bulmalı."""
+
+from datetime import UTC, datetime, timedelta
+
+import numpy as np
+import pytest
+
+from nf_core import Action, Appearance, Capability, Match, MatchData
+from nf_engines import PhaseGroup
+from nf_engines.similarity import SampleSpace
+from nf_validation.self_retrieval import (
+    markdown_table,
+    ranks_of_self,
+    score,
+    self_retrieval,
+    split_season,
+)
+
+# Her oyuncunun kendine özgü pas noktası; pas sıradaki oyuncunun noktasına gider.
+SPOTS = {"p1": (10.0, 10.0), "p2": (40.0, 60.0), "p3": (70.0, 34.0), "p4": (95.0, 5.0)}
+START = datetime(2017, 8, 1, tzinfo=UTC)
+
+
+def _match(n: int) -> MatchData:
+    players = list(SPOTS)
+    actions = []
+    for r in range(3):
+        for i, pid in enumerate(players):
+            nxt = SPOTS[players[(i + 1) % len(players)]]
+            k = len(actions)
+            actions.append(
+                Action(
+                    action_id=k,
+                    match_id=f"m{n}",
+                    period_id=1,
+                    time_seconds=2.0 * k,
+                    team_id="t1",
+                    player_id=pid,
+                    action_type="pass",  # type: ignore[arg-type]
+                    result="success",  # type: ignore[arg-type]
+                    bodypart="foot",
+                    start_x=SPOTS[pid][0],
+                    start_y=SPOTS[pid][1],
+                    end_x=nxt[0],
+                    end_y=nxt[1],
+                    phase="attack",  # type: ignore[arg-type]
+                    possession_id=r,
+                )
+            )
+    apps = tuple(
+        Appearance(
+            match_id=f"m{n}", team_id="t1", player_id=p, is_starter=True, minute_in=0, minute_out=90
+        )
+        for p in players
+    )
+    return MatchData(
+        match=Match(
+            match_id=f"m{n}",
+            competition_id="c",
+            season_id="s",
+            home_team_id="t1",
+            away_team_id="t2",
+            kickoff=START + timedelta(days=7 * n),
+        ),
+        capabilities=frozenset({Capability.EVENTS, Capability.LINEUPS}),
+        appearances=apps,
+        actions=tuple(actions),
+    )
+
+
+@pytest.fixture
+def season() -> list[MatchData]:
+    return [_match(n) for n in (3, 0, 2, 1)]  # sıra bilerek karışık
+
+
+def test_split_by_kickoff(season: list[MatchData]) -> None:
+    first, second = split_season(season)
+    assert [md.match.match_id for md in first] == ["m0", "m1"]
+    assert [md.match.match_id for md in second] == ["m2", "m3"]
+
+
+def test_every_method_retrieves_self(season: list[MatchData]) -> None:
+    methods = ["simrank", "ppr", "stats_vector", "netmf"]
+    scores = self_retrieval(season, methods, [PhaseGroup.IN_POSSESSION], min_minutes=90)
+    assert [s.method for s in scores] == methods
+    for s in scores:
+        assert s.queries == 4 and s.candidates == 4
+        assert s.hit_at[1] == 1.0 and s.mrr == 1.0, s
+    table = markdown_table(scores)
+    assert "Hit@10" in table and table.count("\n") == 1 + len(methods)
+
+
+def test_min_minutes_filters_queries(season: list[MatchData]) -> None:
+    scores = self_retrieval(season, ["simrank"], [PhaseGroup.IN_POSSESSION], min_minutes=200)
+    assert scores[0].queries == 0 and scores[0].mrr == 0.0
+
+
+def test_ties_count_against_us(season: list[MatchData]) -> None:
+    first, second = split_season(season)
+    space = SampleSpace({"h1": first, "h2": second}, PhaseGroup.IN_POSSESSION)
+    flat = np.ones((len(space.keys), len(space.keys)))
+    assert set(ranks_of_self(space, flat).values()) == {4}
+
+
+def test_score() -> None:
+    hits, mrr = score({"a": 1, "b": 2, "c": 10}, [1, 5])
+    assert hits == {1: pytest.approx(1 / 3), 5: pytest.approx(2 / 3)}
+    assert mrr == pytest.approx((1 + 0.5 + 0.1) / 3)

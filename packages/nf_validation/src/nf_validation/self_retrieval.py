@@ -1,0 +1,109 @@
+"""Kendi kendini bulma testi: sezonun ilk yarısındaki oyuncu, ikinci yarıdaki kendisini
+ilk k aday içinde buluyor mu?
+
+- Sezon başlama saatine göre maç sayısıyla ikiye bölünür (ilk yarı / ikinci yarı).
+- Sorgular: iki yarıda da ≥ `min_minutes` oynayan, kaleci olmayan oyuncuların ilk yarı örneklemi.
+- Adaylar: ikinci yarıda ≥ `min_minutes` oynayan tüm oyuncular (sorgu oyuncusu dahil).
+- Sıra kötümser: doğru adayla eşit skorlu adaylar önde sayılır.
+"""
+
+from collections.abc import Iterable, Mapping, Sequence
+from datetime import UTC, datetime
+from typing import Any
+
+import numpy as np
+from pydantic import Field
+
+from nf_core import CanonicalModel, MatchData
+from nf_engines import PhaseGroup
+from nf_engines.similarity import SampleSpace, sample_key, similarity_matrix
+
+FIRST, SECOND = "h1", "h2"
+_EPOCH = datetime.min.replace(tzinfo=UTC)
+
+
+class RetrievalScore(CanonicalModel):
+    method: str
+    phase_group: PhaseGroup
+    queries: int
+    candidates: int
+    hit_at: dict[int, float]
+    mrr: float
+    ranks: dict[str, int] = Field(default_factory=dict)  # oyuncu → kendini bulduğu sıra
+
+
+def split_season(matches: Sequence[MatchData]) -> tuple[list[MatchData], list[MatchData]]:
+    """Başlama saatine (yoksa maç kimliğine) göre sıralayıp maç sayısıyla ikiye böler."""
+    ordered = sorted(matches, key=lambda md: (md.match.kickoff or _EPOCH, md.match.match_id))
+    half = len(ordered) // 2
+    return ordered[:half], ordered[half:]
+
+
+def ranks_of_self(space: SampleSpace, sim: np.ndarray[Any, np.dtype[np.float64]]) -> dict[str, int]:
+    first = {space.player_of[k]: k for k in space.keys_in(FIRST)}
+    second_keys = space.keys_in(SECOND)
+    cols = np.array([space.index[k] for k in second_keys])
+    result: dict[str, int] = {}
+    for pid, key in sorted(first.items()):
+        target = sample_key(pid, SECOND)
+        if target not in space.index:
+            continue
+        row = sim[space.index[key], cols]
+        true = sim[space.index[key], space.index[target]]
+        result[pid] = int(np.sum(row >= true))  # kendisi dahil, eşitler önde
+    return result
+
+
+def score(ranks: Mapping[str, int], ks: Iterable[int]) -> tuple[dict[int, float], float]:
+    values = np.array(list(ranks.values()), dtype=float)
+    if values.size == 0:
+        return {k: 0.0 for k in ks}, 0.0
+    hits = {k: float(np.mean(values <= k)) for k in ks}
+    return hits, float(np.mean(1.0 / values))
+
+
+def self_retrieval(
+    matches: Sequence[MatchData],
+    methods: Sequence[str],
+    phase_groups: Sequence[PhaseGroup],
+    *,
+    min_minutes: float = 900.0,
+    ks: Sequence[int] = (1, 5, 10),
+    method_params: Mapping[str, Mapping[str, Any]] | None = None,
+) -> list[RetrievalScore]:
+    first, second = split_season(matches)
+    results = []
+    for group in phase_groups:
+        space = SampleSpace({FIRST: first, SECOND: second}, group, min_minutes=min_minutes)
+        for method in methods:
+            params = dict((method_params or {}).get(method, {}))
+            sim = similarity_matrix(space, method, **params)
+            ranks = ranks_of_self(space, sim)
+            hits, mrr = score(ranks, ks)
+            results.append(
+                RetrievalScore(
+                    method=method,
+                    phase_group=group,
+                    queries=len(ranks),
+                    candidates=len(space.keys_in(SECOND)),
+                    hit_at=hits,
+                    mrr=mrr,
+                    ranks=ranks,
+                )
+            )
+    return results
+
+
+def markdown_table(scores: Sequence[RetrievalScore]) -> str:
+    ks = sorted({k for s in scores for k in s.hit_at})
+    head = (
+        "| Faz grubu | Yöntem | Sorgu | Aday | " + " | ".join(f"Hit@{k}" for k in ks) + " | MRR |"
+    )
+    sep = "| --- | --- | ---: | ---: | " + " | ".join("---:" for _ in ks) + " | ---: |"
+    rows = [
+        f"| {s.phase_group.value} | {s.method} | {s.queries} | {s.candidates} | "
+        + " | ".join(f"{s.hit_at[k]:.3f}" for k in ks)
+        + f" | {s.mrr:.3f} |"
+        for s in scores
+    ]
+    return "\n".join([head, sep, *rows])
