@@ -127,3 +127,23 @@ def test_case_study_writes_markdown_and_figures(store: Path, tmp_path: Path) -> 
     text = (case / "vaka.md").read_text(encoding="utf-8")
     assert "Oyuncu C" in text and "(gerçek transfer)" in text and "Oyuncu D" in text
     assert (case / "once.png").stat().st_size > 0 and (case / "sonra.png").stat().st_size > 0
+    assert "Bütçe" in text and "değer verisi yok" in text  # depoda değer yok
+
+
+@pytest.mark.parametrize(("c_value", "listed"), [(2e7, True), (5e8, False)])
+def test_case_study_applies_budget_cap(
+    store: Path, tmp_path: Path, c_value: float, listed: bool
+) -> None:
+    eur = {"a": 1e6, "d": 1e7, "b": 3e7, "c": c_value}
+    CanonicalParquetStore(store, tenant_id="public").write(
+        "market_values",
+        "tm",
+        [MarketValue(player_id=p, date=date(2017, 7, 1), value_eur=v) for p, v in eur.items()],
+    )
+    out = tmp_path / "cases"
+    args = ["--player", "oyuncu c", "--canonical", str(store), "--as-of", "2017-08-06"]
+    assert case_study.main([*args, "--out", str(out), "--min-minutes-before", "90"]) == 0
+    text = (out / "oyuncu-c" / "vaka.md").read_text(encoding="utf-8")
+    assert "Bütçe tavanı 30.0 M€" in text  # t'nin en değerli düzenli oyuncusu b
+    assert ("(gerçek transfer)" in text) is listed
+    assert ("kısa listede **yok**" in text) is not listed

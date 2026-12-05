@@ -111,9 +111,10 @@ def test_value_rules_filter_pool_by_budget(league: list[MatchData]) -> None:
             x.player_id for x in recommend(league, _request(**kw, **extra), context=ctx).candidates
         }
 
-    assert ids() == {"c", "c2", "o1", "o2"}  # varsayılan: bant yok
-    # t'nin en değerli düzenli oyuncusu b (20 M€) → c (100 M€) elenir; değeri bilinmeyen o1/o2 kalır
-    assert ids(value_rule="squad_max") == {"c2", "o1", "o2"}
+    assert ids(value_rule="none") == {"c", "c2", "o1", "o2"}
+    # varsayılan squad_max (Faz 5f): t'nin en değerli düzenli oyuncusu b (20 M€) → c (100 M€)
+    # elenir; değeri bilinmeyen o1/o2 kalır
+    assert ids() == ids(value_rule="squad_max") == {"c2", "o1", "o2"}
     # boşluk d 10 M€ → bant 3.3–30 M€: c2 (5) içinde, c (100) dışında
     r = recommend(league, _request(value_rule="slot_band", **kw), context=ctx)
     assert {x.player_id for x in r.candidates} == {"c2", "o1", "o2"}

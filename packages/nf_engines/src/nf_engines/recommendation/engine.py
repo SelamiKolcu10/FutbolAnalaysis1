@@ -4,7 +4,8 @@ ağırlıklarıyla birleştirir ve her aday için açıklamalı bir sıralama ü
 1. Giden oyuncuya lig çapı benzerlik (önceden hesaplanmış sonuç verilebilir); hedef takım
    oyuncuları ve (varsayılan) farklı mevkidekiler çıkarılır.
 2. Pazar filtreleri kısa listeden önce uygulanır: yaş (`max_age`) ve değer bandı (`value_rule`
-   ile kesmedeki kadrodan türetilir; açık `min_value_eur`/`max_value_eur` o yönü ezer). Değeri ya
+   ile kesmedeki kadrodan türetilir, varsayılan `squad_max` = kulübün en değerli düzenli
+   oyuncusunun değeri tavan; açık `min_value_eur`/`max_value_eur` o yönü ezer). Değeri ya
    da doğum tarihi bilinmeyen aday geçer. Kalanlardan ilk `shortlist` aday seçilir.
 3. Her aday için Fit (toparlanma skoru) ve tüm adaylar için Market (yakınlık, gerekçeler).
 4. Üç bileşen aday listesi içinde yüzdelik dilime çevrilir (skorlar kalibre değil) ve ağırlıklı
@@ -32,7 +33,7 @@ from nf_engines.market import (
 )
 from nf_engines.similarity import SimilarityRequest, SimilarityResult, similar_players
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 NAME = "recommendation"
 COMPONENTS = ("similarity", "fit", "market")
 
@@ -55,7 +56,9 @@ class RecommendationRequest(CanonicalModel):
     max_age: float | None = Field(default=None, gt=0)
     max_value_eur: float | None = Field(default=None, gt=0)
     min_value_eur: float | None = Field(default=None, gt=0)
-    value_rule: ValueRule = ValueRule.NONE  # bağlamda değer yoksa etkisiz
+    # Faz 5f: squad_max önceden konan kuralı geçti (bkz. docs/plans/2026-12-06-faz5f-…);
+    # bağlamda değer yoksa etkisiz
+    value_rule: ValueRule = ValueRule.SQUAD_MAX
 
     @field_validator("weights")
     @classmethod

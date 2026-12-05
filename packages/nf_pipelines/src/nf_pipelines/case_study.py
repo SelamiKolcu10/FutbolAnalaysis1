@@ -14,6 +14,7 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
+from nf_core import MarketValue
 from nf_engines.common import PlayerSummary, PositionLevel
 from nf_engines.fit import FitRequest, fit, placement
 from nf_engines.market import MarketContext, MarketRequest, market
@@ -108,7 +109,8 @@ def main(argv: list[str] | None = None) -> int:
     slot = found_slot
     left = any(d.player_id == slot and d.team_id == team for d in departures)
     position = PlayerSummary(past).positions(args.position_level)
-    ctx = MarketContext(players=tuple(players), teams=tuple(team_models))
+    values = [v for v in store.read("market_values") if isinstance(v, MarketValue)]
+    ctx = MarketContext(players=tuple(players), teams=tuple(team_models), values=tuple(values))
     rec = recommend(
         past,
         RecommendationRequest(
@@ -136,10 +138,29 @@ def main(argv: list[str] | None = None) -> int:
         if signing in in_list
         else market(
             past,
-            MarketRequest(target_team_id=team, candidate_player_ids=(signing,), as_of=as_of.date()),
+            MarketRequest(
+                target_team_id=team,
+                candidate_player_ids=(signing,),
+                as_of=as_of.date(),
+                max_value_eur=rec.value_band.max_eur if rec.value_band else None,
+                min_value_eur=rec.value_band.min_eur if rec.value_band else None,
+            ),
             context=ctx,
         ).candidates[0]
     )
+    cap = rec.value_band.max_eur if rec.value_band else None
+    if not values:
+        budget_text = "Bütçe: değer verisi yok, filtre uygulanmadı."
+    elif cap is None:
+        budget_text = "Bütçe: kadronun değeri bilinmiyor, tavan uygulanmadı."
+    else:
+        own_value = own_market.market_value_eur
+        budget_text = (
+            f"Bütçe tavanı {cap / 1e6:.1f} M€ (kulübün en değerli düzenli oyuncusu); havuzdan "
+            f"{rec.filtered_out} aday çıktı. Gelen oyuncunun kesme öncesi değeri: "
+            + ("bilinmiyor" if own_value is None else f"{own_value / 1e6:.1f} M€")
+            + "."
+        )
     share, pr = performance_after(matches, arr)
 
     slug = re.sub(r"[^a-z0-9]+", "-", fold(n(signing))).strip("-")
@@ -225,6 +246,7 @@ def main(argv: list[str] | None = None) -> int:
         + ", ".join(f"{n(x.player_id)} ({x.weight:.1f} pas/maç)" for x in own_fit.formed_links)
         + ".",
         "- Pazar: " + "; ".join(own_market.reasons) + ".",
+        f"- {budget_text}",
         "",
         "![Kesme öncesi ağ](once.png)",
         "",
@@ -242,8 +264,9 @@ def main(argv: list[str] | None = None) -> int:
         "Pazar: kulüp stil benzerliği + transfer ağı yakınlığı.",
         "- Öneri skoru aday listesi içindeki yüzdelik dilimlerin ağırlıklı ortalamasıdır "
         "(benzerlik 0.4, uyum 0.4, pazar 0.2); mutlak bir olasılık değildir.",
-        "- Fiyat, sözleşme, sakatlık ve oyuncunun isteği gibi gözlenmeyen etkenler modelde yok. "
-        "Piyasa değeri verisi (Transfermarkt) bu çalışmada yüklü değil.",
+        "- Bütçe: kulübün kesme öncesi en değerli düzenli oyuncusunun değeri tavan sayılır "
+        "(Transfermarkt; değeri bilinmeyen aday elenmez). Kiralıklar bu kuralla kaçabilir. "
+        "Bonservis, sözleşme, sakatlık ve oyuncunun isteği modelde yok.",
         "- Veri: Wyscout açık veri seti 2017/18 (İngiltere, Almanya, İspanya ligleri).",
     ]
     out.mkdir(parents=True, exist_ok=True)
