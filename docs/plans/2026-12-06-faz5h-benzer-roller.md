@@ -44,10 +44,10 @@ birebir üretti; sorgu ağırlıklı Hit@10 (383 sorgu): hücum 0.794, duran top
 Hiçbir faz 0.40'ın altında değil → üçü de gösteriliyor; güven düzeyi ≥ 0.75 iyi, ≥ 0.60 orta,
 altı zayıf (savunma zayıf, notta "temkinli bakın").
 
-| Havuz | Hücum Hit@10 / MRR | Savunma | Duran top |
+| Havuz (Hit@10) | Hücum | Savunma | Duran top |
 | --- | --- | --- | --- |
 | Lig içi (PL / BL / LL) | 0.812 / 0.780 / 0.787 | 0.489 / 0.523 / 0.482 | 0.647 / 0.716 / 0.702 |
-| Üç lig birleşik | 0.563 / 0.306 | 0.255 / 0.124 | 0.476 / 0.236 |
+| Üç lig birleşik | 0.563 | 0.255 | 0.476 |
 
 Uygulanan: `validate_similarity` çoklu lig; `similarity_rows`, `similar_results`,
 `build_profiles --similar-pool` (`similar` koleksiyonu: 2736 satır = 912 uygun oyuncu × 3 faz,
