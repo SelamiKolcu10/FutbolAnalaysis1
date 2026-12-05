@@ -79,3 +79,34 @@ def test_no_events_gives_empty_scores(season: list[MatchData]) -> None:
         season[:6], team_ids=["t1"], methods=["minutes"], min_share=0.5, min_minutes=0
     )
     assert scores[0].events == 0 and scores[0].mrr == 0.0
+
+
+def _departed_season(make: Any) -> list[MatchData]:
+    """h m7'de yok (m8'de döner), e (MD, m2–m6 arası 10'ar dk) başlar. d (MD) yalnızca m0'da
+    89 dk oynayıp kayboluyor: dakika kuralında e'nin önünde, son 5 maç filtresinde havuz dışı."""
+    ms = []
+    for i in range(9):
+        xi = [("a", 0, 90, "DF"), ("b", 0, 90, "FW"), ("y", 0, 90, "DF")]
+        xi.append(("e", 0, 90, "MD") if i == 7 else ("h", 0, 90, "MD"))
+        if i == 0:
+            xi.append(("d", 1, 90, "MD"))
+        elif 2 <= i <= 6:
+            xi.append(("e", 80, 90, "MD"))
+        chains = {"t1": [[p for p, *_ in xi]], "t2": [["q", "r"]]}
+        ms.append(make(f"m{i}", i, "t1", "t2", {"t1": xi, "t2": OPP}, chains))
+    return ms
+
+
+def test_recent_filter_drops_departed_player_from_pool(lineup_match: Any) -> None:
+    scores = manager_replacement(
+        _departed_season(lineup_match),
+        team_ids=["t1"],
+        methods=["position_minutes", "recent5_position_minutes", "recent10_position_minutes"],
+        min_share=0.5,
+        min_minutes=0,
+        ks=(1,),
+    )
+    by = {s.method: s.ranks for s in scores}
+    assert by["position_minutes"] == {"h@m7": 2}  # d (89 dk) e'nin (50 dk) önünde
+    assert by["recent5_position_minutes"] == {"h@m7": 1}  # d son 5 maçta yok
+    assert by["recent10_position_minutes"] == {"h@m7": 2}  # pencere tüm geçmiş

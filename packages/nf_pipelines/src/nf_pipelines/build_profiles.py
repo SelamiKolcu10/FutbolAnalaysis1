@@ -3,10 +3,12 @@
 Kullanım:
     uv run python -m nf_pipelines.build_profiles --competition wyscout:364
 
-Çıktı: `--backend parquet` → `<results>/<kiracı>/{role_profiles,teams,impacts}.parquet`
-(git'e girmez); `--backend mongo` → MongoDB `results_<koleksiyon>` (`.env`). Bölge payları
+Çıktı: `--backend parquet` →
+`<results>/<kiracı>/{role_profiles,teams,impacts,replacements}.parquet` (git'e girmez);
+`--backend mongo` → MongoDB `results_<koleksiyon>` (`.env`). Bölge payları
 `nf_core.DEFAULT_GRID.zones()` sırasıyladır. `impacts`: hücum fazı vazgeçilmezlik (simüle +
-gözlenen etki, düzenli oyuncular).
+gözlenen etki, düzenli oyuncular). `replacements`: aynı düzenli oyuncuların olası ve gözlenen
+yedeği (faz grubundan bağımsız).
 """
 
 import argparse
@@ -22,6 +24,7 @@ from nf_engines.irreplaceability import (
     IrreplaceabilityResult,
     irreplaceability,
 )
+from nf_engines.replacement import ReplacementRequest, ReplacementResult, replacement
 from nf_engines.role import RoleRequest, role_profiles
 from nf_pipelines.result_stores import BACKENDS, open_result_store
 from nf_storage.canonical import CanonicalParquetStore
@@ -103,6 +106,52 @@ def impact_rows(
     return rows
 
 
+def replacement_rows(
+    results: Sequence[ReplacementResult],
+    names: Mapping[str, str],
+    short_names: Mapping[str, str] | None = None,
+) -> list[dict[str, Any]]:
+    """`replacements` koleksiyonu: takım × düzenli oyuncu; olası yedek (kural sırası) ve gözlenen
+    yedek (maç sayısıyla), adaylar adlarıyla (çoğu düzenli oyuncu değildir, profilde adı yok)."""
+    short = short_names or {}
+
+    def named(player_id: str) -> dict[str, Any]:
+        return {
+            "player_id": player_id,
+            "player_name": names.get(player_id, player_id),
+            "player_short_name": short.get(player_id),
+        }
+
+    rows = []
+    for result in results:
+        prov = result.provenance
+        for p in result.players:
+            rows.append(
+                {
+                    "team_id": result.team_id,
+                    "player_id": p.player_id,
+                    "position": p.position,
+                    "likely": [
+                        {**named(c.player_id), "position": c.position, "minutes": c.minutes}
+                        for c in p.likely
+                    ],
+                    "observed": [{**named(o.player_id), "matches": o.matches} for o in p.observed],
+                    "ambiguous": p.ambiguous,
+                    "data_version": prov.data_version,
+                    "algorithm_version": prov.algorithm_version,
+                    "provenance_key": prov.cache_key(),
+                }
+            )
+    return rows
+
+
+def team_replacements(league: Sequence[MatchData]) -> list[ReplacementResult]:
+    teams = sorted(
+        {md.match.home_team_id for md in league} | {md.match.away_team_id for md in league}
+    )
+    return [replacement(league, ReplacementRequest(team_id=t)) for t in teams]
+
+
 def team_impacts(league: Sequence[MatchData]) -> list[IrreplaceabilityResult]:
     """Her takım için hücum fazı vazgeçilmezlik sonucu (Faz 3 doğrulaması bu fazda)."""
     teams = sorted(
@@ -150,9 +199,11 @@ def main(argv: list[str] | None = None) -> int:
     out.write("teams", teams)
     impacts = impact_rows(team_impacts(league), names, short)
     out.write("impacts", impacts)
+    replacements = replacement_rows(team_replacements(league), names, short)
+    out.write("replacements", replacements)
     print(
-        f"{len(rows)} profil, {len(teams)} takım, {len(impacts)} etki satırı yazıldı "
-        f"({args.backend}, kiracı {args.tenant})"
+        f"{len(rows)} profil, {len(teams)} takım, {len(impacts)} etki, "
+        f"{len(replacements)} yedek satırı yazıldı ({args.backend}, kiracı {args.tenant})"
     )
     return 0
 

@@ -1,11 +1,17 @@
 """build_profiles yardımcıları: takım satırları profil satırlarından, etki satırları
-vazgeçilmezlik sonucundan türetilir."""
+vazgeçilmezlik sonucundan, yedek satırları replacement sonucundan türetilir."""
 
 from nf_core import Provenance
 from nf_engines import PhaseGroup
 from nf_engines.irreplaceability import IrreplaceabilityResult
 from nf_engines.irreplaceability.engine import ObservedImpact, PlayerImpact
-from nf_pipelines.build_profiles import impact_rows, team_rows
+from nf_engines.replacement import (
+    Candidate,
+    ObservedReplacement,
+    PlayerReplacement,
+    ReplacementResult,
+)
+from nf_pipelines.build_profiles import impact_rows, replacement_rows, team_rows
 
 
 def test_impact_rows_flatten_result_with_names_and_baseline() -> None:
@@ -58,4 +64,61 @@ def test_team_rows_counts_distinct_players_and_names() -> None:
         {"team_id": "wyscout:1", "name": "Arsenal", **league, "players": 2},
         # ad bilinmiyorsa kimlik görünür
         {"team_id": "wyscout:9", "name": "wyscout:9", **league, "players": 1},
+    ]
+
+
+def test_replacement_rows_name_candidates_and_observed() -> None:
+    result = ReplacementResult(
+        team_id="t1",
+        players=(
+            PlayerReplacement(
+                player_id="h",
+                position="MD",
+                likely=(
+                    Candidate(player_id="e", position="MD", minutes=130.0),
+                    Candidate(player_id="f", position="FW", minutes=160.0),
+                ),
+                observed=(ObservedReplacement(player_id="e", matches=2),),
+                ambiguous=1,
+            ),
+        ),
+        provenance=Provenance(
+            data_version="dv", algorithm="replacement", algorithm_version="1.0.0", params={}
+        ),
+    )
+    rows = replacement_rows([result], names={"e": "Eli Ek"}, short_names={"e": "E. Ek"})
+    assert rows == [
+        {
+            "team_id": "t1",
+            "player_id": "h",
+            "position": "MD",
+            "likely": [
+                {
+                    "player_id": "e",
+                    "player_name": "Eli Ek",
+                    "player_short_name": "E. Ek",
+                    "position": "MD",
+                    "minutes": 130.0,
+                },
+                {
+                    "player_id": "f",
+                    "player_name": "f",
+                    "player_short_name": None,
+                    "position": "FW",
+                    "minutes": 160.0,
+                },
+            ],
+            "observed": [
+                {
+                    "player_id": "e",
+                    "player_name": "Eli Ek",
+                    "player_short_name": "E. Ek",
+                    "matches": 2,
+                }
+            ],
+            "ambiguous": 1,
+            "data_version": "dv",
+            "algorithm_version": "1.0.0",
+            "provenance_key": result.provenance.cache_key(),
+        }
     ]

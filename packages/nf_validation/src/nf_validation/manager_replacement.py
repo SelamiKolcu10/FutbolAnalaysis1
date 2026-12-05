@@ -9,7 +9,9 @@ Sıralar kötümserdir (eşitler önde).
 
 Yöntemler: benzerlik motorunun yöntemleri (`simrank`, `stats_vector`, …), bunların mevki öncelikli
 hâli (`position_simrank`: önce aynı mevki, mevki içinde benzerlik) ve iki taban: `minutes` (en çok
-dakika) ve `position_minutes` (önce aynı mevki, sonra dakika).
+dakika) ve `position_minutes` (önce aynı mevki, sonra dakika; ürünün kuralı
+`nf_engines.replacement.rule_scores`). `recent<N>_position_minutes`: aynı kural, ama takımın
+son N maçında oynamamış aday havuz dışı (ayrılan / uzun sakat; ürün varsayılanı N = 10).
 """
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -21,10 +23,12 @@ from nf_core import CanonicalModel, MatchData
 from nf_engines import PhaseGroup
 from nf_engines.common import PlayerSummary, team_matches
 from nf_engines.irreplaceability import regulars
+from nf_engines.replacement import recent_players, rule_scores
 from nf_engines.similarity import SampleSpace, similarity_matrix
 from nf_validation.backtest import ReplacementEvent, history, replacement_events
 
-BASELINES = ("minutes", "position_minutes")
+RECENT = {"recent5_position_minutes": 5, "recent10_position_minutes": 10}
+BASELINES = ("minutes", "position_minutes", *RECENT)
 
 
 class ReplacementScore(CanonicalModel):
@@ -51,13 +55,18 @@ def _scorers(
         return {c: summary.minutes.get(c, 0.0) for c in pool}
 
     def position_minutes(player: str, pool: list[str]) -> dict[str, float]:
-        pos = summary.position.get(player)
-        return {
-            c: (1e6 if summary.position.get(c) == pos else 0.0) + summary.minutes.get(c, 0.0)
-            for c in pool
-        }
+        return rule_scores(summary, player, pool)
 
     result: dict[str, Scorer] = {"minutes": minutes, "position_minutes": position_minutes}
+    for name, last in RECENT.items():
+        recent = recent_players(past, team_id, last=last)
+
+        def recent_position_minutes(
+            player: str, pool: list[str], recent: set[str] = recent
+        ) -> dict[str, float]:
+            return rule_scores(summary, player, pool, recent=recent)
+
+        result[name] = recent_position_minutes
     graph_methods = sorted({m.removeprefix("position_") for m in methods if m not in BASELINES})
     if graph_methods:
         space = SampleSpace({"": past}, phase_group, min_minutes=1.0, exclude_goalkeepers=True)
@@ -99,7 +108,7 @@ def _pool(past: Sequence[MatchData], team_id: str, event: ReplacementEvent) -> l
 
 
 def _rank(scores: Mapping[str, float], truth: str, pool_size: int) -> int:
-    if truth not in scores:
+    if truth not in scores or scores[truth] == float("-inf"):  # havuz dışı = ıska
         return pool_size + 1
     true = scores[truth]
     return int(sum(1 for v in scores.values() if v >= true))
