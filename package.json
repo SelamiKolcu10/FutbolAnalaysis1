@@ -1,0 +1,12 @@
+{
+  "name": "netfootball-js",
+  "private": true,
+  "packageManager": "pnpm@9.15.4",
+  "scripts": {
+    "dev": "pnpm --filter @nf/web dev",
+    "build": "pnpm --filter @nf/web build",
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "gen:api": "pnpm --filter @nf/api-client gen"
+  }
+}
