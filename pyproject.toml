@@ -2,13 +2,24 @@
 name = "netfootball"
 version = "0.0.0"
 requires-python = ">=3.12"
-dependencies = ["nf-core", "nf-adapters", "nf-enrich", "nf-graph", "nf-storage", "nf-pipelines"]
+dependencies = [
+    "nf-core",
+    "nf-adapters",
+    "nf-enrich",
+    "nf-graph",
+    "nf-engines",
+    "nf-validation",
+    "nf-storage",
+    "nf-pipelines",
+]
 
 [tool.uv.sources]
 nf-core = { workspace = true }
 nf-adapters = { workspace = true }
 nf-enrich = { workspace = true }
 nf-graph = { workspace = true }
+nf-engines = { workspace = true }
+nf-validation = { workspace = true }
 nf-storage = { workspace = true }
 nf-pipelines = { workspace = true }
 
@@ -55,7 +66,16 @@ markers = ["real_data: data/raw altındaki gerçek veriyi kullanır (yavaş; -m 
 
 # Paketler arası bağımlılık kuralları (mimari ilke 1 ve 2). İhlal = CI kırmızı.
 [tool.importlinter]
-root_packages = ["nf_core", "nf_adapters", "nf_enrich", "nf_graph", "nf_storage", "nf_pipelines"]
+root_packages = [
+    "nf_core",
+    "nf_adapters",
+    "nf_enrich",
+    "nf_graph",
+    "nf_engines",
+    "nf_validation",
+    "nf_storage",
+    "nf_pipelines",
+]
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
@@ -64,6 +84,10 @@ type = "forbidden"
 source_modules = ["nf_core"]
 forbidden_modules = [
     "nf_adapters",
+    "nf_enrich",
+    "nf_graph",
+    "nf_engines",
+    "nf_validation",
     "nf_storage",
     "nf_pipelines",
     "pandas",
@@ -81,7 +105,7 @@ modules = ["nf_adapters", "nf_enrich", "nf_storage"]
 name = "Adaptörler, zenginleştirme ve depo iş akışlarını import etmez"
 type = "forbidden"
 source_modules = ["nf_adapters", "nf_enrich", "nf_storage"]
-forbidden_modules = ["nf_pipelines"]
+forbidden_modules = ["nf_pipelines", "nf_engines", "nf_validation"]
 
 [[tool.importlinter.contracts]]
 name = "Zenginleştirme saftır: G/Ç ve sağlayıcı kütüphanelerini import etmez"
@@ -93,6 +117,39 @@ forbidden_modules = ["pandas", "pyarrow", "duckdb", "socceraction"]
 name = "Graf katmanı saftır: G/Ç, adaptör, zenginleştirme ve iş akışı import etmez"
 type = "forbidden"
 source_modules = ["nf_graph"]
+forbidden_modules = [
+    "nf_adapters",
+    "nf_storage",
+    "nf_enrich",
+    "nf_engines",
+    "nf_validation",
+    "nf_pipelines",
+    "pandas",
+    "pyarrow",
+    "duckdb",
+    "socceraction",
+]
+
+[[tool.importlinter.contracts]]
+name = "Motorlar saftır: G/Ç, adaptör, zenginleştirme, doğrulama ve iş akışı import etmez"
+type = "forbidden"
+source_modules = ["nf_engines"]
+forbidden_modules = [
+    "nf_adapters",
+    "nf_storage",
+    "nf_enrich",
+    "nf_validation",
+    "nf_pipelines",
+    "pandas",
+    "pyarrow",
+    "duckdb",
+    "socceraction",
+]
+
+[[tool.importlinter.contracts]]
+name = "Doğrulama saftır: G/Ç, adaptör, zenginleştirme ve iş akışı import etmez"
+type = "forbidden"
+source_modules = ["nf_validation"]
 forbidden_modules = [
     "nf_adapters",
     "nf_storage",

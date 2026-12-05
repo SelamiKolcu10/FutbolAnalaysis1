@@ -11,10 +11,12 @@ members = [
     "netfootball",
     "nf-adapters",
     "nf-core",
+    "nf-engines",
     "nf-enrich",
     "nf-graph",
     "nf-pipelines",
     "nf-storage",
+    "nf-validation",
 ]
 
 [[package]]
@@ -955,10 +957,12 @@ source = { virtual = "." }
 dependencies = [
     { name = "nf-adapters" },
     { name = "nf-core" },
+    { name = "nf-engines" },
     { name = "nf-enrich" },
     { name = "nf-graph" },
     { name = "nf-pipelines" },
     { name = "nf-storage" },
+    { name = "nf-validation" },
 ]
 
 [package.dev-dependencies]
@@ -976,10 +980,12 @@ dev = [
 requires-dist = [
     { name = "nf-adapters", editable = "packages/nf_adapters" },
     { name = "nf-core", editable = "packages/nf_core" },
+    { name = "nf-engines", editable = "packages/nf_engines" },
     { name = "nf-enrich", editable = "packages/nf_enrich" },
     { name = "nf-graph", editable = "packages/nf_graph" },
     { name = "nf-pipelines", editable = "packages/nf_pipelines" },
     { name = "nf-storage", editable = "packages/nf_storage" },
+    { name = "nf-validation", editable = "packages/nf_validation" },
 ]
 
 [package.metadata.requires-dev]
@@ -1031,6 +1037,27 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [{ name = "pydantic", specifier = ">=2.8" }]
+
+[[package]]
+name = "nf-engines"
+version = "0.1.0"
+source = { editable = "packages/nf_engines" }
+dependencies = [
+    { name = "networkx" },
+    { name = "nf-core" },
+    { name = "nf-graph" },
+    { name = "numpy" },
+    { name = "scipy" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "networkx", specifier = ">=3.3" },
+    { name = "nf-core", editable = "packages/nf_core" },
+    { name = "nf-graph", editable = "packages/nf_graph" },
+    { name = "numpy", specifier = ">=1.26" },
+    { name = "scipy", specifier = ">=1.11" },
+]
 
 [[package]]
 name = "nf-enrich"
@@ -1106,6 +1133,23 @@ requires-dist = [
     { name = "duckdb", specifier = ">=1.1" },
     { name = "nf-core", editable = "packages/nf_core" },
     { name = "pyarrow", specifier = ">=17,<21" },
+]
+
+[[package]]
+name = "nf-validation"
+version = "0.1.0"
+source = { editable = "packages/nf_validation" }
+dependencies = [
+    { name = "nf-core" },
+    { name = "nf-engines" },
+    { name = "numpy" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "nf-core", editable = "packages/nf_core" },
+    { name = "nf-engines", editable = "packages/nf_engines" },
+    { name = "numpy", specifier = ">=1.26" },
 ]
 
 [[package]]

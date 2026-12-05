@@ -1,0 +1,17 @@
+[project]
+name = "nf-validation"
+version = "0.1.0"
+description = "Doğrulama: motorların geriye dönük testleri (kendi kendini bulma, backtest)"
+requires-python = ">=3.12"
+dependencies = ["nf-core", "nf-engines", "numpy>=1.26"]
+
+[tool.uv.sources]
+nf-core = { workspace = true }
+nf-engines = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nf_validation"]
