@@ -99,6 +99,24 @@ const fake: ApiClient = {
             provenance_key: "k",
           },
         ],
+  playerSimilarOtherLeagues: async (id: string) =>
+    id !== "p1"
+      ? []
+      : [
+          {
+            player_id: "p1",
+            competition_id: "c",
+            phase_group: "in_possession",
+            method: "simrank",
+            ranking: [
+              { rank: 1, player_id: "p7", team_id: "t3", player_name: "Joshua Kimmich",
+                player_short_name: "J. Kimmich", score: 0.9 },
+            ],
+            data_version: "d",
+            algorithm_version: "1.0.0+1.1.0",
+            provenance_key: "k",
+          },
+        ],
   teamImpact: async (teamId: string) => {
     if (teamId !== "t1") throw new ApiError(404, `takım etki sonucu bulunamadı: ${teamId}`);
     const drop = (ge: number) => ({ pass_volume: 0.3, global_efficiency: ge, clustering: 0.01, algebraic_connectivity: 0.05 });
@@ -278,6 +296,20 @@ describe("web paneli", () => {
     expect(within(items[0]!).getByRole("link").getAttribute("href")).toBe("/players/p9?takim=t2&faz=in_possession");
     expect(section.textContent).toContain("transfer önerisi değildir");
     expect(section.textContent).toContain("%79");
+  });
+
+  it("oyuncu sayfası: diğer liglerde benzer roller takım ve ülkeyle, kendi güven notuyla", async () => {
+    renderAt("/players/p1?takim=t1&faz=in_possession");
+    const group = await screen.findByRole("region", { name: "Diğer liglerde" });
+    const [item] = await within(group).findAllByRole("listitem");
+    expect(item?.textContent).toContain("J. Kimmich");
+    expect(item?.textContent).toContain("Bayern München · Almanya");
+    expect(within(item!).getByRole("link").getAttribute("href")).toBe("/players/p7?takim=t3&faz=in_possession");
+    expect(group.textContent).toContain("ilk 30");
+    expect(within(group).getByText(/Güven:/).textContent).toBe("Güven: iyi");
+    // kendi ligindeki liste ayrı grup
+    const own = screen.getByRole("region", { name: "Kendi liginde" });
+    expect(within(own).queryByText(/Kimmich/)).toBeNull();
   });
 
   it("oyuncu sayfası: fazda benzerlik sonucu yoksa nedenini söyler", async () => {
