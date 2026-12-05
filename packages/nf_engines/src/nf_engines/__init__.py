@@ -3,7 +3,7 @@
 Alt paketlerin içe aktarılması motorları `engines` kayıt defterine kaydeder.
 """
 
-from nf_engines import irreplaceability, market, role, similarity  # noqa: F401  (kayıt yan etkisi)
+from nf_engines import fit, irreplaceability, market, role, similarity  # noqa: F401  (kayıt yan etkisi)
 from nf_engines.common import PhaseGroup, engines
 
 __all__ = ["PhaseGroup", "engines"]
