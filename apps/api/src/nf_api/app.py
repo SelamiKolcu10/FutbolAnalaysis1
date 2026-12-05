@@ -1,13 +1,15 @@
 """FastAPI uygulama fabrikası. Uçlar yalnızca isteği doğrular ve `nf_services`'i çağırır.
 
-Kiracı şimdilik `X-Tenant-Id` başlığından gelir; kimlik doğrulama yok (açık karar, Faz 5b planı).
+Kimlik doğrulama (Faz 5j): `Authorization: Bearer <erişim anahtarı>`; kiracı anahtardan çıkar,
+istemci kiracı seçemez. `/v1/health` ve `/v1/meta` anahtarsızdır.
 """
 
 from collections.abc import Callable, Sequence
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from nf_engines import PhaseGroup
 from nf_services import (
@@ -15,6 +17,7 @@ from nf_services import (
     MetaOut,
     ProfileService,
     RoleProfileOut,
+    SessionOut,
     SimilarityService,
     SimilarOut,
     TeamImpactOut,
@@ -24,28 +27,44 @@ from nf_services import (
 )
 from nf_storage.protocols import ResultStore
 
-TENANT_PATTERN = r"^[A-Za-z0-9_-]+$"
 StoreFactory = Callable[[str], ResultStore]
+Authenticate = Callable[[str | None], SessionOut | None]  # ör. `AuthService.authenticate`
+
+_bearer = HTTPBearer(auto_error=False, description="Kiracı erişim anahtarı (`nf_…`)")
 
 
 def create_app(
     store_for_tenant: StoreFactory,
+    authenticate: Authenticate,
     ping: Callable[[], bool] | None = None,
     cors_origins: Sequence[str] = (),
 ) -> FastAPI:
-    app = FastAPI(title="netfootball API", version="0.7.0")
+    app = FastAPI(title="netfootball API", version="0.8.0")
     if cors_origins:
         app.add_middleware(
             CORSMiddleware,
             allow_origins=list(cors_origins),
             allow_methods=["GET"],
-            allow_headers=["X-Tenant-Id"],
+            allow_headers=["Authorization"],
         )
 
-    def tenant_store(
-        x_tenant_id: Annotated[str, Header(pattern=TENANT_PATTERN, max_length=64)],
-    ) -> ResultStore:
-        return store_for_tenant(x_tenant_id)
+    def session(
+        credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+    ) -> SessionOut:
+        found = authenticate(credentials.credentials if credentials else None)
+        if found is None:
+            detail = (
+                "erişim anahtarı gerekli (Authorization: Bearer <anahtar>)"
+                if credentials is None
+                else "erişim anahtarı geçersiz veya iptal edilmiş"
+            )
+            raise HTTPException(401, detail, headers={"WWW-Authenticate": "Bearer"})
+        return found
+
+    Session = Annotated[SessionOut, Depends(session)]
+
+    def tenant_store(current: Session) -> ResultStore:
+        return store_for_tenant(current.tenant_id)
 
     Store = Annotated[ResultStore, Depends(tenant_store)]
 
@@ -67,6 +86,11 @@ def create_app(
     def get_meta() -> MetaOut:
         """Saha ölçüsü, bölge ızgarası ve faz grupları (kiracıdan bağımsız sabitler)."""
         return meta()
+
+    @app.get("/v1/me")
+    def me(current: Session) -> SessionOut:
+        """Anahtarın bağlı olduğu kiracı ve etiket (istemci girişte anahtarı bununla doğrular)."""
+        return current
 
     @app.get("/v1/teams")
     def teams(store: Store) -> list[TeamOut]:

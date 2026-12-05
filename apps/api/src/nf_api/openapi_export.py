@@ -22,7 +22,7 @@ def _no_store(tenant: str) -> ResultStore:
 
 
 def schema() -> dict[str, Any]:
-    return create_app(_no_store).openapi()
+    return create_app(_no_store, lambda _key: None).openapi()
 
 
 def render() -> str:

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "netfootball API",
-    "version": "0.7.0"
+    "version": "0.8.0"
   },
   "paths": {
     "/v1/health": {
@@ -68,55 +68,66 @@
         }
       }
     },
-    "/v1/teams": {
+    "/v1/me": {
       "get": {
-        "summary": "Teams",
-        "operationId": "teams_v1_teams_get",
-        "parameters": [
-          {
-            "name": "x-tenant-id",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "maxLength": 64,
-              "pattern": "^[A-Za-z0-9_-]+$",
-              "title": "X-Tenant-Id"
-            }
-          }
-        ],
+        "summary": "Me",
+        "description": "Anahtarın bağlı olduğu kiracı ve etiket (istemci girişte anahtarı bununla doğrular).",
+        "operationId": "me_v1_me_get",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/TeamOut"
-                  },
-                  "title": "Response Teams V1 Teams Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/SessionOut"
                 }
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/teams": {
+      "get": {
+        "summary": "Teams",
+        "operationId": "teams_v1_teams_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TeamOut"
+                  },
+                  "type": "array",
+                  "title": "Response Teams V1 Teams Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/v1/teams/{team_id}/profiles": {
       "get": {
         "summary": "Team Profiles",
         "operationId": "team_profiles_v1_teams__team_id__profiles_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "team_id",
@@ -141,17 +152,6 @@
                 }
               ],
               "title": "Phase Group"
-            }
-          },
-          {
-            "name": "x-tenant-id",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "maxLength": 64,
-              "pattern": "^[A-Za-z0-9_-]+$",
-              "title": "X-Tenant-Id"
             }
           }
         ],
@@ -188,6 +188,11 @@
         "summary": "Team Impact",
         "description": "Giderse ne olur: düzenli oyuncuların simüle (yapısal) ve gözlenen (yokken) etkisi.",
         "operationId": "team_impact_v1_teams__team_id__impact_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "team_id",
@@ -196,17 +201,6 @@
             "schema": {
               "type": "string",
               "title": "Team Id"
-            }
-          },
-          {
-            "name": "x-tenant-id",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "maxLength": 64,
-              "pattern": "^[A-Za-z0-9_-]+$",
-              "title": "X-Tenant-Id"
             }
           }
         ],
@@ -238,6 +232,11 @@
       "get": {
         "summary": "Player Profiles",
         "operationId": "player_profiles_v1_players__player_id__profiles_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "player_id",
@@ -246,17 +245,6 @@
             "schema": {
               "type": "string",
               "title": "Player Id"
-            }
-          },
-          {
-            "name": "x-tenant-id",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "maxLength": 64,
-              "pattern": "^[A-Za-z0-9_-]+$",
-              "title": "X-Tenant-Id"
             }
           }
         ],
@@ -293,6 +281,11 @@
         "summary": "Player Similar",
         "description": "Benzer roller (kendi liginde, faz grubu başına). Uygun olmayan oyuncu (dakika az,\nkaleci) için boş liste; benzerlik transfer önerisi değildir.",
         "operationId": "player_similar_v1_players__player_id__similar_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "player_id",
@@ -301,17 +294,6 @@
             "schema": {
               "type": "string",
               "title": "Player Id"
-            }
-          },
-          {
-            "name": "x-tenant-id",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "maxLength": 64,
-              "pattern": "^[A-Za-z0-9_-]+$",
-              "title": "X-Tenant-Id"
             }
           }
         ],
@@ -348,6 +330,11 @@
         "summary": "Player Similar Other Leagues",
         "description": "Diğer liglerde benzer roller (birleşik havuz, kendi ligi dışı; `competition_id` =\ngörüntülenen lig). Uygun değilse boş liste; transfer önerisi değildir.",
         "operationId": "player_similar_other_leagues_v1_players__player_id__similar_other_leagues_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "player_id",
@@ -356,17 +343,6 @@
             "schema": {
               "type": "string",
               "title": "Player Id"
-            }
-          },
-          {
-            "name": "x-tenant-id",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "maxLength": 64,
-              "pattern": "^[A-Za-z0-9_-]+$",
-              "title": "X-Tenant-Id"
             }
           }
         ],
@@ -867,6 +843,24 @@
         "title": "RoleProfileOut",
         "description": "API yanıtı: motor çıktısı + görüntü adı ve köken (veri ve algoritma sürümü)."
       },
+      "SessionOut": {
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "title": "Tenant Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tenant_id",
+          "label"
+        ],
+        "title": "SessionOut"
+      },
       "SimilarOut": {
         "properties": {
           "player_id": {
@@ -1146,6 +1140,13 @@
           "type"
         ],
         "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "description": "Kiracı erişim anahtarı (`nf_…`)",
+        "scheme": "bearer"
       }
     }
   }

@@ -1,4 +1,4 @@
-"""API sözleşmesi: /v1 uçları, kiracı başlığı, hata biçimleri (depo: geçici Parquet)."""
+"""API sözleşmesi: /v1 uçları, erişim anahtarı → kiracı, hata biçimleri (depo: geçici Parquet)."""
 
 from pathlib import Path
 from typing import Any
@@ -7,7 +7,18 @@ import pytest
 from fastapi.testclient import TestClient
 
 from nf_api.app import create_app
+from nf_services import SessionOut
 from nf_storage.results import ResultParquetStore
+
+SESSIONS = {
+    "nf_test_a": SessionOut(tenant_id="club_a", label="A analist"),
+    "nf_test_b": SessionOut(tenant_id="club_b", label="B scout"),
+}
+
+
+def authenticate(raw: str | None) -> SessionOut | None:
+    return SESSIONS.get(raw or "")
+
 
 BASE = {
     "position": "MD",
@@ -54,12 +65,15 @@ def client(tmp_path: Path) -> TestClient:
         "role_profiles", [_row("wyscout:9", "wyscout:90", "in_possession", 0.1)]
     )
     app = create_app(
-        lambda tenant: ResultParquetStore(tmp_path, tenant_id=tenant), ping=lambda: True
+        lambda tenant: ResultParquetStore(tmp_path, tenant_id=tenant),
+        authenticate,
+        ping=lambda: True,
     )
     return TestClient(app)
 
 
-A = {"X-Tenant-Id": "club_a"}
+A = {"Authorization": "Bearer nf_test_a"}
+B = {"Authorization": "Bearer nf_test_b"}
 
 
 def test_health(client: TestClient) -> None:
@@ -86,13 +100,32 @@ def test_player_profiles_and_404(client: TestClient) -> None:
     assert r.status_code == 404 and "wyscout:404" in r.json()["detail"]
 
 
-def test_tenant_header_required_and_isolated(client: TestClient) -> None:
-    assert client.get("/v1/players/wyscout:1/profiles").status_code == 422  # başlık yok
-    bad = client.get("/v1/players/wyscout:1/profiles", headers={"X-Tenant-Id": "../x"})
-    assert bad.status_code == 422
-    # club_b, club_a'nın oyuncusunu göremez
-    other = client.get("/v1/players/wyscout:1/profiles", headers={"X-Tenant-Id": "club_b"})
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {},
+        {"Authorization": "Bearer nf_yanlis"},
+        {"Authorization": "Basic nf_test_a"},  # yalnızca Bearer
+        {"X-Tenant-Id": "club_a"},  # eski başlık artık kimlik değildir
+    ],
+)
+def test_data_endpoints_require_key(client: TestClient, headers: dict[str, str]) -> None:
+    for path in ("/v1/teams", "/v1/players/wyscout:1/profiles", "/v1/me"):
+        r = client.get(path, headers=headers)
+        assert r.status_code == 401, path
+        assert r.headers["www-authenticate"] == "Bearer"
+        assert "anahtar" in r.json()["detail"]
+
+
+def test_tenant_comes_from_key_only(client: TestClient) -> None:
+    # club_b'nin anahtarı, club_a başlığı gönderse bile club_a'nın oyuncusunu göremez
+    other = client.get("/v1/players/wyscout:1/profiles", headers=B | {"X-Tenant-Id": "club_a"})
     assert other.status_code == 404
+    assert client.get("/v1/players/wyscout:9/profiles", headers=B).status_code == 200
+
+
+def test_me_returns_session(client: TestClient) -> None:
+    assert client.get("/v1/me", headers=A).json() == {"tenant_id": "club_a", "label": "A analist"}
 
 
 def test_invalid_phase_group(client: TestClient) -> None:
@@ -121,8 +154,7 @@ def test_teams_list_is_tenant_scoped(client: TestClient, tmp_path: Path) -> None
         ],
     )
     assert [t["name"] for t in client.get("/v1/teams", headers=A).json()] == ["Ten FC"]
-    assert client.get("/v1/teams", headers={"X-Tenant-Id": "club_b"}).json() == []
-    assert client.get("/v1/teams").status_code == 422
+    assert client.get("/v1/teams", headers=B).json() == []
 
 
 def test_team_impact_and_404(client: TestClient, tmp_path: Path) -> None:
@@ -155,10 +187,7 @@ def test_team_impact_and_404(client: TestClient, tmp_path: Path) -> None:
     assert body["replacement_algorithm_version"] is None
     assert client.get("/v1/teams/wyscout:99/impact", headers=A).status_code == 404
     # başka kiracı aynı takımı görmez
-    assert (
-        client.get("/v1/teams/wyscout:10/impact", headers={"X-Tenant-Id": "club_b"}).status_code
-        == 404
-    )
+    assert client.get("/v1/teams/wyscout:10/impact", headers=B).status_code == 404
 
 
 def test_team_impact_includes_replacement(client: TestClient, tmp_path: Path) -> None:
@@ -204,7 +233,7 @@ def test_team_impact_includes_replacement(client: TestClient, tmp_path: Path) ->
 
 
 def test_meta_describes_pitch_and_grid(client: TestClient) -> None:
-    meta = client.get("/v1/meta").json()
+    meta = client.get("/v1/meta").json()  # anahtarsız: kiracıdan bağımsız sabitler
     assert meta["pitch"] == {"length": 105.0, "width": 68.0}
     assert meta["grid"] == {"columns": 6, "rows": 4}
     assert meta["phase_groups"] == ["in_possession", "out_of_possession", "set_piece"]
@@ -213,6 +242,7 @@ def test_meta_describes_pitch_and_grid(client: TestClient) -> None:
 def test_cors_only_for_configured_origins(tmp_path: Path) -> None:
     app = create_app(
         lambda tenant: ResultParquetStore(tmp_path, tenant_id=tenant),
+        authenticate,
         cors_origins=["http://localhost:5173"],
     )
     c = TestClient(app)
@@ -220,6 +250,16 @@ def test_cors_only_for_configured_origins(tmp_path: Path) -> None:
     assert ok.headers["access-control-allow-origin"] == "http://localhost:5173"
     other = c.get("/v1/health", headers={"Origin": "http://evil.example"})
     assert "access-control-allow-origin" not in other.headers
+    preflight = c.options(
+        "/v1/teams",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "authorization",
+        },
+    )
+    assert preflight.status_code == 200
+    assert "authorization" in preflight.headers["access-control-allow-headers"].lower()
 
 
 def test_player_similar(client: TestClient, tmp_path: Path) -> None:
@@ -253,7 +293,7 @@ def test_player_similar(client: TestClient, tmp_path: Path) -> None:
     ]
     # uygun olmayan (dakika az / kaleci) ya da başka kiracı: boş liste, 404 değil
     assert client.get("/v1/players/p9/similar", headers=A).json() == []
-    assert client.get("/v1/players/p1/similar", headers={"X-Tenant-Id": "club_b"}).json() == []
+    assert client.get("/v1/players/p1/similar", headers=B).json() == []
 
 
 def test_player_similar_other_leagues(client: TestClient, tmp_path: Path) -> None:
@@ -283,5 +323,5 @@ def test_player_similar_other_leagues(client: TestClient, tmp_path: Path) -> Non
     ]
     assert client.get("/v1/players/p1/similar", headers=A).json() == []  # ayrı koleksiyon
     assert client.get("/v1/players/p9/similar/other-leagues", headers=A).json() == []
-    other = client.get("/v1/players/p1/similar/other-leagues", headers={"X-Tenant-Id": "club_b"})
+    other = client.get("/v1/players/p1/similar/other-leagues", headers=B)
     assert other.json() == []
