@@ -20,7 +20,7 @@ koleksiyonu, API ucu ve web ekranı.
   sayı yan yana, tek "vazgeçilmezlik skoru" yok. Gözlenen etki yoksa nedeni yazılır (< 3 yok maçı).
 - **Varsayılan sıralama metriği `global_efficiency`** (yapısal; `pass_volume` yalnızca oyuncunun
   pas payını ölçer). Seçici ile değişir; metrik adları ve açıklamaları `domain`'de.
-- **Ekran:** `/teams/:teamId/scenario?player=…&metric=…` (durum URL'de). Saha: pas ağı, seçili
+- **Ekran:** `/teams/:teamId/scenario?oyuncu=…&metrik=…` (durum URL'de; seçim yoksa en büyük yapısal düşüş). Saha: pas ağı, seçili
   oyuncu soluk + bağlantıları kesik; liste: düzenli oyuncular seçili metriğe göre; kart: dört
   metrik için simüle/gözlenen yan yana. Giriş: takım ekranında sekme bağlantısı, oyuncu
   kartında "Giderse ne olur?".

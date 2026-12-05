@@ -144,6 +144,38 @@ describe("web paneli", () => {
     expect(await screen.findByText("Savunma fazında profil yok")).toBeTruthy();
   });
 
+  it("senaryo: varsayılan ölçütte en büyük yapısal düşüş seçili gelir, iki etki yan yana", async () => {
+    renderAt("/teams/t1/scenario");
+    expect(await screen.findByRole("heading", { name: "Giderse ne olur?" })).toBeTruthy();
+    const items = within(document.querySelector("ol.roster") as HTMLElement).getAllByRole("listitem");
+    expect(items[0]?.textContent).toContain("Jordan Henderson");
+    expect(items[0]?.textContent).toContain("−%12");
+    const card = screen.getByRole("region", { name: /Jordan Henderson giderse/ });
+    expect(within(card).getByText(/Yeterli yokluk maçı yok \(en az 3 yokken ve 3 varken\)/)).toBeTruthy();
+  });
+
+  it("senaryo: oyuncu ve ölçüt seçimi URL'ye yazılır; gözlenen etki maç sayısıyla", async () => {
+    const router = renderAt("/teams/t1/scenario");
+    fireEvent.change(await screen.findByLabelText("Ölçüt"), { target: { value: "pass_volume" } });
+    expect(router.search()).toContain("metrik=pass_volume");
+    const items = within(document.querySelector("ol.roster") as HTMLElement).getAllByRole("listitem");
+    fireEvent.click(within(items[1]!).getByRole("button"));
+    expect(router.search()).toContain("oyuncu=p1");
+    const card = await screen.findByRole("region", { name: /Mohamed Salah giderse/ });
+    expect(within(card).getByText(/4 maç yokken, 30 maç varken/)).toBeTruthy();
+  });
+
+  it("senaryo sonucu olmayan takım için boş durum", async () => {
+    renderAt("/teams/t2/scenario");
+    expect(await screen.findByText("Bu takım için senaryo yok")).toBeTruthy();
+  });
+
+  it("takım sayfasından senaryoya bağlantı", async () => {
+    renderAt("/teams/t1?oyuncu=p1");
+    const link = await screen.findByRole("link", { name: /Giderse ne olur/ });
+    expect(link.getAttribute("href")).toBe("/teams/t1/scenario?oyuncu=p1");
+  });
+
   it("bilinmeyen oyuncu için bulunamadı durumu gösterir", async () => {
     renderAt("/players/x");
     expect(await screen.findByText("Bulunamadı")).toBeTruthy();

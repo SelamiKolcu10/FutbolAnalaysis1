@@ -14,6 +14,8 @@ interface Props {
   orientation: Orientation;
   label: string;
   selectedId?: string | undefined;
+  /** Senaryo: ağdan çıkarılan oyuncu (soluk, bağlantıları kesik çizgi). */
+  removedId?: string | undefined;
   onSelect: (playerId: string) => void;
 }
 
@@ -31,8 +33,9 @@ function placeLabels(
   activeId: string | null,
   neighbours: Set<string>,
   anchor: (n: NetworkNode) => { cx: number; cy: number; r: number },
+  priorityId?: string,
 ): Set<string> {
-  const rank = (n: NetworkNode) => (n.id === activeId ? 0 : neighbours.has(n.id) ? 1 : 2);
+  const rank = (n: NetworkNode) => (n.id === activeId || n.id === priorityId ? 0 : neighbours.has(n.id) ? 1 : 2);
   const candidates = nodes
     .filter((n) => activeId === null || rank(n) < 2)
     .sort((a, b) => rank(a) - rank(b) || b.pagerank - a.pagerank);
@@ -62,7 +65,7 @@ function placeLabels(
  * Pas ağı. Düğüm boyutu = PageRank, çizgi kalınlığı ve tonu = pas sayısı (tek ton sıralı ramp).
  * Üzerine gelinen ya da seçilen oyuncunun bağlantıları turuncu vurgulanır, gerisi geri çekilir.
  */
-export function PassNetworkChart({ network, g, orientation, label, selectedId, onSelect }: Props) {
+export function PassNetworkChart({ network, g, orientation, label, selectedId, removedId, onSelect }: Props) {
   const [hoverId, setHoverId] = useState<string | null>(null);
   const activeId = hoverId ?? selectedId ?? null;
   const byId = useMemo(() => new Map(network.nodes.map((n) => [n.id, n])), [network]);
@@ -121,10 +124,16 @@ export function PassNetworkChart({ network, g, orientation, label, selectedId, o
       {(p) => {
         const radius = (pr: number) =>
           clamp((0.9 + 1.5 * Math.sqrt(pr / (network.maxPagerank || 1))) * p.scale, 5, 15);
-        const labelled = placeLabels(network.nodes, activeId, neighbours, (n) => {
-          const [cx, cy] = p.point(n.x, n.y);
-          return { cx, cy, r: radius(n.pagerank) };
-        });
+        const labelled = placeLabels(
+          network.nodes,
+          activeId,
+          neighbours,
+          (n) => {
+            const [cx, cy] = p.point(n.x, n.y);
+            return { cx, cy, r: radius(n.pagerank) };
+          },
+          removedId,
+        );
         return (
           <>
             <g>
@@ -135,6 +144,7 @@ export function PassNetworkChart({ network, g, orientation, label, selectedId, o
                 const [x1, y1] = p.point(a.x, a.y);
                 const [x2, y2] = p.point(b.x, b.y);
                 const incident = activeId !== null && (e.a === activeId || e.b === activeId);
+                const cut = removedId !== undefined && (e.a === removedId || e.b === removedId);
                 const dim = activeId !== null && !incident;
                 return (
                   <line
@@ -145,10 +155,11 @@ export function PassNetworkChart({ network, g, orientation, label, selectedId, o
                     x2={x2}
                     y2={y2}
                     strokeLinecap="round"
+                    strokeDasharray={cut ? "2 6" : undefined}
                     style={{
-                      stroke: incident ? "var(--color-highlight)" : `var(--seq-${Math.round(3 + 9 * t)})`,
+                      stroke: incident || cut ? "var(--color-highlight)" : `var(--seq-${Math.round(3 + 9 * t)})`,
                       strokeWidth: 1 + 5 * t,
-                      opacity: dim ? 0.12 : 0.9,
+                      opacity: dim ? 0.12 : cut ? 0.75 : 0.9,
                     }}
                   />
                 );
@@ -160,6 +171,7 @@ export function PassNetworkChart({ network, g, orientation, label, selectedId, o
                 const r = radius(n.pagerank);
                 const isActive = n.id === activeId;
                 const isSelected = n.id === selectedId;
+                const isRemoved = n.id === removedId;
                 const dim = activeId !== null && !isActive && !neighbours.has(n.id);
                 return (
                   <g
@@ -168,7 +180,7 @@ export function PassNetworkChart({ network, g, orientation, label, selectedId, o
                     role="button"
                     tabIndex={0}
                     aria-pressed={isSelected}
-                    aria-label={`${n.name}, ${positionLabel(n.position)}, PageRank ${formatNumber(n.pagerank, 3)}`}
+                    aria-label={`${n.name}, ${positionLabel(n.position)}, PageRank ${formatNumber(n.pagerank, 3)}${isRemoved ? ", senaryoda çıkarıldı" : ""}`}
                     onClick={() => onSelect(n.id)}
                     onKeyDown={onKey(n.id)}
                     onPointerEnter={() => setHoverId(n.id)}
@@ -178,16 +190,27 @@ export function PassNetworkChart({ network, g, orientation, label, selectedId, o
                   >
                     <circle cx={cx} cy={cy} r={Math.max(r, 22)} fill="transparent" />
                     <circle className="net-node__focus" cx={cx} cy={cy} r={r + 4} />
-                    <circle
-                      className="net-node__dot"
-                      cx={cx}
-                      cy={cy}
-                      r={r}
-                      style={{
-                        fill: isActive || isSelected ? "var(--color-highlight)" : "var(--color-accent)",
-                        opacity: dim ? 0.3 : 1,
-                      }}
-                    />
+                    {isRemoved ? (
+                      <circle
+                        className="net-node__dot net-node__dot--removed"
+                        cx={cx}
+                        cy={cy}
+                        r={r}
+                        strokeDasharray="3 3"
+                        style={{ opacity: dim ? 0.3 : 1 }}
+                      />
+                    ) : (
+                      <circle
+                        className="net-node__dot"
+                        cx={cx}
+                        cy={cy}
+                        r={r}
+                        style={{
+                          fill: isActive || isSelected ? "var(--color-highlight)" : "var(--color-accent)",
+                          opacity: dim ? 0.3 : 1,
+                        }}
+                      />
+                    )}
                   </g>
                 );
               })}

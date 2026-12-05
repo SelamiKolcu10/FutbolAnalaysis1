@@ -21,7 +21,7 @@ import { parsePhase, PhaseTabs } from "../components/PhaseTabs";
 import { EmptyState, ErrorState, PageSkeleton } from "../components/States";
 import { ZoneHeatmap } from "../components/ZoneHeatmap";
 import { useDocumentTitle, useMediaQuery } from "../platform/hooks";
-import { playerHref } from "./TeamPage";
+import { playerHref } from "../app/links";
 
 export function PlayerPage() {
   const { playerId = "" } = useParams();

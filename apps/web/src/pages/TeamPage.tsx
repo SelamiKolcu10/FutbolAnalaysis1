@@ -11,9 +11,10 @@ import {
   useTeamProfiles,
   useTeams,
 } from "@nf/domain";
-import { ArrowRight, ArrowUp, IdCard } from "lucide-react";
+import { ArrowRight, ArrowUp, IdCard, Unlink } from "lucide-react";
 import { useMemo } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
+import { playerHref, scenarioHref } from "../app/links";
 import { Crumbs } from "../components/Crumbs";
 import { PassNetworkChart } from "../components/PassNetworkChart";
 import { parsePhase, PhaseTabs } from "../components/PhaseTabs";
@@ -21,10 +22,6 @@ import { EmptyState, ErrorState, PageSkeleton } from "../components/States";
 import { useDocumentTitle, useMediaQuery } from "../platform/hooks";
 
 const STARTERS = 11;
-
-export function playerHref(playerId: string, teamId: string, phase: PhaseGroup) {
-  return `/players/${encodeURIComponent(playerId)}?takim=${encodeURIComponent(teamId)}&faz=${phase}`;
-}
 
 export function TeamPage() {
   const { teamId = "" } = useParams();
@@ -96,6 +93,9 @@ export function TeamPage() {
           <div className="page-head__meta meta">
             <span className="num">{team?.players ?? rows.length} oyuncu</span>
             <span>Pas ağı ve rol profilleri</span>
+            <Link className="inline-link" to={scenarioHref(teamId)}>
+              <Unlink aria-hidden="true" /> Senaryo
+            </Link>
           </div>
         </div>
         <PhaseTabs value={phase} onChange={(p) => update({ faz: p })} controls="team-content" />
@@ -148,7 +148,7 @@ export function TeamPage() {
                 </svg>
                 Çizgi: iki oyuncu arası pas sayısı
               </span>
-              <span className="legend__item">Konum: bölge ağırlık merkezi</span>
+              <span className="legend__item">Konum: ortalama temas konumu</span>
             </div>
           </section>
 
@@ -246,9 +246,14 @@ function Spotlight({
           </div>
         ))}
       </dl>
-      <Link className="btn btn--primary" to={playerHref(profile.player_id, teamId, phase)}>
-        Rol kartını aç <ArrowRight aria-hidden="true" />
-      </Link>
+      <div className="actions">
+        <Link className="btn btn--primary" to={playerHref(profile.player_id, teamId, phase)}>
+          Rol kartını aç <ArrowRight aria-hidden="true" />
+        </Link>
+        <Link className="btn btn--secondary" to={scenarioHref(teamId, profile.player_id)}>
+          <Unlink aria-hidden="true" /> Giderse ne olur?
+        </Link>
+      </div>
     </div>
   );
 }

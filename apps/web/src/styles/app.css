@@ -916,3 +916,160 @@
   border-radius: var(--radius-md);
   background: var(--color-surface);
 }
+
+/* ---------- Senaryo ("giderse ne olur?") ---------- */
+.inline-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: 500;
+}
+
+.inline-link svg {
+  width: 14px;
+  height: 14px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.metric-pick {
+  display: grid;
+  gap: var(--space-1);
+}
+
+@media (min-width: 1024px) {
+  .metric-pick {
+    width: 320px;
+  }
+}
+
+.metric-pick label {
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.metric-pick__help {
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--color-ink-muted);
+}
+
+.change-bar {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 6px;
+  background: var(--color-sunken);
+  border-radius: 2px;
+}
+
+.change-bar__fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--color-accent);
+  border-radius: 2px;
+}
+
+.change-bar__fill[data-tone="neutral"] {
+  background: var(--color-ink-secondary);
+}
+
+/* Yükseliş (negatif düşüş) geri çekilir; yön metindeki işarette de yazılı. */
+.change-bar__fill[data-sign="rise"] {
+  opacity: 0.45;
+}
+
+.change-bar__zero {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 1px;
+  background: var(--color-ink-muted);
+}
+
+.change-bar--empty {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-sunken) 0 4px,
+    transparent 4px 8px
+  );
+}
+
+.impact-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+.impact-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.impact-legend i {
+  display: inline-block;
+  width: 14px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--color-accent);
+}
+
+.impact-legend i[data-tone="neutral"] {
+  background: var(--color-ink-secondary);
+}
+
+.impact__basis {
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--color-ink-secondary);
+}
+
+.impacts {
+  display: grid;
+}
+
+.impact {
+  display: grid;
+  gap: var(--space-1);
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--color-hairline);
+}
+
+.impact[data-active="true"] .impact__label {
+  color: var(--color-accent-text);
+}
+
+.impact__label {
+  font-weight: 500;
+  font-size: var(--text-sm);
+}
+
+.impact__row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.impact__kind {
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--color-ink-muted);
+}
+
+.impact__value {
+  text-align: right;
+  font-size: var(--text-sm);
+}
+
+.net-node__dot--removed {
+  fill: var(--color-surface);
+  stroke: var(--color-highlight);
+  stroke-width: 2;
+}

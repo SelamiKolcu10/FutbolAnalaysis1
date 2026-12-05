@@ -1,5 +1,5 @@
 import type { RoleProfileOut } from "@nf/api-client";
-import { centroid, formatPercent, zoneName, zones, type PitchGeometry } from "@nf/domain";
+import { formatPercent, playerPoint, zoneName, zones, type PitchGeometry } from "@nf/domain";
 import { useState } from "react";
 import { Pitch, type Orientation } from "./Pitch";
 
@@ -16,13 +16,13 @@ const LABEL_FROM = 8; // bu adımdan itibaren hücre üstüne yüzde yazılır (
 /** Düşük paylar yüzeye çekilir (koyu temada ramp'in düşük ucu tek başına yeterince geri çekilmez). */
 const fade = (t: number) => Math.min(1, 0.2 + 1.6 * t);
 
-/** Oyuncunun aksiyonlarının bölgelere dağılımı (tek ton sıralı ramp) ve ağırlık merkezi. */
+/** Oyuncunun aksiyonlarının bölgelere dağılımı (tek ton sıralı ramp) ve ortalama temas konumu. */
 export function ZoneHeatmap({ profile, g, orientation, label }: Props) {
   const [hover, setHover] = useState<number | null>(null);
   const zs = zones(g);
   const max = Math.max(0, ...profile.zone_share);
   const step = (s: number) => (max > 0 ? Math.round((STEPS * s) / max) : 0);
-  const c = centroid(profile.zone_share, g);
+  const c = playerPoint(profile, g);
 
   return (
     <>
@@ -112,7 +112,7 @@ export function ZoneHeatmap({ profile, g, orientation, label }: Props) {
           <svg className="legend__swatch" width="14" height="14" aria-hidden="true">
             <circle cx="7" cy="7" r="5" style={{ fill: "var(--color-highlight)" }} />
           </svg>
-          Ağırlık merkezi
+          {c?.estimated ? "Bölge ağırlık merkezi" : "Ortalama temas konumu"}
         </span>
       </div>
       <table className="visually-hidden">
