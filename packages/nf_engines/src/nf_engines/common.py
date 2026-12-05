@@ -4,9 +4,10 @@ import hashlib
 from collections import Counter
 from collections.abc import Callable, Sequence
 from enum import StrEnum
+from functools import cached_property
 from typing import Any
 
-from nf_core import MatchData, Phase, Registry
+from nf_core import PITCH_WIDTH, MatchData, Phase, Registry
 
 # Motor: (maçlar, istek sözleşmesi) → sonuç sözleşmesi (Pydantic)
 EngineFn = Callable[..., Any]
@@ -43,10 +44,28 @@ def team_matches(matches: Sequence[MatchData], team_id: str) -> list[MatchData]:
     return [md for md in matches if team_id in (md.match.home_team_id, md.match.away_team_id)]
 
 
+class PositionLevel(StrEnum):
+    """Mevki ayrıntısı. `coarse`: GK/DF/MD/FW. `fine`: alan oyuncuları merkez (-C) / kenar (-W)."""
+
+    COARSE = "coarse"
+    FINE = "fine"
+
+
+# Kenar eşiği (m), kaba mevki başına: aksiyonların ortalama |y − saha ortası|. Gerçek veride
+# (İngiltere/Almanya/İspanya 2017/18, ≥ 900 dk; docs/plans/2026-12-06-faz4b-ince-mevki.md):
+# DF iki tepeli (stoper ~13, bek ~25), çukur 20–22. MD ve FW tek tepeli; eşik bilinen oyuncularla
+# seçildi (MD: Kanté 12.9, De Bruyne 18.2 merkez · Zaha 19.2, Mahrez 19.4 kenar; FW: Kane 14.0,
+# Firmino 16.7 merkez · Mané 17.8, Salah 18.3, Sterling 19.8 kenar). MD/FW sınırı gürültülü.
+WIDE_THRESHOLD_M: dict[str, float] = {"DF": 20.0, "MD": 18.5, "FW": 17.5}
+
+
 class PlayerSummary:
-    """Maç kümesi üzerinden oyuncu başına dakika, en sık mevki ve en çok dakika aldığı takım."""
+    """Maç kümesi üzerinden oyuncu başına dakika, en sık mevki, ince mevki (tembel) ve en çok dakika
+    aldığı takım."""
 
     def __init__(self, matches: Sequence[MatchData], team_id: str | None = None) -> None:
+        self._matches = matches
+        self._team_id = team_id
         self.minutes: dict[str, float] = {}
         positions: dict[str, Counter[str]] = {}
         team_minutes: dict[str, Counter[str]] = {}
@@ -64,6 +83,35 @@ class PlayerSummary:
             for pid in self.minutes
         }
         self.team: dict[str, str] = {pid: c.most_common(1)[0][0] for pid, c in team_minutes.items()}
+
+    @cached_property
+    def fine_position(self) -> dict[str, str | None]:
+        """Kaba mevki + yanal konum. Kanonik yönde saha y = PITCH_WIDTH/2 etrafında simetrik
+        sayılır; kaleci ve aksiyonu olmayan oyuncu kaba mevkide kalır."""
+        mid = PITCH_WIDTH / 2
+        total: dict[str, float] = {}
+        count: dict[str, int] = {}
+        for md in self._matches:
+            for a in md.actions:
+                if a.player_id is None or (
+                    self._team_id is not None and a.team_id != self._team_id
+                ):
+                    continue
+                total[a.player_id] = total.get(a.player_id, 0.0) + abs(a.start_y - mid)
+                count[a.player_id] = count.get(a.player_id, 0) + 1
+        out: dict[str, str | None] = {}
+        for pid, pos in self.position.items():
+            if pos not in WIDE_THRESHOLD_M or pid not in count:
+                out[pid] = pos  # kaleci, bilinmeyen mevki veya aksiyonsuz oyuncu
+            else:
+                wide = total[pid] / count[pid] >= WIDE_THRESHOLD_M[pos]
+                out[pid] = f"{pos}-{'W' if wide else 'C'}"
+        return out
+
+    def positions(self, level: PositionLevel | str) -> dict[str, str | None]:
+        """İstenen ayrıntıdaki mevki sözlüğü."""
+        level = PositionLevel(level)
+        return self.fine_position if level is PositionLevel.FINE else self.position
 
     def eligible(self, min_minutes: float, *, exclude_goalkeepers: bool = False) -> list[str]:
         return sorted(

@@ -14,12 +14,12 @@ from datetime import date
 from pydantic import Field, field_validator
 
 from nf_core import CanonicalModel, Capability, MatchData, Provenance
-from nf_engines.common import PhaseGroup, PlayerSummary, data_version_of, engines
+from nf_engines.common import PhaseGroup, PlayerSummary, PositionLevel, data_version_of, engines
 from nf_engines.fit import FitRequest, FitResult, fit
 from nf_engines.market import MarketCandidate, MarketContext, MarketRequest, market
 from nf_engines.similarity import SimilarityRequest, SimilarityResult, similar_players
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 NAME = "recommendation"
 COMPONENTS = ("similarity", "fit", "market")
 
@@ -35,6 +35,7 @@ class RecommendationRequest(CanonicalModel):
     min_minutes: float = Field(default=900.0, ge=0)
     mapping_min_minutes: float = Field(default=270.0, ge=0)
     same_position: bool = True
+    position_level: PositionLevel = PositionLevel.COARSE  # fine: merkez/kenar ayrımı
     shortlist: int = Field(default=40, ge=1)
     top_n: int = Field(default=10, ge=1)
     as_of: date | None = None
@@ -116,13 +117,13 @@ def recommend(
                 top_n=100_000,
             ),
         )
-    summary = PlayerSummary(matches)
-    position = summary.position.get(d)
+    positions = PlayerSummary(matches).positions(request.position_level)
+    position = positions.get(d)
     pool = [
         s
         for s in similarity.ranking
         if s.team_id != target
-        and (not request.same_position or summary.position.get(s.player_id) == position)
+        and (not request.same_position or positions.get(s.player_id) == position)
     ]
     sim_rank = {s.player_id: i + 1 for i, s in enumerate(similarity.ranking)}
     shortlist = pool[: request.shortlist]

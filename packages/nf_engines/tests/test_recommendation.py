@@ -93,3 +93,10 @@ def test_filters_push_failing_candidates_down(league: list[MatchData]) -> None:
     ctx = MarketContext(players=(Player(player_id="c", name="Cem", birth_date=date(1980, 1, 1)),))
     r = recommend(league, _request(as_of=date(2018, 1, 1), max_age=30.0), context=ctx)
     assert r.candidates[-1].player_id == "c" and not r.candidates[-1].passes_filters
+
+
+def test_fine_position_drops_wide_players_from_pool(league: list[MatchData]) -> None:
+    coarse = {c.player_id for c in recommend(league, _request()).candidates}
+    fine = {c.player_id for c in recommend(league, _request(position_level="fine")).candidates}
+    assert "c2" in coarse  # MD ama kenarda (y = 60)
+    assert fine == {"c"}  # yalnızca merkez orta saha (d gibi)
