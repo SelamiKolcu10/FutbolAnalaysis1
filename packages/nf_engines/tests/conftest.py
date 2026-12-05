@@ -68,3 +68,86 @@ def toy_match() -> MatchData:
         appearances=apps,
         actions=actions,
     )
+
+
+# Rol → (pas başlangıcı, savunma aksiyonu konumu). Pas bir sonraki rolün konumuna gider.
+ROLES = {
+    "cb": ((15.0, 34.0), (12.0, 30.0)),
+    "lb": ((25.0, 5.0), (22.0, 8.0)),
+    "cm": ((50.0, 34.0), (48.0, 40.0)),
+    "st": ((92.0, 34.0), (85.0, 30.0)),
+}
+ORDER = ["cb", "lb", "cm", "st"]
+
+
+def _role_match(match_id: str, home: str, away: str, rounds: int) -> MatchData:
+    specs: list[tuple[str, str, str, str, tuple[float, float], tuple[float, float], str, int]] = []
+    poss = 0
+    for team, prefix in ((home, home[-1]), (away, away[-1])):
+        for _ in range(rounds):
+            for i, role in enumerate(ORDER):
+                start = ROLES[role][0]
+                if role == "st":
+                    specs.append((team, f"{prefix}_{role}", "shot", "fail", start, (105, 34),
+                                  "attack", poss))  # fmt: skip
+                else:
+                    nxt = ROLES[ORDER[i + 1]][0]
+                    specs.append((team, f"{prefix}_{role}", "pass", "success", start, nxt,
+                                  "attack", poss))  # fmt: skip
+            poss += 1
+            for role in ORDER:
+                spot = ROLES[role][1]
+                specs.append((team, f"{prefix}_{role}", "interception", "success", spot, spot,
+                              "defence", poss))  # fmt: skip
+            poss += 1
+    actions = tuple(
+        Action(
+            action_id=i,
+            match_id=match_id,
+            period_id=1,
+            time_seconds=3.0 * i,
+            team_id=team,
+            player_id=player,
+            action_type=kind,  # type: ignore[arg-type]
+            result=result,  # type: ignore[arg-type]
+            bodypart="foot",
+            start_x=start[0],
+            start_y=start[1],
+            end_x=end[0],
+            end_y=end[1],
+            phase=phase,  # type: ignore[arg-type]
+            possession_id=p,
+        )
+        for i, (team, player, kind, result, start, end, phase, p) in enumerate(specs)
+    )
+    apps = tuple(
+        Appearance(
+            match_id=match_id,
+            team_id=team,
+            player_id=f"{team[-1]}_{role}",
+            is_starter=True,
+            minute_in=0,
+            minute_out=90,
+            position="FW" if role == "st" else "MD",
+        )
+        for team in (home, away)
+        for role in ORDER
+    )
+    return MatchData(
+        match=Match(
+            match_id=match_id,
+            competition_id="c",
+            season_id="s",
+            home_team_id=home,
+            away_team_id=away,
+        ),
+        capabilities=frozenset({Capability.EVENTS, Capability.LINEUPS}),
+        appearances=apps,
+        actions=actions,
+    )
+
+
+@pytest.fixture
+def role_league() -> list[MatchData]:
+    """İki maç: ta (a_*) - tb (b_*), her takımda aynı dört rol."""
+    return [_role_match("r1", "ta", "tb", rounds=3), _role_match("r2", "tb", "ta", rounds=2)]
