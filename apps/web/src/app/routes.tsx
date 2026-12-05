@@ -1,0 +1,19 @@
+import type { RouteObject } from "react-router";
+import { NotFoundPage } from "../pages/NotFoundPage";
+import { PlayerPage } from "../pages/PlayerPage";
+import { TeamPage } from "../pages/TeamPage";
+import { TeamsPage } from "../pages/TeamsPage";
+import { AppShell } from "./AppShell";
+
+/** Derin bağlantı: her ekran ve seçim (faz, oyuncu) URL'de durur, paylaşılabilir. */
+export const routes: RouteObject[] = [
+  {
+    element: <AppShell />,
+    children: [
+      { path: "/", element: <TeamsPage /> },
+      { path: "/teams/:teamId", element: <TeamPage /> },
+      { path: "/players/:playerId", element: <PlayerPage /> },
+      { path: "*", element: <NotFoundPage /> },
+    ],
+  },
+];

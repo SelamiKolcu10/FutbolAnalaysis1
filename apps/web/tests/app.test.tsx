@@ -1,0 +1,130 @@
+import { ApiError, type ApiClient, type RoleProfileOut } from "@nf/api-client";
+import { ApiProvider } from "@nf/domain";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter, useLocation, useRoutes, type Location } from "react-router";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { routes } from "../src/app/routes";
+
+beforeAll(() => {
+  // jsdom'da olmayan tarayıcı API'leri
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  window.matchMedia = ((q: string) => ({
+    matches: q.includes("min-width"),
+    media: q,
+    addEventListener() {},
+    removeEventListener() {},
+  })) as unknown as typeof window.matchMedia;
+});
+afterEach(cleanup);
+
+const team = (id: string, name: string) => ({
+  team_id: id,
+  name,
+  competition_id: "c",
+  competition_name: "English first division",
+  season: "2017/2018",
+  players: 2,
+});
+
+function prof(id: string, name: string, pagerank: number): RoleProfileOut {
+  const share = new Array(24).fill(0);
+  share[10] = 1;
+  return {
+    player_id: id,
+    team_id: "t1",
+    phase_group: "in_possession",
+    position: "MD",
+    minutes: 1800,
+    actions_per90: 40,
+    zone_share: share,
+    pagerank,
+    hub: 0,
+    authority: 0,
+    betweenness: 0.1,
+    clustering: 0.2,
+    top_links: [],
+    triangles: [],
+    press_out_per90: 1,
+    press_in_per90: 1,
+    xt_per90: 0.05,
+    xt_net_per90: 0.01,
+    player_name: name,
+    data_version: "d",
+    algorithm_version: "1.1.0",
+    provenance_key: "k",
+  };
+}
+
+const fake: ApiClient = {
+  meta: async () => ({
+    pitch: { length: 105, width: 68 },
+    grid: { columns: 6, rows: 4 },
+    phase_groups: ["in_possession", "out_of_possession", "set_piece"],
+  }),
+  teams: async () => [team("t1", "Liverpool"), team("t2", "Manchester City")],
+  teamProfiles: async () => [prof("p1", "Mohamed Salah", 0.08), prof("p2", "Jordan Henderson", 0.12)],
+  playerProfiles: async (id: string) => {
+    throw new ApiError(404, `oyuncu profili bulunamadı: ${id}`);
+  },
+};
+
+// Bildirimsel yönlendirici: jsdom'un AbortSignal'i Node'un Request'iyle uyuşmadığından veri
+// yönlendiricisi testte gezinemiyor; rotalar aynı.
+const current: { location?: Location } = {};
+function App() {
+  current.location = useLocation();
+  return useRoutes(routes);
+}
+
+function renderAt(path: string) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={qc}>
+      <ApiProvider client={fake}>
+        <MemoryRouter initialEntries={[path]}>
+          <App />
+        </MemoryRouter>
+      </ApiProvider>
+    </QueryClientProvider>,
+  );
+  return { search: () => current.location?.search ?? "" };
+}
+
+describe("web paneli", () => {
+  it("takımları listeler ve Türkçe harf farkına rağmen arar", async () => {
+    renderAt("/");
+    expect(await screen.findByText("Liverpool")).toBeTruthy();
+    expect(screen.getByText("English first division · 2017/2018")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Takım ara"), { target: { value: "CITY" } });
+    expect(screen.queryByText("Liverpool")).toBeNull();
+    expect(screen.getByText("Manchester City")).toBeTruthy();
+  });
+
+  it("takım sayfası kadroyu PageRank sırasıyla gösterir; seçim URL'ye yazılır", async () => {
+    const router = renderAt("/teams/t1");
+    expect(await screen.findByRole("heading", { name: "Liverpool" })).toBeTruthy();
+    const items = within(document.querySelector("ol.roster") as HTMLElement).getAllByRole("listitem");
+    expect(items[0]?.textContent).toContain("Jordan Henderson");
+    fireEvent.click(within(items[1]!).getByRole("button"));
+    expect(router.search()).toContain("oyuncu=p1");
+    expect(await screen.findByRole("link", { name: /Rol kartını aç/ })).toBeTruthy();
+  });
+
+  it("faz sekmesi değişince URL güncellenir", async () => {
+    const router = renderAt("/teams/t1");
+    fireEvent.click(await screen.findByRole("tab", { name: "Savunma" }));
+    expect(router.search()).toContain("faz=out_of_possession");
+    expect(await screen.findByText("Savunma fazında profil yok")).toBeTruthy();
+  });
+
+  it("bilinmeyen oyuncu için bulunamadı durumu gösterir", async () => {
+    renderAt("/players/x");
+    expect(await screen.findByText("Bulunamadı")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Tekrar dene/ })).toBeNull();
+  });
+});
