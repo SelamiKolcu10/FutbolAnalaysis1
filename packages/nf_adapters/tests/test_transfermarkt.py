@@ -130,3 +130,10 @@ def test_remap_transfers_keeps_unmapped_ids(tmp_path: Path) -> None:
     )
     assert out[0].player_id == "wyscout:1"
     assert (out[0].from_team_id, out[0].to_team_id) == ("transfermarkt:180", "wyscout:1612")
+
+
+def test_same_club_rows_are_skipped(tmp_path: Path) -> None:
+    # Gerçek veride 8 satır: aynı kulübe "transfer" (iç kayıt); kanonik model bunu reddeder.
+    text = TRANSFERS + "688605,2019-07-01,19/20,42366,42366,FC Basel Yth.,FC Basel Yth.,,,Tim P\n"
+    transfers = load_transfers(_write(tmp_path, "transfers", text))
+    assert len(transfers) == 3 and all(t.from_team_id != t.to_team_id for t in transfers)

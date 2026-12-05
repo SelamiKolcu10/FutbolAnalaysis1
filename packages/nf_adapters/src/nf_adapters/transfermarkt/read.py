@@ -58,8 +58,8 @@ def load_transfers(path: Path) -> list[Transfer]:
     result = []
     for r in _rows(path):
         when = _date(r["transfer_date"])
-        if when is None or not r.get("to_club_id"):
-            continue
+        if when is None or not r.get("to_club_id") or r.get("from_club_id") == r["to_club_id"]:
+            continue  # tarihsiz, hedefsiz veya aynı kulübe iç kayıt
         result.append(
             Transfer(
                 player_id=tm_id(r["player_id"]),
