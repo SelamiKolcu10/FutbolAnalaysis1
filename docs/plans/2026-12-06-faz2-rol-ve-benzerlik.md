@@ -1,13 +1,14 @@
-# Faz 2 — Rol Parmak İzi ve Benzerlik Motorları (PLAN — onay bekliyor)
+# Faz 2 — Rol Parmak İzi ve Benzerlik Motorları (UYGULANDI — 2026-12-05/06, dal `faz2-rol-benzerlik`)
 
-> Gece yol haritası Blok 7. Bu plan sabah onayına sunulur, uygulanmadı.
+> Gece yol haritası Blok 7. Kullanıcı "Faz 2'ye başla" dedi; 3 karar için plandaki önerilen
+> seçenekler uygulandı (aşağıda). Sonuçlar dosyanın sonunda.
 > Mimari: `docs/mimari.md` → "Analiz motorları" (1. RoleProfile, 3. Similarity) ve "Doğrulama".
 
 **Amaç:** "Bu oyuncu takımda ne iş görüyor?" ve "Ona en çok kim benziyor?" sorularını faz faz cevaplamak.
 
 **Çıkış koşulu (mimari):** "Kendi kendini bulma" testinde SimRank, temel modellerden (istatistik vektörü, Node2Vec) iyi veya eşit sonuç veriyor.
 
-## Senin kararın gereken 3 nokta
+## Kararlar (önerilen seçenekler uygulandı; değiştirmek istersen söyle)
 
 1. **Faz grupları.** Önerim iki grup:
    - **hücum** = `build_up + attack + transition_to_attack`
@@ -71,3 +72,78 @@
 ## Tahmini iş
 
 ~6–8 görev; gece oturumu ölçeğinde bir tam iş.
+
+## Sonuçlar (2026-12-06)
+
+### Uygulanan
+
+| Görev | Nerede |
+| --- | --- |
+| Ek metrikler | `nf_graph/metrics/matrix.py` (`simrank_matrix`, `normalized=`), `metrics/motifs.py` (`top_links`, `triangles_of`, `local_clustering`) |
+| RoleProfile | `nf_engines/role/profile.py`: faz grubu başına bölge payı, PageRank, hub/authority, köprülük, kümelenme, en güçlü 3 bağlantı, 3 üçgen, pres çıkış/giriş, xT (90 dk başına) |
+| Similarity | `nf_engines/similarity/`: `simrank`, `ppr`, `stats_vector`, `netmf`; kadro içi / lig çapı |
+| Kendi kendini bulma | `nf_validation/self_retrieval.py` + eşleştirilmiş bootstrap karşılaştırması |
+| İş akışları | `build_profiles` (→ `data/results/public/role_profiles.parquet`), `validate_similarity`, `similar_players` |
+
+### Kendi kendini bulma — Premier League 17/18
+
+İlk 190 maç ile son 190 maç karşılaştırıldı. 133 sorgu vardı: iki yarıda da ≥ 900 dk oynayan, kaleci olmayan oyuncular. Aday havuzu 197 oyuncuydu.
+
+| Faz grubu | Yöntem | Hit@1 | Hit@5 | Hit@10 | MRR |
+| --- | --- | ---: | ---: | ---: | ---: |
+| in_possession | **simrank** | 0.368 | 0.662 | 0.812 | **0.509** |
+| in_possession | stats_vector | 0.368 | 0.669 | 0.820 | 0.511 |
+| in_possession | netmf | 0.218 | 0.496 | 0.722 | 0.353 |
+| in_possession | ppr | 0.060 | 0.331 | 0.511 | 0.198 |
+| out_of_possession | **simrank** | 0.083 | 0.301 | 0.489 | **0.208** |
+| out_of_possession | stats_vector | 0.075 | 0.286 | 0.474 | 0.189 |
+| out_of_possession | netmf | 0.068 | 0.241 | 0.368 | 0.168 |
+| out_of_possession | ppr | 0.023 | 0.203 | 0.361 | 0.130 |
+| set_piece | **simrank** | 0.233 | 0.489 | 0.647 | **0.365** |
+| set_piece | stats_vector | 0.165 | 0.489 | 0.662 | 0.323 |
+| set_piece | netmf | 0.105 | 0.331 | 0.496 | 0.227 |
+| set_piece | ppr | 0.068 | 0.316 | 0.526 | 0.200 |
+
+SimRank − taban MRR farkı, %95 bootstrap aralığıyla verildi. "eşit" = aralık 0'ı içeriyor.
+
+| Faz grubu | Karşılaştırma | Fark | %95 aralık | Sonuç |
+| --- | --- | ---: | --- | --- |
+| in_possession | − stats_vector | −0.002 | [−0.030, +0.026] | eşit |
+| in_possession | − netmf | +0.157 | [+0.091, +0.223] | iyi |
+| out_of_possession | − stats_vector | +0.019 | [−0.019, +0.055] | eşit |
+| out_of_possession | − netmf | +0.041 | [−0.006, +0.088] | eşit |
+| set_piece | − stats_vector | +0.043 | [−0.015, +0.105] | eşit |
+| set_piece | − netmf | +0.138 | [+0.062, +0.214] | iyi |
+
+**Çıkış koşulu: sağlandı.** SimRank hiçbir faz grubunda tabanlardan anlamlı biçimde kötü değil.
+
+### Önemli bulgular
+
+1. **Ham SimRank başarısızdı, normalize edildi.** İlk çalıştırmada SimRank hücumda MRR 0.19 aldı ve en kötü yöntemdi. Ham SimRank bir iç çarpım gibi çalışıyor: tek bölgede yoğunlaşan aday herkese yüksek skor alıyor. Öz-benzerliğe bölünce (çekirdek kosinüsü) MRR 0.51'e çıktı. Diğer iki hipotez çürütüldü:
+   - Bilgi eksikliği değil: graf özelliklerinin kosinüsü, istatistik vektörü kadar iyi.
+   - C parametresi etkisiz.
+
+   Aynı normalizasyon PPR'yi kötüleştirdi, bu yüzden PPR'ye uygulanmadı. Deney betikleri commit'lenmedi.
+2. **Ayar riski.** Normalizasyon kararı İngiltere test sonuçları görülerek verildi. Bu yüzden görülmemiş liglerde (Almanya, İspanya) de doğrulandı; sonuçlar aşağıda.
+3. **xT tanımı.** `nf_enrich.xt` başarısız harekete −başlangıç cezası veriyor. Bu yüzden net xT'de De Bruyne'nin sezonu ≈ 0 çıkıyor ve sıralamanın başında stoperler var. Profilde iki alan var:
+   - `xt_per90`: standart tanım, yalnızca başarılı hareketler. Bu tanımla De Bruyne, Sánchez, Özil başta.
+   - `xt_net_per90`: cezalı tanım.
+
+   **Karar senin:** nf_enrich'in varsayılanı standart tanıma çekilsin mi?
+4. **Skorlar kalibre değil.** Normalize SimRank skorları 0.95–0.99 aralığına sıkışıyor. Sıralama için doğru, ama "%90 benzer" gibi yüzde olarak gösterilmemeli. Arayüzde lig içi yüzdelik dilim kullanılmalı (Faz 5).
+5. **Savunma profili zayıf.** Savunma fazında Hit@10 ≈ 0.49. Olay verisinde savunma aksiyonu seyrek, bu beklenen bir sonuç (Faz 1b notu). İkili mücadeleleri adaptörde korumak bu sonucu iyileştirebilir.
+6. **Sezon içinde takım değiştiren oyuncular** (ör. Sánchez, Ocak'ta Arsenal'den Man United'a) rol profilinde iki takımda ayrı satır olarak görünüyor. Benzerlik motorunda ise tek örneklem olarak, en çok dakika aldığı takımla yer alıyor.
+
+### Görülmemiş liglerde doğrulama (normalizasyon kararından sonra, ayar yapılmadan)
+
+| Lig | Sorgu / aday | SimRank MRR (hücum / savunma / duran top) | stats_vector MRR | netmf MRR | Çıkış koşulu |
+| --- | --- | --- | --- | --- | --- |
+| Bundesliga 17/18 (wyscout:426) | 109 / 154 | 0.454 / 0.220 / 0.389 | 0.465 / 0.188 / 0.325 | 0.310 / 0.184 / 0.226 | sağlandı |
+| La Liga 17/18 (wyscout:795) | 141 / 200 | 0.475 / 0.205 / 0.395 | 0.474 / 0.236 / 0.365 | 0.330 / 0.177 / 0.229 | sağlandı |
+
+Her iki ligde de aynı örüntü var:
+- SimRank, istatistik vektörüyle istatistiksel olarak eşit.
+- Hücumda ve duran topta NetMF'ten anlamlı biçimde iyi.
+- La Liga savunma fazında SimRank − stats_vector farkı −0.031 [−0.071, +0.005]. Sınırda olsa da aralık 0'ı içerdiği için "eşit" sayılıyor.
+
+Normalizasyon kararı İngiltere'ye özgü bir ayar değil. Ayrıntılar `data/out/validation/wyscout_<id>/` altında.
