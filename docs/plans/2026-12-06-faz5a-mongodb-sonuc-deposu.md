@@ -28,6 +28,22 @@ yazma izni verdi (2026-12-05); Atlas ağ erişimi `0.0.0.0/0`.
 4. `publish_results` + `build_profiles --backend`; Atlas'a yaz, doğrula.
 5. Sonuçlar + sonraki dilim (5b: API) notu.
 
-## Sonuçlar
+## Sonuçlar (2026-12-05) — UYGULANDI
 
-(doldurulacak)
+- `nf_storage.mongo`: `MongoSettings` (repr'de URI yok), `ResultMongoStore`, `ping`;
+  `nf_storage.results.ResultStore` protokolü (Parquet ve Mongo ikisi de uyuyor).
+- Kiracı güvenliği: yazmada ayrılmış alan (`tenant_id`, `_id`, `_seq`) reddedilir; okumada
+  filtrede `tenant_id` reddedilir, `$or` gibi iç içe denemeler kiracı koşuluyla VE'lenir (testli).
+- `real_db` testi Atlas'ta geçti (ping, yaz/oku, izolasyon; test kiracıları silindi).
+- `publish_results`: 1587 rol profili (`wyscout:364`, İngiltere) Atlas'ta `results_role_profiles`;
+  geri okunan veri Parquet ile birebir aynı. İndeksler: `(tenant_id, _seq)`, `(tenant_id, player_id)`,
+  `(tenant_id, team_id)`.
+
+Açık kararlar:
+- Atlas ağ erişimi `0.0.0.0/0` (kullanıcı açtı): geliştirme için tamam, pilot öncesi sabit IP /
+  VPC peering ile daraltılmalı.
+- `build_profiles` tek lig yazıyor ve koleksiyonu yeniliyor; çok lig için ya tek koşuda tüm ligler
+  ya da (kiracı, lig) bazında yenileme gerekecek (5b'de API ihtiyacına göre).
+- Atlas'ta boş `results_healthcheck` koleksiyonu kalır (testin çalışma alanı).
+
+Sonraki dilim: **5b — API** (`apps/api`, FastAPI, `nf_services`), sonuç deposundan okur.
