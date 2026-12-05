@@ -45,3 +45,16 @@ listelenir. Atlas ağ kısıtı (0.0.0.0/0) yalnızca Atlas konsolundan değişi
 
 Doğrulama: `uv run pytest`, ruff, mypy, lint-imports; JS test/typecheck/build; 390 px koyu +
 1440 px açık giriş ekranı ve giriş sonrası takımlar sayfası, yatay taşma yok.
+
+## İlerleme (2026-12-06)
+
+- [x] 1–5 tamam (5 commit). Python testleri, ruff, mypy, lint-imports 10/10; JS (design-tokens 10,
+  api-client 8, domain 41, web 20), tip denetimi, derleme. Ekran: 390 px koyu + 1440 px açık giriş,
+  hata, derin bağlantı (`/teams/wyscout:1612`) girişten sonra açılıyor, yeniden yüklemede oturum
+  korunuyor, çıkış depoyu temizliyor; yatay taşma yok. Yerel API: anahtarsız 401, anahtarla 200.
+- [ ] 6: Atlas canlı doğrulaması (geçici anahtar → `/v1/me` → iptal → 401) yapılmadı.
+- [ ] `main`'e birleştirme + gönderme yapılmadı (6'dan sonra).
+
+Açık kararlar: kullanıcı başına giriş / rol tabanlı yetki; üretim CORS kökleri; Atlas ağ kısıtı
+(konsol); anahtar localStorage'da (XSS riski; pilot için kabul); oturum kapanınca "anahtar iptal
+edildi" bildirimi yok; anahtar araması önbelleksiz (her istekte bir Mongo sorgusu).
