@@ -1,0 +1,81 @@
+/**
+ * netfootball API'nin tipli istemcisi. DOM'a bağımlı değildir (yalnızca `fetch`), bu yüzden web ve
+ * React Native aynı kodu kullanır. Tipler `openapi.json`'dan üretilir: `pnpm gen:api`.
+ */
+import type { components } from "./schema";
+
+type Schemas = components["schemas"];
+export type TeamOut = Schemas["TeamOut"];
+export type MetaOut = Schemas["MetaOut"];
+export type RoleProfileOut = Schemas["RoleProfileOut"];
+export type PhaseGroup = Schemas["PhaseGroup"];
+export type Link = Schemas["Link"];
+export type Triangle = Schemas["Triangle"];
+
+export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
+
+export interface ApiClientOptions {
+  /** Örn. `https://api.netfootball.app` ya da aynı köken için boş dize. */
+  baseUrl: string;
+  tenantId: string;
+  fetch?: FetchLike;
+}
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+interface ValidationIssue {
+  loc?: (string | number)[];
+  msg?: string;
+}
+
+function detailMessage(body: unknown, status: number): string {
+  const detail = (body as { detail?: unknown } | null)?.detail;
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) {
+    return (detail as ValidationIssue[])
+      .map((d) => [d.loc?.join("."), d.msg].filter(Boolean).join(": "))
+      .join("; ");
+  }
+  return `İstek başarısız (HTTP ${status})`;
+}
+
+export function createApiClient({ baseUrl, tenantId, fetch: fetchImpl }: ApiClientOptions) {
+  const doFetch: FetchLike = fetchImpl ?? ((url, init) => fetch(url, init));
+  const root = baseUrl.replace(/\/+$/, "");
+
+  async function get<T>(path: string, query?: Record<string, string | undefined>): Promise<T> {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(query ?? {})) if (v !== undefined) params.set(k, v);
+    const qs = params.toString();
+    let res: Response;
+    try {
+      res = await doFetch(`${root}${path}${qs ? `?${qs}` : ""}`, {
+        headers: { Accept: "application/json", "X-Tenant-Id": tenantId },
+      });
+    } catch {
+      throw new ApiError(0, "Sunucuya ulaşılamıyor. Bağlantınızı kontrol edip tekrar deneyin.");
+    }
+    const body: unknown = await res.json().catch(() => null);
+    if (!res.ok) throw new ApiError(res.status, detailMessage(body, res.status));
+    return body as T;
+  }
+
+  const seg = encodeURIComponent;
+  return {
+    meta: () => get<MetaOut>("/v1/meta"),
+    teams: () => get<TeamOut[]>("/v1/teams"),
+    teamProfiles: (teamId: string, phaseGroup?: PhaseGroup) =>
+      get<RoleProfileOut[]>(`/v1/teams/${seg(teamId)}/profiles`, { phase_group: phaseGroup }),
+    playerProfiles: (playerId: string) => get<RoleProfileOut[]>(`/v1/players/${seg(playerId)}/profiles`),
+  };
+}
+
+export type ApiClient = ReturnType<typeof createApiClient>;

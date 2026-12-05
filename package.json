@@ -8,5 +8,8 @@
     "test": "pnpm -r --if-present test",
     "typecheck": "pnpm -r --if-present typecheck",
     "gen:api": "pnpm --filter @nf/api-client gen"
+  },
+  "devDependencies": {
+    "pnpm": "9.15.4"
   }
 }
