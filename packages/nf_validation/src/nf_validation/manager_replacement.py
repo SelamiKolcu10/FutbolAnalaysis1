@@ -3,8 +3,9 @@ kadro içi sıralamamızda kaçıncı? Sıralama yalnızca o maçtan önceki ver
 
 Aday havuzu: maçtan önce takımda en az bir dakika oynamış, kaleci olmayan ve oyuncunun son
 ilk 11'inde yer almayan oyuncular (o 11 zaten sahada; gerçek yedek tanım gereği onlardan biri
-olamaz ve bu bilgi maçtan önce bellidir). Kaleci yoklukları atlanır (yedek kaleci seçimi bilgi taşımaz). Havuzda olmayan
-gerçek yedek (ilk kez oynayan) ıska sayılır: sıra = havuz + 1. Sıralar kötümserdir (eşitler önde).
+olamaz ve bu bilgi maçtan önce bellidir). Kaleci yoklukları atlanır (yedek kaleci seçimi bilgi
+taşımaz). Havuzda olmayan gerçek yedek (ilk kez oynayan) ıska sayılır: sıra = havuz + 1.
+Sıralar kötümserdir (eşitler önde).
 
 Yöntemler: benzerlik motorunun yöntemleri (`simrank`, `stats_vector`, …) ve iki taban:
 `minutes` (en çok dakika) ve `position_minutes` (önce aynı mevki, sonra dakika).
