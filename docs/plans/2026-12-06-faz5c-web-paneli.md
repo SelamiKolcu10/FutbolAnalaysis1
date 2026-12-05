@@ -43,3 +43,35 @@ yoğunluk/tabular rakam/durum kuralları için alındı), dataviz (saha grafikle
 6. `apps/web`: kabuk, takımlar, takım ağı, oyuncu rol kartı; durumlar (yükleniyor/boş/hata).
 7. Doğrulama: tip kontrol, testler, derleme, gerçek API'ye karşı 375 ve 1440 px ekran görüntüsü
    (açık/koyu). Sonuçlar.
+
+## Sonuçlar (2026-12-05) — UYGULANDI
+
+- **Backend:** `GET /v1/teams` (lig adı + sezon), `GET /v1/meta`, `NF_CORS_ORIGINS`;
+  `nf_api.openapi_export` + depodaki `openapi.json`'un güncelliği testle korunur.
+  `Player.short_name` (Wyscout `shortName`) → profillerde `player_short_name`.
+- **js-packages:** `design-tokens` (kontrast testli, koyu temada ters sıralı ramp),
+  `api-client` (OpenAPI tipli, DOM'suz), `domain` (saha geometrisi, ağ, metrikler, TR
+  biçimlendirme/arama, TanStack Query hook'ları). **apps/web:** takımlar, takım pas ağı (seçim,
+  ipucu, çakışmasız etiket, ilk 11 / tüm kadro), oyuncu rol kartı (bölge ısı haritası, takım içi
+  metrik şeritleri, bağlantılar/üçgenler); tüm durum URL'de.
+- **Doğrulama:** Python testleri + ruff + mypy + 10 import sözleşmesi; JS 34 test + 4 paket tip
+  kontrolü; üretim derlemesi (JS 127 kB gzip). Kurulu Edge + `playwright-core` (scratchpad)
+  ile 390 ve 1440 px, açık/koyu ekran görüntüleri: yatay taşma 0 px, konsol hatası yok.
+  Atlas'a `role_profiles` (1587) + `teams` (20) yayınlandı; API Atlas'a karşı uçtan uca
+  doğrulandı (derin sağlık, takımlar, kısa ad, başka kiracı 404).
+- **Bulgular (görsel doğrulamayla yakalandı):** (1) kanonik y = 0 hücum edenin **sağ** taç
+  çizgisi (SPADL) — saha ve bölge adları ayna görüntüsüydü, testle sabitlendi; (2) `lang="tr"`
+  altında `uppercase` İngilizce adları "LİVERPOOL" yapıyordu → veri adlarına `lang="en"`;
+  (3) tam ad etiketleri ("Oliveira", "Ghaly") yanıltıcıydı → sağlayıcı kısa adı; (4) koyu
+  temada ramp'in düşük ucu geri çekilmiyordu → düşük paylara opaklık rampası.
+
+Açık kararlar:
+- **Tasarım yönü** ("taktik tahtası", Barlow Condensed + IBM Plex Sans, mavi + turuncu)
+  kullanıcı onayı bekliyor; tüm değerler `js-packages/design-tokens`'ta, değişim tek yerden.
+- **Düğüm konumu** bölge ağırlık merkezi olduğu için ağ saha ortasına sıkışıyor (6×4 ızgara
+  ortalamaya çeker). Öneri: rol motoruna gerçek ortalama konum (`avg_x`, `avg_y`) eklemek.
+- Kimlik doğrulama yok (5b'den devam); profiller yalnızca İngiltere.
+- pnpm sistemde yok: `corepack pnpm@9.15.4 …` ya da bir kez `corepack enable`.
+
+Sonraki dilim önerisi: ortalama konum (motor) → "giderse ne olur" senaryo ekranı (vazgeçilmezlik
+motoru için API ucu) → aday listesi/karşılaştırma.
