@@ -87,6 +87,9 @@ export function createApiClient({ baseUrl, tenantId, fetch: fetchImpl }: ApiClie
     teamImpact: (teamId: string) => get<TeamImpactOut>(`/v1/teams/${seg(teamId)}/impact`),
     /** Benzer roller (kendi liginde, faz grubu başına); uygun olmayan oyuncu için boş liste. */
     playerSimilar: (playerId: string) => get<SimilarOut[]>(`/v1/players/${seg(playerId)}/similar`),
+    /** Diğer liglerde benzer roller (birleşik havuz, kendi ligi dışı; `competition_id` = görüntülenen lig). */
+    playerSimilarOtherLeagues: (playerId: string) =>
+      get<SimilarOut[]>(`/v1/players/${seg(playerId)}/similar/other-leagues`),
   };
 }
 

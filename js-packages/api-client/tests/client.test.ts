@@ -26,12 +26,14 @@ describe("createApiClient", () => {
     await api.playerProfiles("wyscout:120353");
     await api.teamImpact("wyscout:1612");
     await api.playerSimilar("wyscout:120353");
+    await api.playerSimilarOtherLeagues("wyscout:120353");
     expect(fetch.mock.calls.map((c) => c[0])).toEqual([
       "/v1/teams/wyscout%3A1612/profiles?phase_group=in_possession",
       "/v1/teams/wyscout%3A1612/profiles",
       "/v1/players/wyscout%3A120353/profiles",
       "/v1/teams/wyscout%3A1612/impact",
       "/v1/players/wyscout%3A120353/similar",
+      "/v1/players/wyscout%3A120353/similar/other-leagues",
     ]);
   });
 

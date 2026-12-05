@@ -25,6 +25,7 @@ export const queryKeys = {
   playerProfiles: (playerId: string) => ["players", playerId, "profiles"] as const,
   teamImpact: (teamId: string) => ["teams", teamId, "impact"] as const,
   playerSimilar: (playerId: string) => ["players", playerId, "similar"] as const,
+  playerSimilarOtherLeagues: (playerId: string) => ["players", playerId, "similar", "other-leagues"] as const,
 };
 
 /** Sonuçlar toplu işle üretilir; oturum boyunca değişmez kabul edilir. */
@@ -79,6 +80,17 @@ export function usePlayerSimilar(playerId: string | undefined) {
   return useQuery({
     queryKey: queryKeys.playerSimilar(playerId ?? ""),
     queryFn: () => api.playerSimilar(playerId!),
+    enabled: Boolean(playerId),
+    staleTime: RESULT_STALE_MS,
+  });
+}
+
+/** Diğer liglerde benzer roller; uygun olmayan oyuncu ya da tek lig için boş liste. */
+export function usePlayerSimilarOtherLeagues(playerId: string | undefined) {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.playerSimilarOtherLeagues(playerId ?? ""),
+    queryFn: () => api.playerSimilarOtherLeagues(playerId!),
     enabled: Boolean(playerId),
     staleTime: RESULT_STALE_MS,
   });

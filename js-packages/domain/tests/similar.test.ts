@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SimilarOut, TeamOut } from "@nf/api-client";
-import { SIMILARITY_CHECK, similarView } from "../src";
+import { OTHER_LEAGUES_CHECK, SIMILARITY_CHECK, otherLeaguesView, similarView } from "../src";
 
 const ranking = (ids: string[]) =>
   ids.map((id, i) => ({
@@ -51,5 +51,40 @@ describe("benzer roller", () => {
   it("faz için sonuç yoksa (uygun değil) null", () => {
     expect(similarView(similar, "set_piece", teams)).toBeNull();
     expect(similarView(undefined, "in_possession", teams)).toBeNull();
+  });
+});
+
+describe("diğer liglerde benzer roller", () => {
+  const leagueTeams = [
+    { team_id: "t2", name: "Bayern München", competition_id: "c2", competition_name: "German first division", country: "Germany" },
+    { team_id: "t9", name: "Valencia", competition_id: "c3", competition_name: "Spanish first division", country: null },
+  ] as TeamOut[];
+  const other: SimilarOut[] = [
+    { ...similar[0]!, competition_id: "c1", ranking: ranking(["p2", "p3", "p4"]) },
+    { ...similar[0]!, competition_id: "c9", ranking: ranking(["p7"]) },
+    { ...similar[1]!, competition_id: "c1", ranking: ranking(["p5"]) },
+  ];
+
+  it("takım adı ve ligiyle (Türkçe ülke, yoksa lig adı); seçili ligin dışlandığı satır", () => {
+    const view = otherLeaguesView(other, "in_possession", leagueTeams, 2, "c1")!;
+    expect(view.items.map((i) => [i.label, i.teamName, i.league])).toEqual([
+      ["O. İki", "Bayern München", "Almanya"],
+      ["p3", "Valencia", "Spanish first division"],
+    ]);
+    expect(view.more).toBe(1);
+    expect(otherLeaguesView(other, "in_possession", leagueTeams, 5, "c9")!.items[0]!.playerId).toBe("p7");
+  });
+
+  it("güven havuz büyüklüğüne göre ayarlı isabetten; mevki uyumu iki listede yan yana", () => {
+    const view = otherLeaguesView(other, "in_possession", leagueTeams)!;
+    expect(view.hitK).toBe(OTHER_LEAGUES_CHECK.hitK.in_possession);
+    expect(view.level).toBe("iyi");
+    expect(otherLeaguesView(other, "out_of_possession", leagueTeams)!.level).toBe("zayıf");
+    expect([view.samePosition, view.samePositionOwn]).toEqual([0.8, 0.79]);
+  });
+
+  it("sonuç yoksa null", () => {
+    expect(otherLeaguesView(other, "set_piece", leagueTeams)).toBeNull();
+    expect(otherLeaguesView(undefined, "in_possession", leagueTeams)).toBeNull();
   });
 });
