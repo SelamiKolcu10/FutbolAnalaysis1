@@ -16,8 +16,13 @@ kesmeden önceki maçları görür.
      önerirdi" sorusu `need` çerçevesidir.
 2. Uyum ↔ sonraki performans: her gelen için uyum skoru `need_slot` boşluğuyla kesmede hesaplanır;
    performans = sonraki dakika payı ve yeni takımın pas ağındaki göreli PageRank'i. Spearman.
+3. Piyasa değeri (Faz 5f): `value_rule` bütçe bandını kesmedeki değerlerden kurar; havuz banda
+   göre daraltılır (değeri bilinmeyen kalır). `in_pool` gerçek transferin havuzda kalma oranı,
+   `pool_retention` havuzun ne kadarının kaldığı; `value` sıralayıcısı havuzu boşluğun değerine log
+   uzaklıkla sıralar (tanı amaçlı: fiyat tek başına ne açıklıyor?).
 """
 
+import math
 from collections.abc import Sequence
 from datetime import datetime
 
@@ -29,6 +34,14 @@ from nf_engines import PhaseGroup
 from nf_engines.common import PlayerSummary, PositionLevel, phases_of, team_matches
 from nf_engines.fit import FitRequest, fit
 from nf_engines.irreplaceability import chronological
+from nf_engines.market import (
+    MarketContext,
+    ValueRule,
+    latest_values,
+    squad_values,
+    value_band,
+    value_distance,
+)
 from nf_engines.recommendation import RecommendationRequest, recommend
 from nf_engines.similarity import SimilarityRequest, SimilarityResult, similar_players_many
 from nf_graph.builders import build
@@ -56,9 +69,15 @@ class QueryOutcome(CanonicalModel):
     departing_player_id: str
     arrivals: tuple[str, ...]
     best_arrival: str | None
-    similarity_rank: int | None  # aday havuzunda (None = havuzda değil: mevki farkı vb.)
-    pool_size: int
+    similarity_rank: int | None  # aday havuzunda (None = havuzda değil: mevki farkı, bütçe vb.)
+    pool_size: int  # bütçe bandından sonra
+    pool_size_unfiltered: int  # bütçe bandından önce
     recommendation_rank: int | None  # kısa listede (None = ıska)
+    value_rank: int | None  # havuzda boşluğun değerine yakınlık sırası (None = ıska/bilinmiyor)
+    slot_value_eur: float | None
+    arrival_value_eur: float | None
+    band_min_eur: float | None
+    band_max_eur: float | None
 
 
 class ArrivalOutcome(CanonicalModel):
@@ -74,6 +93,7 @@ class ArrivalOutcome(CanonicalModel):
 class TransferBacktest(CanonicalModel):
     as_of: datetime
     position_level: PositionLevel = PositionLevel.COARSE
+    value_rule: ValueRule = ValueRule.NONE
     queries: tuple[QueryOutcome, ...]
     arrivals: tuple[ArrivalOutcome, ...]
     summary: dict[str, float]
@@ -170,19 +190,55 @@ def _hits(outcomes: Sequence[QueryOutcome], prefix: str, ks: Sequence[int]) -> d
         return {f"{prefix}_queries": 0.0}
     rec_r = [q.recommendation_rank for q in outcomes]
     sim_r = [q.similarity_rank for q in outcomes]
+    val_r = [q.value_rank for q in outcomes]
     out = {f"{prefix}_queries": float(len(outcomes))}
     for k in ks:
         out[f"{prefix}_recommendation_hit@{k}"] = float(
             np.mean([bool(r and r <= k) for r in rec_r])
         )
         out[f"{prefix}_similarity_hit@{k}"] = float(np.mean([bool(r and r <= k) for r in sim_r]))
+        out[f"{prefix}_value_hit@{k}"] = float(np.mean([bool(r and r <= k) for r in val_r]))
         out[f"{prefix}_random_hit@{k}"] = float(
             np.mean([min(k, q.pool_size) / q.pool_size for q in outcomes if q.pool_size])
         )
     out[f"{prefix}_recommendation_mrr"] = float(np.mean([1 / r if r else 0.0 for r in rec_r]))
     out[f"{prefix}_similarity_mrr"] = float(np.mean([1 / r if r else 0.0 for r in sim_r]))
+    out[f"{prefix}_value_mrr"] = float(np.mean([1 / r if r else 0.0 for r in val_r]))
     pct = [r / q.pool_size for r, q in zip(sim_r, outcomes, strict=True) if r and q.pool_size]
     out[f"{prefix}_similarity_median_percentile"] = float(np.median(pct)) if pct else 1.0
+    out[f"{prefix}_in_pool"] = float(np.mean([r is not None for r in sim_r]))
+    kept = [q.pool_size / q.pool_size_unfiltered for q in outcomes if q.pool_size_unfiltered]
+    out[f"{prefix}_pool_retention"] = float(np.median(kept)) if kept else 1.0
+    out[f"{prefix}_slot_value_known"] = float(
+        np.mean([q.slot_value_eur is not None for q in outcomes])
+    )
+    return out
+
+
+def compare_queries(base: TransferBacktest, other: TransferBacktest) -> dict[str, dict[str, int]]:
+    """Aynı sorguda (çerçeve, takım, boşluk, gelenler) benzerlik sırasının değişimi:
+    iyileşen / aynı / kötüleşen / havuzdan düşen / havuza giren."""
+
+    def key(q: QueryOutcome) -> tuple[str, str, str, tuple[str, ...]]:
+        return q.framing, q.team_id, q.departing_player_id, q.arrivals
+
+    before = {key(q): q.similarity_rank for q in base.queries}
+    out: dict[str, dict[str, int]] = {}
+    for q in other.queries:
+        if key(q) not in before:
+            continue
+        counts = out.setdefault(
+            q.framing, {"improved": 0, "same": 0, "worse": 0, "dropped": 0, "entered": 0}
+        )
+        old, new = before[key(q)], q.similarity_rank
+        if old is None and new is None:
+            counts["same"] += 1
+        elif new is None:
+            counts["dropped"] += 1
+        elif old is None:
+            counts["entered"] += 1
+        else:
+            counts["improved" if new < old else "worse" if new > old else "same"] += 1
     return out
 
 
@@ -195,8 +251,13 @@ def transfer_backtest(
     mapping_min_minutes: float = 270.0,
     ks: Sequence[int] = (5, 10, 40),
     position_level: PositionLevel | str = PositionLevel.COARSE,
+    context: MarketContext | None = None,
+    value_rule: ValueRule | str = ValueRule.NONE,
 ) -> TransferBacktest:
     level = PositionLevel(position_level)
+    rule = ValueRule(value_rule)
+    ctx = context or MarketContext()
+    values = latest_values(ctx.values, as_of.date())
     past = history(matches, as_of)
     arrivals, departures = window_moves(matches, as_of=as_of, min_minutes_before=min_minutes_before)
     arriving_teams = {a.to_team_id for a in arrivals}
@@ -221,12 +282,28 @@ def transfer_backtest(
     position = PlayerSummary(past).positions(level)
 
     def evaluate(framing: str, team: str, slot: str, truth: tuple[str, ...]) -> QueryOutcome:
-        pool = [
+        unfiltered = [
             s.player_id
             for s in sims[slot].ranking
             if s.team_id != team and position.get(s.player_id) == position.get(slot)
         ]
+        slot_value = values.get(slot)
+        band = value_band(
+            rule,
+            squad_values=squad_values(past, team, values, min_minutes=min_minutes_before),
+            slot_value=slot_value,
+        )
+        pool = [p for p in unfiltered if band.admits(values.get(p))]
         sim_ranks = {p: i + 1 for i, p in enumerate(pool)}
+        value_ranks: dict[str, int] = {}
+        if slot_value:
+
+            def by_value(i: int) -> tuple[float, int]:
+                gap = value_distance(values.get(pool[i]), slot_value)
+                return (math.inf if gap is None else gap), i
+
+            order = sorted(range(len(pool)), key=by_value)
+            value_ranks = {pool[i]: r + 1 for r, i in enumerate(order)}
         rec = recommend(
             past,
             RecommendationRequest(
@@ -238,7 +315,9 @@ def transfer_backtest(
                 as_of=as_of.date(),
                 mapping_min_minutes=mapping_min_minutes,
                 position_level=level,
+                value_rule=rule,
             ),
+            context=ctx,
             similarity=sims[slot],
         )
         rec_ranks = {c.player_id: c.rank for c in rec.candidates}
@@ -252,7 +331,13 @@ def transfer_backtest(
             best_arrival=best,
             similarity_rank=sim_ranks.get(best) if best else None,
             pool_size=len(pool),
+            pool_size_unfiltered=len(unfiltered),
             recommendation_rank=rec_ranks.get(best) if best else None,
+            value_rank=value_ranks.get(best) if best else None,
+            slot_value_eur=slot_value,
+            arrival_value_eur=values.get(best) if best else None,
+            band_min_eur=band.min_eur,
+            band_max_eur=band.max_eur,
         )
 
     outcomes = [
@@ -304,6 +389,7 @@ def transfer_backtest(
     return TransferBacktest(
         as_of=as_of,
         position_level=level,
+        value_rule=rule,
         queries=tuple(outcomes),
         arrivals=tuple(arrival_outcomes),
         summary=summary,
