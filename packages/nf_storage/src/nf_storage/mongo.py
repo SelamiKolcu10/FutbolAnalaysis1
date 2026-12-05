@@ -16,11 +16,15 @@ from typing import Any
 
 from pymongo import ASCENDING, MongoClient
 from pymongo.database import Database
+from pymongo.errors import DuplicateKeyError
+
+from nf_storage.api_keys import validate_record
 
 _NAME_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 _RESERVED = ("_id", "tenant_id", "_seq")
 _INDEX_KEYS = ("player_id", "team_id")  # varsa (tenant_id, anahtar) indeksi
 PREFIX = "results_"
+API_KEYS = "api_keys"  # kiracısız: anahtar özetiyle aranır (sonuç koleksiyonu değil)
 
 
 def read_env_file(path: Path) -> dict[str, str]:
@@ -110,3 +114,30 @@ class ResultMongoStore:
         for r in rows:
             r.pop("_seq", None)
         return rows
+
+
+class ApiKeyMongoStore:
+    """Erişim anahtarları (`api_keys`); arayüz `nf_storage.protocols.ApiKeyStore`. Yalnızca özet
+    saklanır; `key_hash` ve `key_id` benzersiz indekslidir."""
+
+    def __init__(self, db: Database[Any]) -> None:
+        self.coll = db[API_KEYS]
+
+    def add(self, record: Mapping[str, Any]) -> None:
+        rec = validate_record(record)
+        self.coll.create_index([("key_hash", ASCENDING)], unique=True)
+        self.coll.create_index([("key_id", ASCENDING)], unique=True)
+        try:
+            self.coll.insert_one(dict(rec))
+        except DuplicateKeyError as exc:
+            raise ValueError("bu anahtar zaten var") from exc
+
+    def find(self, key_hash: str) -> dict[str, Any] | None:
+        found: dict[str, Any] | None = self.coll.find_one({"key_hash": key_hash}, {"_id": 0})
+        return found
+
+    def list(self) -> list[dict[str, Any]]:
+        return list(self.coll.find({}, {"_id": 0}).sort("created_at", ASCENDING))
+
+    def remove(self, key_id: str) -> int:
+        return int(self.coll.delete_many({"key_id": key_id}).deleted_count)
