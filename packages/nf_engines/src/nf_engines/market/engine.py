@@ -22,6 +22,7 @@ from nf_core import (
     MatchData,
     Player,
     Provenance,
+    Team,
     Transfer,
 )
 from nf_engines.common import PhaseGroup, PlayerSummary, data_version_of, engines, phases_of
@@ -38,6 +39,7 @@ class MarketContext(CanonicalModel):
     """Maç verisi dışındaki pazar girdileri. `transfers` boşsa maçlardan türetilir."""
 
     players: tuple[Player, ...] = ()
+    teams: tuple[Team, ...] = ()  # yalnızca açıklamalardaki adlar için
     transfers: tuple[Transfer, ...] = ()
     values: tuple[MarketValue, ...] = ()
 

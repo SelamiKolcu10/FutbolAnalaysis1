@@ -14,9 +14,19 @@ def fold(text: str) -> str:
 
 def load_names(store: CanonicalParquetStore) -> tuple[list[Player], dict[str, str], dict[str, str]]:
     """(oyuncular, oyuncu adı, takım adı)."""
-    players = [p for p in store.read("players") if isinstance(p, Player)]
-    teams = {t.team_id: t.name for t in store.read("teams") if isinstance(t, Team)}
+    players = [
+        p.model_copy(update={"name": " ".join(p.name.split())})  # kaynakta çift boşluklar var
+        for p in store.read("players")
+        if isinstance(p, Player)
+    ]
+    teams = {t.team_id: t.name for t in load_teams(store)}
     return players, {p.player_id: p.name for p in players}, teams
+
+
+def load_teams(store: CanonicalParquetStore) -> list[Team]:
+    """Tekilleştirilmiş takımlar (aynı takım birden çok lig yüklemesinde yazılmış olabilir)."""
+    unique = {t.team_id: t for t in store.read("teams") if isinstance(t, Team)}
+    return [unique[k] for k in sorted(unique)]
 
 
 def short(name: str, limit: int = 16) -> str:

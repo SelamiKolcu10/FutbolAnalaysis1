@@ -14,12 +14,13 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
+from nf_engines.common import PlayerSummary
 from nf_engines.fit import FitRequest, fit, placement
 from nf_engines.market import MarketContext, MarketRequest, market
 from nf_engines.recommendation import RecommendationRequest, recommend
 from nf_engines.similarity import SimilarityRequest, similar_players_many
 from nf_graph.graph import Graph
-from nf_pipelines.names import fold, load_names, short
+from nf_pipelines.names import fold, load_names, load_teams, short
 from nf_pipelines.plots import draw_network
 from nf_storage.canonical import CanonicalParquetStore
 from nf_validation.backtest import history
@@ -65,6 +66,7 @@ def main(argv: list[str] | None = None) -> int:
     matches = store.read_all_match_data()
     as_of = datetime.fromisoformat(args.as_of).replace(tzinfo=UTC)
     players, names, teams = load_names(store)
+    team_models = load_teams(store)
     arrivals, departures = window_moves(
         matches, as_of=as_of, min_minutes_before=args.min_minutes_before
     )
@@ -102,7 +104,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     slot = slot_found[0]
     left = any(d.player_id == slot and d.team_id == team for d in departures)
-    ctx = MarketContext(players=tuple(players))
+    ctx = MarketContext(players=tuple(players), teams=tuple(team_models))
     rec = recommend(
         past,
         RecommendationRequest(
@@ -117,7 +119,12 @@ def main(argv: list[str] | None = None) -> int:
         similarity=sims[slot],
     )
     in_list = {c.player_id: c for c in rec.candidates}
-    pool = [s.player_id for s in sims[slot].ranking if s.team_id != team]
+    position = PlayerSummary(past).position
+    pool = [
+        s.player_id
+        for s in sims[slot].ranking
+        if s.team_id != team and position.get(s.player_id) == position.get(slot)
+    ]
     request = FitRequest(target_team_id=team, departing_player_id=slot, candidate_player_id=signing)
     own_fit = in_list[signing].fit if signing in in_list else fit(past, request)
     own_market = (

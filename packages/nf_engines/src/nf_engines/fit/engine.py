@@ -4,8 +4,10 @@
 2. Adayın kaynak takımındaki (en çok dakika aldığı takım) pas bağlantıları 90 dk başına alınır.
 3. Her eski takım arkadaşı x hedef kadroya eşlenir: x hedefte de varsa kendisine (kadro içi aday),
    yoksa bölge payı vektörü en yakın hedef oyuncuya (kosinüs). d ve adayın kendisi eşlenmez.
-4. Toparlanma oranı (metrik başına) = (M(T − d + c) − M(T − d)) / (M(T) − M(T − d)); çıkarma
-   metriği değiştirmiyorsa 1. Skor = [0, 1.5]'e kırpılmış oranların ortalaması.
+4. Toparlanma oranı (metrik başına) = (M(T − d + c) − M(T − d)) / (M(T) − M(T − d)); yalnızca
+   giden çıkınca metrik ≥ `min_relative_gap` oranında düşüyorsa (aksi hâlde payda ≈ 0 ve oran
+   kararsız). Skor = [0, 1]'e kırpılmış oranların ortalaması (fazlası ödüllendirilmez); hiçbir
+   metrik düşmüyorsa 1.
 5. d'nin en güçlü bağlantıları: adayın aynı oyuncuyla ağırlığı d'ninkinin ≥ yarısıysa onarılmış,
    değilse kopuk sayılır.
 """
@@ -32,7 +34,6 @@ from nf_graph.transforms import remove_nodes
 
 VERSION = "1.0.0"
 NAME = "fit"
-MAX_RECOVERY = 1.5
 RESTORED_SHARE = 0.5
 
 
@@ -42,6 +43,8 @@ class FitRequest(CanonicalModel):
     candidate_player_id: str
     phase_group: PhaseGroup = PhaseGroup.IN_POSSESSION
     metrics: tuple[str, ...] = tuple(TEAM_METRICS)
+    # çıkarmanın metriği en az bu oranda düşürmesi gerekir; yoksa oran kararsızdır (payda ≈ 0)
+    min_relative_gap: float = Field(default=0.02, ge=0)
     mapping_min_minutes: float = Field(default=270.0, ge=0)  # eşlenecek hedef oyuncu
     top_k: int = Field(default=3, ge=1)
     grid: PitchGrid = DEFAULT_GRID
@@ -64,7 +67,8 @@ class FitResult(CanonicalModel):
     candidate_player_id: str
     source_team_id: str
     phase_group: PhaseGroup
-    recovery: dict[str, float]
+    recovery: dict[str, float]  # yalnızca gidenin anlamlı düşürdüğü metrikler (ham oran)
+    ignored_metrics: tuple[str, ...]  # giden çıkınca anlamlı düşmeyen metrikler
     score: float
     mapping: dict[str, str]  # adayın eski takım arkadaşı → hedef kadrodaki karşılığı
     formed_links: tuple[LinkWeight, ...]
@@ -207,13 +211,18 @@ def fit(matches: Sequence[MatchData], request: FitRequest) -> FitResult:
     placed = placement(matches, request)
     full, without_d, with_c = placed.full, placed.without_departing, placed.with_candidate
 
-    recovery = {}
+    recovery: dict[str, float] = {}
+    ignored: list[str] = []
     for name in request.metrics:
         fn = TEAM_METRICS[name]
         before, after_removal, after = fn(full), fn(without_d), fn(with_c)
         gap = before - after_removal
-        recovery[name] = (after - after_removal) / gap if abs(gap) > 1e-12 else 1.0
-    score = float(np.mean([min(max(v, 0.0), MAX_RECOVERY) for v in recovery.values()]))
+        if before and gap > request.min_relative_gap * abs(before):
+            recovery[name] = (after - after_removal) / gap
+        else:
+            ignored.append(name)
+    # boşluk yoksa onarılacak bir şey de yok: skor 1
+    score = float(np.mean([min(max(v, 0.0), 1.0) for v in recovery.values()])) if recovery else 1.0
 
     d_links = sorted(_merged(full, d).items(), key=lambda kv: (-kv[1], kv[0]))
     c_links = _merged(with_c, c)
@@ -235,6 +244,7 @@ def fit(matches: Sequence[MatchData], request: FitRequest) -> FitResult:
         source_team_id=placed.source_team_id,
         phase_group=request.phase_group,
         recovery=recovery,
+        ignored_metrics=tuple(ignored),
         score=score,
         mapping=placed.mapping,
         formed_links=tuple(LinkWeight(player_id=p, weight=w) for p, w in formed),

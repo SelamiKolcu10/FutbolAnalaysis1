@@ -128,7 +128,7 @@ def recommend(
     shortlist = pool[: request.shortlist]
     ids = tuple(s.player_id for s in shortlist)
     ctx = context or MarketContext()
-    names = {p.player_id: p.name for p in ctx.players}
+    names = {p.player_id: p.name for p in ctx.players} | {t.team_id: t.name for t in ctx.teams}
 
     fits = {
         c: fit(

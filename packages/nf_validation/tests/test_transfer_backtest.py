@@ -79,3 +79,29 @@ def test_backtest_ranks_real_signing_and_scores_fit(league: list[MatchData]) -> 
     assert arr.slot_player_id == "d" and arr.fit_score > 0.9
     assert arr.minutes_share_after == pytest.approx(1.0)
     assert arr.pagerank_rel_after > 1.0  # yeni takımında hub
+
+
+def test_slot_prefers_same_position_departure(league: list[MatchData]) -> None:
+    from nf_core import Provenance
+    from nf_engines import PhaseGroup
+    from nf_engines.similarity import Scope, ScoredPlayer, SimilarityResult
+    from nf_validation.backtest import history
+    from nf_validation.transfer_backtest import Departure, slot_for
+
+    arrivals, _ = window_moves(league, as_of=AS_OF, min_minutes_before=90)
+    sim = SimilarityResult(
+        query_player_id="c",
+        method="simrank",
+        phase_group=PhaseGroup.IN_POSSESSION,
+        scope=Scope.LEAGUE,
+        ranking=(
+            ScoredPlayer(player_id="a", team_id="t", score=0.9),  # DF: daha benzer ama mevki farklı
+            ScoredPlayer(player_id="d", team_id="t", score=0.5),  # MD, c ile aynı
+        ),
+        provenance=Provenance(data_version="x", algorithm="s", algorithm_version="1"),
+    )
+    gone = [Departure(team_id="t", player_id=p, minutes_before=180) for p in ("a", "d")]
+    past = history(league, AS_OF)
+    assert slot_for(arrivals[0], sim, gone, past, 90) == ("d", 0.5)
+    # aynı mevkide ayrılan yoksa aynı mevkideki en benzer düzenli oyuncu
+    assert slot_for(arrivals[0], sim, gone[:1], past, 90) == ("d", 0.5)

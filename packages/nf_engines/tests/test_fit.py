@@ -153,3 +153,22 @@ def test_placement_exposes_networks(league: list[MatchData]) -> None:
     assert "d" in placed.full.node_ids() and "d" not in placed.with_candidate.node_ids()
     assert "c" in placed.with_candidate.node_ids()
     assert placed.source_team_id == "s"
+
+
+def test_metrics_without_material_drop_are_ignored(league: list[MatchData]) -> None:
+    # e ağın kenarında: çıkınca kümelenme ve verimlilik anlamlı düşmüyor → oran hesaplanmaz
+    r = fit(
+        league,
+        FitRequest(
+            target_team_id="t",
+            departing_player_id="e",
+            candidate_player_id="c",
+            mapping_min_minutes=90,
+            min_relative_gap=0.5,
+        ),
+    )
+    assert set(r.recovery) | set(r.ignored_metrics) == set(
+        FitRequest.model_fields["metrics"].default
+    )
+    assert "pass_volume" in r.ignored_metrics  # e'nin payı 2/18 < %50
+    assert 0.0 <= r.score <= 1.0

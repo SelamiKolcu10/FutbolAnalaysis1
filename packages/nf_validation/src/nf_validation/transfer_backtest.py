@@ -126,8 +126,9 @@ def slot_for(
     past: Sequence[MatchData],
     min_minutes: float,
 ) -> tuple[str, float] | None:
-    """Gelen oyuncunun dolduracağı boşluk: rolüne en benzer ayrılan; ayrılan yoksa kesme öncesi
-    en benzer düzenli oyuncu (≥ `min_minutes`, kaleci hariç). (oyuncu, benzerlik) döner."""
+    """Gelen oyuncunun dolduracağı boşluk: aynı mevkideki ayrılanlardan rolüne en benzeri; yoksa
+    aynı mevkideki en benzer düzenli oyuncu (≥ `min_minutes`, kaleci hariç); o da yoksa mevkiden
+    bağımsız aynı sıra. Mevki önce gelir (Faz 3 bulgusu). (oyuncu, benzerlik) döner."""
     team = arrival.to_team_id
     regular = set(
         PlayerSummary(team_matches(past, team), team_id=team).eligible(
@@ -135,10 +136,16 @@ def slot_for(
         )
     )
     gone = {d.player_id for d in departures if d.team_id == team}
+    position = PlayerSummary(past).position
+    own = position.get(arrival.player_id)
     ranking = similarity.ranking  # benzerliğe göre azalan
-    slots = [s for s in ranking if s.player_id in gone] or [
-        s for s in ranking if s.player_id in regular
-    ]
+    same = [s for s in ranking if position.get(s.player_id) == own]
+    slots = (
+        [s for s in same if s.player_id in gone]
+        or [s for s in same if s.player_id in regular]
+        or [s for s in ranking if s.player_id in gone]
+        or [s for s in ranking if s.player_id in regular]
+    )
     return (slots[0].player_id, slots[0].score) if slots else None
 
 
