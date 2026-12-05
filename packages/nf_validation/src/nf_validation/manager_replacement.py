@@ -11,7 +11,7 @@ Yöntemler: benzerlik motorunun yöntemleri (`simrank`, `stats_vector`, …), bu
 hâli (`position_simrank`: önce aynı mevki, mevki içinde benzerlik) ve iki taban: `minutes` (en çok
 dakika) ve `position_minutes` (önce aynı mevki, sonra dakika; ürünün kuralı
 `nf_engines.replacement.rule_scores`). `recent<N>_position_minutes`: aynı kural, ama takımın
-son N maçında oynamamış aday havuz dışı (ayrılan / uzun sakat; ürün varsayılanı N = 10).
+son N maçında oynamamış aday havuz dışı (ayrılan / uzun sakat; ürün varsayılanı N = 5).
 """
 
 from collections.abc import Callable, Iterable, Mapping, Sequence

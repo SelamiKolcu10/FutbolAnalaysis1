@@ -29,7 +29,8 @@ NAME = "replacement"
 class ReplacementRequest(CanonicalModel):
     team_id: str
     k: int = Field(default=3, ge=1)
-    recent_matches: int | None = Field(default=10, ge=1)  # None: güncellik filtresi yok
+    # None: güncellik filtresi yok. 5: Faz 5e backtest'inde üç ligde de 10'dan ve filtresizden iyi
+    recent_matches: int | None = Field(default=5, ge=1)
     min_share: float = Field(default=0.5, ge=0, le=1)
     min_minutes: float = Field(default=900.0, ge=0)
     present_min_minutes: int = Field(default=60, ge=0)
