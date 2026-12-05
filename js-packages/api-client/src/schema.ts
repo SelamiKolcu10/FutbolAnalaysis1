@@ -302,6 +302,8 @@ export interface components {
             competition_id: string;
             /** Competition Name */
             competition_name: string;
+            /** Country */
+            country?: string | null;
             /** Season */
             season: string;
             /** Players */

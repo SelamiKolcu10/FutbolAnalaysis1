@@ -18,6 +18,7 @@ class TeamOut(BaseModel):
     name: str
     competition_id: str
     competition_name: str
+    country: str | None = None  # kanonik `Competition.country` (örn. "Germany"); Faz 5g öncesi yok
     season: str
     players: int  # profili olan farklı oyuncu sayısı
 

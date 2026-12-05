@@ -31,7 +31,7 @@ def create_app(
     ping: Callable[[], bool] | None = None,
     cors_origins: Sequence[str] = (),
 ) -> FastAPI:
-    app = FastAPI(title="netfootball API", version="0.4.0")
+    app = FastAPI(title="netfootball API", version="0.5.0")
     if cors_origins:
         app.add_middleware(
             CORSMiddleware,
