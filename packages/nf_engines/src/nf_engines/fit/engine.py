@@ -157,6 +157,7 @@ def placement(matches: Sequence[MatchData], request: FitRequest) -> Placement:
         target_vectors if source == target else _zone_vectors(source_own, source, request)
     )
     mapping: dict[str, str] = {}
+    empty = np.zeros(len(request.grid.zones()))
 
     def map_player(x: str) -> str | None:
         if x in (d, c):
@@ -167,7 +168,7 @@ def placement(matches: Sequence[MatchData], request: FitRequest) -> Placement:
             elif pool and x in source_vectors:
                 mapping[x] = max(
                     pool,
-                    key=lambda y: (_cos(source_vectors[x], target_vectors.get(y, np.zeros(1))), y),
+                    key=lambda y: (_cos(source_vectors[x], target_vectors.get(y, empty)), y),
                 )
             else:
                 return None
