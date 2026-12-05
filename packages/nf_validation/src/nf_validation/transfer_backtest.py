@@ -8,12 +8,14 @@ kesmeden önceki maçları görür.
   (uzun süreli sakatlık da buraya düşer; gürültü olarak not edilir).
 
 Ölçümler:
-1. Sıra: gelen oyuncusu olan her (takım, ayrılan) sorgusu için öneri listesi kurulur; gelenlerin
-   en iyi sırası alınır. Benzerlik sırası tüm aday havuzunda (aynı mevki, hedef takım dışı),
-   öneri sırası kısa listede (yoksa ıska).
-2. Uyum ↔ sonraki performans: her gelen için boşluk = en benzer ayrılan (yoksa kesme öncesi en
-   benzer düzenli oyuncu). Uyum skoru kesmede hesaplanır; performans = sonraki dakika payı ve yeni
-   takımın pas ağındaki göreli PageRank'i. Spearman korelasyonu.
+1. Sıra, iki çerçeve. Her sorgu için öneri listesi kurulur. Benzerlik sırası tüm aday havuzunda
+   (aynı mevki, hedef takım dışı), öneri sırası kısa listede (yoksa ıska) ölçülür.
+   - `departure`: gelen oyuncusu olan takımın her ayrılanı bir sorgudur; gelenlerin en iyi sırası.
+   - `need`: her gelen için kulübün aradığı mevki bilinir; boşluk `need_slot` (gelenin kimliğini
+     kullanmaz). Mimari "ayrılanın yerine gelen" sorusu `departure`, "o mevki için sistem kimi
+     önerirdi" sorusu `need` çerçevesidir.
+2. Uyum ↔ sonraki performans: her gelen için uyum skoru `need_slot` boşluğuyla kesmede hesaplanır;
+   performans = sonraki dakika payı ve yeni takımın pas ağındaki göreli PageRank'i. Spearman.
 """
 
 from collections.abc import Sequence
@@ -49,6 +51,7 @@ class Departure(CanonicalModel):
 
 
 class QueryOutcome(CanonicalModel):
+    framing: str  # departure: (takım, ayrılan) sorgusu · need: gelen oyuncunun mevkisi biliniyor
     team_id: str
     departing_player_id: str
     arrivals: tuple[str, ...]
@@ -119,34 +122,20 @@ def window_moves(
     return arrivals, departures
 
 
-def slot_for(
-    arrival: Arrival,
-    similarity: SimilarityResult,
-    departures: Sequence[Departure],
-    past: Sequence[MatchData],
-    min_minutes: float,
-) -> tuple[str, float] | None:
-    """Gelen oyuncunun dolduracağı boşluk: aynı mevkideki ayrılanlardan rolüne en benzeri; yoksa
-    aynı mevkideki en benzer düzenli oyuncu (≥ `min_minutes`, kaleci hariç); o da yoksa mevkiden
-    bağımsız aynı sıra. Mevki önce gelir (Faz 3 bulgusu). (oyuncu, benzerlik) döner."""
+def need_slot(
+    arrival: Arrival, departures: Sequence[Departure], past: Sequence[MatchData], min_minutes: float
+) -> str | None:
+    """Kulübün doldurmak istediği boşluk, yalnızca gelen oyuncunun mevkisi bilinerek: o mevkiden
+    ayrılan (birden çoksa en çok dakikalı); yoksa o mevkide en çok dakika almış düzenli oyuncu."""
     team = arrival.to_team_id
-    regular = set(
-        PlayerSummary(team_matches(past, team), team_id=team).eligible(
-            min_minutes, exclude_goalkeepers=True
-        )
-    )
-    gone = {d.player_id for d in departures if d.team_id == team}
     position = PlayerSummary(past).position
-    own = position.get(arrival.player_id)
-    ranking = similarity.ranking  # benzerliğe göre azalan
-    same = [s for s in ranking if position.get(s.player_id) == own]
-    slots = (
-        [s for s in same if s.player_id in gone]
-        or [s for s in same if s.player_id in regular]
-        or [s for s in ranking if s.player_id in gone]
-        or [s for s in ranking if s.player_id in regular]
-    )
-    return (slots[0].player_id, slots[0].score) if slots else None
+    wanted = position.get(arrival.player_id)
+    gone = [d for d in departures if d.team_id == team and position.get(d.player_id) == wanted]
+    if gone:
+        return max(gone, key=lambda d: (d.minutes_before, d.player_id)).player_id
+    own = PlayerSummary(team_matches(past, team), team_id=team)
+    regulars = [p for p in own.eligible(min_minutes) if position.get(p) == wanted]
+    return max(regulars, key=lambda p: (own.minutes[p], p)) if regulars else None
 
 
 def performance_after(matches: Sequence[MatchData], arrival: Arrival) -> tuple[float, float]:
@@ -171,6 +160,27 @@ def _spearman(x: list[float], y: list[float]) -> float:
     return float(spearmanr(x, y).statistic)
 
 
+def _hits(outcomes: Sequence[QueryOutcome], prefix: str, ks: Sequence[int]) -> dict[str, float]:
+    if not outcomes:
+        return {f"{prefix}_queries": 0.0}
+    rec_r = [q.recommendation_rank for q in outcomes]
+    sim_r = [q.similarity_rank for q in outcomes]
+    out = {f"{prefix}_queries": float(len(outcomes))}
+    for k in ks:
+        out[f"{prefix}_recommendation_hit@{k}"] = float(
+            np.mean([bool(r and r <= k) for r in rec_r])
+        )
+        out[f"{prefix}_similarity_hit@{k}"] = float(np.mean([bool(r and r <= k) for r in sim_r]))
+        out[f"{prefix}_random_hit@{k}"] = float(
+            np.mean([min(k, q.pool_size) / q.pool_size for q in outcomes if q.pool_size])
+        )
+    out[f"{prefix}_recommendation_mrr"] = float(np.mean([1 / r if r else 0.0 for r in rec_r]))
+    out[f"{prefix}_similarity_mrr"] = float(np.mean([1 / r if r else 0.0 for r in sim_r]))
+    pct = [r / q.pool_size for r, q in zip(sim_r, outcomes, strict=True) if r and q.pool_size]
+    out[f"{prefix}_similarity_median_percentile"] = float(np.median(pct)) if pct else 1.0
+    return out
+
+
 def transfer_backtest(
     matches: Sequence[MatchData],
     *,
@@ -183,111 +193,96 @@ def transfer_backtest(
     past = history(matches, as_of)
     arrivals, departures = window_moves(matches, as_of=as_of, min_minutes_before=min_minutes_before)
     arriving_teams = {a.to_team_id for a in arrivals}
-    queries_d = [d for d in departures if d.team_id in arriving_teams]
-
+    departure_queries = [
+        (d.team_id, d.player_id, tuple(a.player_id for a in arrivals if a.to_team_id == d.team_id))
+        for d in departures
+        if d.team_id in arriving_teams
+    ]
+    slots = {a.player_id: need_slot(a, departures, past, min_minutes_before) for a in arrivals}
+    need_queries = [
+        (a.to_team_id, slot, (a.player_id,))
+        for a in arrivals
+        if (slot := slots[a.player_id]) is not None
+    ]
     template = SimilarityRequest(query_player_id="", min_minutes=min_minutes_before, top_n=100_000)
+    wanted = {q[1] for q in departure_queries + need_queries}
     sims: dict[str, SimilarityResult] = similar_players_many(
-        past,
-        [
-            template.model_copy(update={"query_player_id": p})
-            for p in sorted({d.player_id for d in queries_d} | {a.player_id for a in arrivals})
-        ],
+        past, [template.model_copy(update={"query_player_id": p}) for p in sorted(wanted)]
     )
     position = PlayerSummary(past).position
 
-    outcomes = []
-    for dep in queries_d:
-        if dep.player_id not in sims:
-            continue
-        team = dep.team_id
-        truth = tuple(a.player_id for a in arrivals if a.to_team_id == team)
+    def evaluate(framing: str, team: str, slot: str, truth: tuple[str, ...]) -> QueryOutcome:
         pool = [
             s.player_id
-            for s in sims[dep.player_id].ranking
-            if s.team_id != team and position.get(s.player_id) == position.get(dep.player_id)
+            for s in sims[slot].ranking
+            if s.team_id != team and position.get(s.player_id) == position.get(slot)
         ]
         sim_ranks = {p: i + 1 for i, p in enumerate(pool)}
         rec = recommend(
             past,
             RecommendationRequest(
                 target_team_id=team,
-                departing_player_id=dep.player_id,
+                departing_player_id=slot,
                 min_minutes=min_minutes_before,
                 shortlist=shortlist,
                 top_n=shortlist,
                 as_of=as_of.date(),
                 mapping_min_minutes=mapping_min_minutes,
             ),
-            similarity=sims[dep.player_id],
+            similarity=sims[slot],
         )
         rec_ranks = {c.player_id: c.rank for c in rec.candidates}
         ranked = sorted(truth, key=lambda p: (rec_ranks.get(p, 10**9), sim_ranks.get(p, 10**9), p))
         best = ranked[0] if ranked else None
-        outcomes.append(
-            QueryOutcome(
-                team_id=team,
-                departing_player_id=dep.player_id,
-                arrivals=truth,
-                best_arrival=best,
-                similarity_rank=sim_ranks.get(best) if best else None,
-                pool_size=len(pool),
-                recommendation_rank=rec_ranks.get(best) if best else None,
-            )
+        return QueryOutcome(
+            framing=framing,
+            team_id=team,
+            departing_player_id=slot,
+            arrivals=truth,
+            best_arrival=best,
+            similarity_rank=sim_ranks.get(best) if best else None,
+            pool_size=len(pool),
+            recommendation_rank=rec_ranks.get(best) if best else None,
         )
+
+    outcomes = [
+        evaluate(framing, team, slot, truth)
+        for framing, queries in (("departure", departure_queries), ("need", need_queries))
+        for team, slot, truth in queries
+        if slot in sims
+    ]
 
     arrival_outcomes = []
     for arr in arrivals:
-        if arr.player_id not in sims:
+        slot = slots[arr.player_id]
+        if slot is None or slot not in sims:
             continue
-        team = arr.to_team_id
-        found = slot_for(arr, sims[arr.player_id], departures, past, min_minutes_before)
-        if found is None:
-            continue
-        slot, slot_score = found
         f = fit(
             past,
             FitRequest(
-                target_team_id=team,
+                target_team_id=arr.to_team_id,
                 departing_player_id=slot,
                 candidate_player_id=arr.player_id,
                 mapping_min_minutes=mapping_min_minutes,
             ),
         )
         share, pr = performance_after(matches, arr)
+        score = next((s.score for s in sims[slot].ranking if s.player_id == arr.player_id), 0.0)
         arrival_outcomes.append(
             ArrivalOutcome(
                 player_id=arr.player_id,
-                to_team_id=team,
+                to_team_id=arr.to_team_id,
                 slot_player_id=slot,
                 fit_score=f.score,
-                similarity_to_slot=slot_score,
+                similarity_to_slot=score,
                 minutes_share_after=share,
                 pagerank_rel_after=pr,
             )
         )
 
-    summary: dict[str, float] = {
-        "queries": float(len(outcomes)),
-        "arrivals": float(len(arrival_outcomes)),
-    }
-    rec_r = [q.recommendation_rank for q in outcomes]
-    sim_r = [q.similarity_rank for q in outcomes]
-    for k in ks:
-        if outcomes:
-            summary[f"recommendation_hit@{k}"] = float(
-                np.mean([r is not None and r <= k for r in rec_r])
-            )
-            summary[f"similarity_hit@{k}"] = float(
-                np.mean([r is not None and r <= k for r in sim_r])
-            )
-            summary[f"random_hit@{k}"] = float(
-                np.mean([min(k, q.pool_size) / q.pool_size for q in outcomes if q.pool_size])
-            )
-    if outcomes:
-        summary["recommendation_mrr"] = float(np.mean([1 / r if r else 0.0 for r in rec_r]))
-        summary["similarity_mrr"] = float(np.mean([1 / r if r else 0.0 for r in sim_r]))
-        pct = [r / q.pool_size for r, q in zip(sim_r, outcomes, strict=True) if r and q.pool_size]
-        summary["similarity_median_percentile"] = float(np.median(pct)) if pct else 1.0
+    summary: dict[str, float] = {"arrivals": float(len(arrival_outcomes))}
+    for framing in ("departure", "need"):
+        summary |= _hits([q for q in outcomes if q.framing == framing], framing, ks)
     fits = [a.fit_score for a in arrival_outcomes]
     sims_slot = [a.similarity_to_slot for a in arrival_outcomes]
     for name, perf in (

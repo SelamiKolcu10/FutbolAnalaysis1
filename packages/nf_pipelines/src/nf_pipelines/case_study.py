@@ -24,7 +24,7 @@ from nf_pipelines.names import fold, load_names, load_teams, short
 from nf_pipelines.plots import draw_network
 from nf_storage.canonical import CanonicalParquetStore
 from nf_validation.backtest import history
-from nf_validation.transfer_backtest import performance_after, slot_for, window_moves
+from nf_validation.transfer_backtest import need_slot, performance_after, window_moves
 
 METRIC_TR = {
     "pass_volume": "pas hacmi",
@@ -98,12 +98,13 @@ def main(argv: list[str] | None = None) -> int:
             for p in sorted(team_players | {signing})
         ],
     )
-    slot_found = slot_for(arr, sims[signing], departures, past, args.min_minutes_before)
-    if slot_found is None:
-        print("boşluk bulunamadı")
+    found_slot = need_slot(arr, departures, past, args.min_minutes_before)
+    if found_slot is None or found_slot not in sims:
+        print("boşluk bulunamadı (o mevkide düzenli oyuncu yok)")
         return 1
-    slot = slot_found[0]
+    slot = found_slot
     left = any(d.player_id == slot and d.team_id == team for d in departures)
+    position = PlayerSummary(past).position
     ctx = MarketContext(players=tuple(players), teams=tuple(team_models))
     rec = recommend(
         past,
@@ -119,7 +120,6 @@ def main(argv: list[str] | None = None) -> int:
         similarity=sims[slot],
     )
     in_list = {c.player_id: c for c in rec.candidates}
-    position = PlayerSummary(past).position
     pool = [
         s.player_id
         for s in sims[slot].ranking
@@ -182,11 +182,12 @@ def main(argv: list[str] | None = None) -> int:
         "",
         f"{n(slot)} — "
         + (
-            f"{t(team)}'dan transfer döneminde ayrıldı (kesme öncesi ayrılan oyuncular içinde "
-            f"{n(signing)}'e rolü en benzer olan)."
+            f"{t(team)}'dan transfer döneminde ayrıldı; kulübün aradığı mevkide "
+            f"({position.get(slot)}) ayrılan oyuncu."
             if left
-            else f"{t(team)}'dan ayrılan uygun oyuncu yok; boşluk, {n(signing)}'in kesme öncesi "
-            "rolüne en benzer düzenli oyuncu olarak alındı."
+            else f"{t(team)}'dan bu mevkide ({position.get(slot)}) ayrılan yok; boşluk olarak o "
+            "mevkide kesme öncesi en çok dakika alan oyuncu alındı. Sistem gelen oyuncunun "
+            "kimliğini değil, yalnızca aranan mevkiyi bilir."
         ),
         "",
         f"## Sistemin o gün önerdiği ilk {min(args.top, len(rec.candidates))} isim",

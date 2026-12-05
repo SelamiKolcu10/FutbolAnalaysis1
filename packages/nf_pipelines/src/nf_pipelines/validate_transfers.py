@@ -26,34 +26,41 @@ def report(bt: TransferBacktest, names: dict[str, str], teams: dict[str, str]) -
         return names.get(pid, pid) if pid else "—"
 
     s = bt.summary
-    ks = sorted(int(k.split("@")[1]) for k in s if k.startswith("recommendation_hit@"))
+    ks = sorted({int(k.split("@")[1]) for k in s if "_recommendation_hit@" in k})
     lines = [
         f"## Transfer geriye dönük testi (kesme {bt.as_of.date()})",
         "",
-        f"Sorgu (takım, ayrılan): {s['queries']:.0f} · gelen oyuncu: {s['arrivals']:.0f}",
+        f"Gelen oyuncu: {s['arrivals']:.0f} · sorgu: ayrılan çerçevesi "
+        f"{s.get('departure_queries', 0):.0f}, ihtiyaç çerçevesi {s.get('need_queries', 0):.0f}",
         "",
-        "| Ölçüt | " + " | ".join(f"Hit@{k}" for k in ks) + " | MRR |",
-        "| --- | " + " | ".join("---:" for _ in ks) + " | ---: |",
+        "| Çerçeve | Ölçüt | " + " | ".join(f"Hit@{k}" for k in ks) + " | MRR | Medyan yüzdelik |",
+        "| --- | --- | " + " | ".join("---:" for _ in ks) + " | ---: | ---: |",
     ]
-    for kind, label in (
-        ("recommendation", "Öneri (kısa liste)"),
-        ("similarity", "Benzerlik"),
-        ("random", "Rastgele"),
-    ):
-        hits = " | ".join(f"{s.get(f'{kind}_hit@{k}', 0.0):.3f}" for k in ks)
-        mrr = f"{s[f'{kind}_mrr']:.3f}" if f"{kind}_mrr" in s else "—"
-        lines.append(f"| {label} | {hits} | {mrr} |")
+    for framing, title in (("departure", "Ayrılanın yerine"), ("need", "Mevki ihtiyacı")):
+        if not s.get(f"{framing}_queries"):
+            continue
+        for kind, label in (
+            ("recommendation", "Öneri (kısa liste)"),
+            ("similarity", "Benzerlik"),
+            ("random", "Rastgele"),
+        ):
+            hits = " | ".join(f"{s.get(f'{framing}_{kind}_hit@{k}', 0.0):.3f}" for k in ks)
+            mrr = s.get(f"{framing}_{kind}_mrr")
+            pct = s.get(f"{framing}_similarity_median_percentile") if kind == "similarity" else None
+            lines.append(
+                f"| {title} | {label} | {hits} | "
+                f"{'—' if mrr is None else f'{mrr:.3f}'} | {'—' if pct is None else f'{pct:.3f}'} |"
+            )
     lines += [
         "",
-        f"Benzerlik havuzunda medyan yüzdelik sıra: {s.get('similarity_median_percentile', 1):.3f}",
-        "",
-        "| Takım | Ayrılan | Gelen(ler) | En iyi gelen | Benzerlik sırası / havuz | Öneri sırası |",
-        "| --- | --- | --- | --- | ---: | ---: |",
+        "| Çerçeve | Takım | Boşluk | Gelen(ler) | En iyi gelen | Benzerlik sırası / havuz "
+        "| Öneri sırası |",
+        "| --- | --- | --- | --- | --- | ---: | ---: |",
     ]
     for q in bt.queries:
         sim = f"{q.similarity_rank} / {q.pool_size}" if q.similarity_rank else f"— / {q.pool_size}"
         lines.append(
-            f"| {teams.get(q.team_id, q.team_id)} | {n(q.departing_player_id)} | "
+            f"| {q.framing} | {teams.get(q.team_id, q.team_id)} | {n(q.departing_player_id)} | "
             f"{', '.join(n(a) for a in q.arrivals)} | {n(q.best_arrival)} | {sim} | "
             f"{q.recommendation_rank or 'ıska'} |"
         )
