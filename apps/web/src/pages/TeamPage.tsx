@@ -14,7 +14,7 @@ import {
 import { ArrowRight, ArrowUp, IdCard, Unlink } from "lucide-react";
 import { useMemo } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
-import { playerHref, scenarioHref } from "../app/links";
+import { playerHref, scenarioHref, teamsHref } from "../app/links";
 import { Crumbs } from "../components/Crumbs";
 import { PassNetworkChart } from "../components/PassNetworkChart";
 import { parsePhase, PhaseTabs } from "../components/PhaseTabs";
@@ -68,7 +68,7 @@ export function TeamPage() {
     const error = meta.error ?? profiles.error;
     return (
       <>
-        <Crumbs items={[{ label: "Takımlar", to: "/" }, { label: team?.name ?? teamId }]} />
+        <Crumbs items={[{ label: "Takımlar", to: teamsHref(team?.competition_id) }, { label: team?.name ?? teamId }]} />
         <ErrorState error={error} onRetry={() => (meta.isError ? meta.refetch() : profiles.refetch())} />
       </>
     );
@@ -81,7 +81,7 @@ export function TeamPage() {
 
   return (
     <>
-      <Crumbs items={[{ label: "Takımlar", to: "/" }, { label: name }]} />
+      <Crumbs items={[{ label: "Takımlar", to: teamsHref(team?.competition_id) }, { label: name }]} />
       <div className="page-head">
         <div>
           <p className="eyebrow" lang={team ? "en" : undefined}>

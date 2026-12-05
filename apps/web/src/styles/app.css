@@ -280,6 +280,19 @@
   color: var(--color-page);
 }
 
+/* Lig seçici: geniş ekranda içeriğe göre, dar ekranda tam genişlik; sığmazsa yatay kayar. */
+.segmented--fit {
+  grid-auto-columns: minmax(max-content, 1fr);
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.segmented--fit button {
+  padding-inline: var(--space-3);
+  white-space: nowrap;
+}
+
 .phase-tabs__help {
   font-size: var(--text-xs);
   line-height: var(--leading-xs);
@@ -401,6 +414,18 @@
 .team-row:hover svg {
   transform: translateX(2px);
   color: var(--color-ink);
+}
+
+.league-group + .league-group {
+  margin-top: var(--space-6);
+}
+
+.league-group__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin-bottom: var(--space-2);
 }
 
 /* ---------- Takım ve oyuncu sayfası düzeni ---------- */

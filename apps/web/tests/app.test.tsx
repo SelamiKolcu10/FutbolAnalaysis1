@@ -22,11 +22,12 @@ beforeAll(() => {
 });
 afterEach(cleanup);
 
-const team = (id: string, name: string) => ({
+const team = (id: string, name: string, competition = "c", country = "England") => ({
   team_id: id,
   name,
-  competition_id: "c",
-  competition_name: "English first division",
+  competition_id: competition,
+  competition_name: `${country === "England" ? "English" : "German"} first division`,
+  country,
   season: "2017/2018",
   players: 2,
 });
@@ -66,7 +67,11 @@ const fake: ApiClient = {
     grid: { columns: 6, rows: 4 },
     phase_groups: ["in_possession", "out_of_possession", "set_piece"],
   }),
-  teams: async () => [team("t1", "Liverpool"), team("t2", "Manchester City")],
+  teams: async () => [
+    team("t1", "Liverpool"),
+    team("t2", "Manchester City"),
+    team("t3", "Bayern München", "g", "Germany"),
+  ],
   teamProfiles: async () => [prof("p1", "Mohamed Salah", 0.08), prof("p2", "Jordan Henderson", 0.12)],
   playerProfiles: async (id: string) => {
     throw new ApiError(404, `oyuncu profili bulunamadı: ${id}`);
@@ -134,12 +139,42 @@ function renderAt(path: string) {
 
 describe("web paneli", () => {
   it("takımları listeler ve Türkçe harf farkına rağmen arar", async () => {
-    renderAt("/");
+    renderAt("/?lig=c");
     expect(await screen.findByText("Liverpool")).toBeTruthy();
     expect(screen.getByText("English first division · 2017/2018")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Takım ara"), { target: { value: "CITY" } });
     expect(screen.queryByText("Liverpool")).toBeNull();
     expect(screen.getByText("Manchester City")).toBeTruthy();
+  });
+
+  it("tüm ligler varsayılan: lig başlıklı gruplar; arama ligler arası", async () => {
+    renderAt("/");
+    expect(await screen.findByRole("heading", { name: /Almanya/ })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /İngiltere/ })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Tüm ligler" }).getAttribute("aria-selected")).toBe("true");
+    fireEvent.change(screen.getByLabelText("Takım ara"), { target: { value: "bayern" } });
+    expect(screen.getByText("Bayern München")).toBeTruthy();
+    expect(screen.queryByText("Liverpool")).toBeNull();
+    // eşleşmesi kalmayan ligin başlığı gizlenir
+    expect(screen.queryByRole("heading", { name: /İngiltere/ })).toBeNull();
+  });
+
+  it("lig seçimi URL'ye yazılır ve listeyi o lige daraltır", async () => {
+    const router = renderAt("/");
+    fireEvent.click(await screen.findByRole("tab", { name: "Almanya" }));
+    expect(router.search()).toContain("lig=g");
+    expect(screen.getByText("Bayern München")).toBeTruthy();
+    expect(screen.queryByText("Liverpool")).toBeNull();
+    expect(screen.getByText("German first division · 2017/2018")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Tüm ligler" }));
+    expect(router.search()).not.toContain("lig=");
+  });
+
+  it("takım sayfasındaki Takımlar kırıntısı takımın ligine döner", async () => {
+    renderAt("/teams/t3");
+    await screen.findByRole("heading", { name: "Bayern München" });
+    const crumbs = screen.getByRole("navigation", { name: "Sayfa yolu" });
+    expect(within(crumbs).getByRole("link", { name: "Takımlar" }).getAttribute("href")).toBe("/?lig=g");
   });
 
   it("takım sayfası kadroyu PageRank sırasıyla gösterir; seçim URL'ye yazılır", async () => {

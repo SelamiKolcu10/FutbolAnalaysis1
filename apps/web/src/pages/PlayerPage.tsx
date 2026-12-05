@@ -21,7 +21,7 @@ import { parsePhase, PhaseTabs } from "../components/PhaseTabs";
 import { EmptyState, ErrorState, PageSkeleton } from "../components/States";
 import { ZoneHeatmap } from "../components/ZoneHeatmap";
 import { useDocumentTitle, useMediaQuery } from "../platform/hooks";
-import { playerHref } from "../app/links";
+import { playerHref, teamsHref } from "../app/links";
 
 export function PlayerPage() {
   const { playerId = "" } = useParams();
@@ -69,7 +69,7 @@ export function PlayerPage() {
     <>
       <Crumbs
         items={[
-          { label: "Takımlar", to: "/" },
+          { label: "Takımlar", to: teamsHref(teams.data?.find((t) => t.team_id === teamId)?.competition_id) },
           { label: teamName(teamId), to: `/teams/${encodeURIComponent(teamId)}?faz=${phase}&oyuncu=${encodeURIComponent(playerId)}` },
           { label: name },
         ]}

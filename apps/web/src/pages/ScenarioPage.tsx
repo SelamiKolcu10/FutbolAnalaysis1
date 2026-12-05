@@ -30,7 +30,7 @@ import { PassNetworkChart } from "../components/PassNetworkChart";
 import { ReplacementPanel } from "../components/ReplacementPanel";
 import { EmptyState, ErrorState, PageSkeleton } from "../components/States";
 import { useDocumentTitle, useMediaQuery } from "../platform/hooks";
-import { playerHref, teamHref } from "../app/links";
+import { playerHref, teamHref, teamsHref } from "../app/links";
 
 const PHASE = "in_possession" as const; // etki sonuçları yalnızca hücum fazında (Faz 3 doğrulaması)
 const STARTERS = 11;
@@ -84,7 +84,7 @@ export function ScenarioPage() {
   }, [profiles.data]);
 
   const crumbs = [
-    { label: "Takımlar", to: "/" },
+    { label: "Takımlar", to: teamsHref(team?.competition_id) },
     { label: name, to: teamHref(teamId) },
     { label: "Giderse ne olur?" },
   ];

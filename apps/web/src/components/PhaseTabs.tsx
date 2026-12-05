@@ -1,6 +1,7 @@
 import type { PhaseGroup } from "@nf/api-client";
 import { phaseHelp, phaseLabel } from "@nf/domain";
 import { useRef, type KeyboardEvent } from "react";
+import { rovingIndex } from "./tabs";
 
 export const PHASES: PhaseGroup[] = ["in_possession", "out_of_possession", "set_piece"];
 
@@ -18,13 +19,7 @@ interface Props {
 export function PhaseTabs({ value, onChange, controls }: Props) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const onKey = (ev: KeyboardEvent) => {
-    const i = PHASES.indexOf(value);
-    const next =
-      ev.key === "ArrowRight" ? (i + 1) % PHASES.length
-      : ev.key === "ArrowLeft" ? (i + PHASES.length - 1) % PHASES.length
-      : ev.key === "Home" ? 0
-      : ev.key === "End" ? PHASES.length - 1
-      : null;
+    const next = rovingIndex(ev.key, PHASES.indexOf(value), PHASES.length);
     if (next === null) return;
     ev.preventDefault();
     onChange(PHASES[next]!);
