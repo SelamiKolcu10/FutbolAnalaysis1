@@ -33,7 +33,11 @@ def q() -> Query:
 
 def test_england_season_complete(q: Query) -> None:
     assert q("select count(*) from matches where competition_id = 'wyscout:364'") == [(380,)]
-    ((n_actions,),) = q("select count(*) from actions")
+    # Depoda başka ligler de olabilir; yalnız İngiltere maçlarının aksiyonları sayılır
+    ((n_actions,),) = q(
+        "select count(*) from actions where match_id in"
+        " (select match_id from matches where competition_id = 'wyscout:364')"
+    )
     assert 400_000 < n_actions < 700_000
 
 
