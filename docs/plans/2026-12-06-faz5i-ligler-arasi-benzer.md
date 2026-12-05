@@ -45,3 +45,44 @@ birleştirildi ve gönderildi; bu dal `main`'den açıldı.
 4. `api-client` tip üretimi + `playerSimilarOtherLeagues`; `domain`: hook ve görünüm (+ testler).
 5. `apps/web`: "Diğer liglerde" alt listesi (+ test).
 6. Üret, Atlas'a yayınla, canlı API; doğrulama ve 390/1440 px ekran görüntüsü. Sonuçlar.
+
+## Sonuçlar (2026-12-06) — UYGULANDI, kural üç fazda geçti
+
+**Önceden konan kural** (`validate_cross_league`, `data/out/validation/faz5i/`; ilk 5 komşuda
+sorguyla aynı ince mevki payı, birleşik maçlardan; 914 uygun aday):
+
+| Faz | Lig içi | Diğer ligler | Fark | Rastgele tabanı | Karar |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Hücum | 0.789 | 0.796 | +0.006 | 0.19 | geçti |
+| Savunma | 0.694 | 0.711 | +0.018 | 0.19 | geçti |
+| Duran top | 0.739 | 0.743 | +0.004 | 0.19 | geçti |
+
+Kaba mevkide (bilgi) de aynı tablo: 0.837/0.838, 0.774/0.783, 0.828/0.834 (taban 0.36). Diğer
+ligler listesi rol tutarlılığında lig içi listeden ayırt edilemiyor; Faz 5h ek teşhisiyle
+(havuza göre ayarlı isabet aynı, lig yanlılığı +3,5 puan) birlikte ürüne girdi. Hiçbir faz
+gizlenmediği için plandaki "doğrulanmadı" dalı uygulanmadı (ölü kod olurdu).
+
+Uygulanan: `build_profiles` → `similar_other_leagues` (2775 satır = 914 oyuncu + 11 lig
+değiştiren ek satır, × 3 faz; hepsinde tam 10 aday, motor değişmedi, filtre pipeline'da);
+`nf_validation.cross_league` + `validate_cross_league`; `SimilarityService.
+player_similar_other_leagues`, `GET /v1/players/{id}/similar/other-leagues`, API 0.7.0;
+`api-client.playerSimilarOtherLeagues`, `domain.otherLeaguesView` / `OTHER_LEAGUES_CHECK` /
+`usePlayerSimilarOtherLeagues`; web: "Benzer roller" paneli iki grup ("Kendi liginde",
+"Diğer liglerde"; her birinin güven rozeti, satırda "takım · ülke"). Atlas'a yayınlandı
+(2775 belge), canlı API (Atlas) doğrulandı.
+
+Örnekler (hücum, ilk 4): Kimmich → Janmaat, A. Valencia, Cédric, Carvajal (sağ bek rolü);
+Kanté → Radoja, Rudy, Boateng, Casemiro; Aubameyang Arsenal'den → Calleri, Ben Yedder, Muriel,
+Volland; Dortmund'dan → Calleri, Gabriel Jesus, Ben Yedder, Firmino.
+
+Doğrulama: Python testleri + `-m real_data`, ruff, mypy, lint-imports (10/10), JS testleri
+(design-tokens 10, api-client 6, domain 33, web 17), tip, derleme; 390 px koyu + 1440 px açık
+ekran görüntüsü (Aubameyang Arsenal / Dortmund, Kimmich savunma): yatay taşma yok.
+
+Açık kararlar:
+- Güven eşikleri lig içiyle aynı (0.75 / 0.60), isabet ölçütü havuza göre ayarlı (Hit@30);
+  savunma iki listede de "zayıf".
+- Birleşik havuzda lig değiştiren oyuncu tek örnek (tüm dakikaları); aday tarafında ligi en çok
+  dakika aldığı takımın ligi.
+- Sonraki dilim önerisi: pilot öncesi sertleştirme (kimlik doğrulama yöntemi, CORS kökleri,
+  Atlas ağ kısıtı 0.0.0.0/0) — kullanıcı kararı ve Atlas konsolu gerekiyor.
