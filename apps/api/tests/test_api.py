@@ -1,0 +1,106 @@
+"""API sözleşmesi: /v1 uçları, kiracı başlığı, hata biçimleri (depo: geçici Parquet)."""
+
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from nf_api.app import create_app
+from nf_storage.results import ResultParquetStore
+
+BASE = {
+    "position": "MD",
+    "minutes": 900.0,
+    "actions_per90": 50.0,
+    "zone_share": [0.5, 0.5],
+    "hub": 0.1,
+    "authority": 0.1,
+    "betweenness": 0.0,
+    "clustering": 0.2,
+    "top_links": [],
+    "triangles": [],
+    "press_out_per90": 1.0,
+    "press_in_per90": 1.0,
+    "xt_per90": 0.1,
+    "xt_net_per90": 0.05,
+    "data_version": "matches:1:abc",
+    "algorithm_version": "1.0.0",
+    "provenance_key": "k",
+}
+
+
+def _row(player: str, team: str, group: str, pagerank: float) -> dict[str, Any]:
+    return BASE | {
+        "player_id": player,
+        "team_id": team,
+        "phase_group": group,
+        "pagerank": pagerank,
+        "player_name": player.upper(),
+    }
+
+
+@pytest.fixture
+def client(tmp_path: Path) -> TestClient:
+    ResultParquetStore(tmp_path, tenant_id="club_a").write(
+        "role_profiles",
+        [
+            _row("wyscout:1", "wyscout:10", "in_possession", 0.2),
+            _row("wyscout:2", "wyscout:10", "in_possession", 0.4),
+            _row("wyscout:1", "wyscout:10", "out_of_possession", 0.3),
+        ],
+    )
+    ResultParquetStore(tmp_path, tenant_id="club_b").write(
+        "role_profiles", [_row("wyscout:9", "wyscout:90", "in_possession", 0.1)]
+    )
+    app = create_app(
+        lambda tenant: ResultParquetStore(tmp_path, tenant_id=tenant), ping=lambda: True
+    )
+    return TestClient(app)
+
+
+A = {"X-Tenant-Id": "club_a"}
+
+
+def test_health(client: TestClient) -> None:
+    assert client.get("/v1/health").json() == {"status": "ok"}
+    assert client.get("/v1/health", params={"deep": True}).json() == {"status": "ok", "store": "ok"}
+
+
+def test_team_profiles(client: TestClient) -> None:
+    r = client.get("/v1/teams/wyscout:10/profiles", headers=A)
+    assert r.status_code == 200
+    body = r.json()
+    assert [p["player_id"] for p in body] == ["wyscout:2", "wyscout:1", "wyscout:1"]
+    r = client.get(
+        "/v1/teams/wyscout:10/profiles", headers=A, params={"phase_group": "out_of_possession"}
+    )
+    assert [p["phase_group"] for p in r.json()] == ["out_of_possession"]
+    assert r.json()[0]["player_name"] == "WYSCOUT:1"
+
+
+def test_player_profiles_and_404(client: TestClient) -> None:
+    r = client.get("/v1/players/wyscout:1/profiles", headers=A)
+    assert [p["phase_group"] for p in r.json()] == ["in_possession", "out_of_possession"]
+    r = client.get("/v1/players/wyscout:404/profiles", headers=A)
+    assert r.status_code == 404 and "wyscout:404" in r.json()["detail"]
+
+
+def test_tenant_header_required_and_isolated(client: TestClient) -> None:
+    assert client.get("/v1/players/wyscout:1/profiles").status_code == 422  # başlık yok
+    bad = client.get("/v1/players/wyscout:1/profiles", headers={"X-Tenant-Id": "../x"})
+    assert bad.status_code == 422
+    # club_b, club_a'nın oyuncusunu göremez
+    other = client.get("/v1/players/wyscout:1/profiles", headers={"X-Tenant-Id": "club_b"})
+    assert other.status_code == 404
+
+
+def test_invalid_phase_group(client: TestClient) -> None:
+    r = client.get("/v1/teams/wyscout:10/profiles", headers=A, params={"phase_group": "x"})
+    assert r.status_code == 422
+
+
+def test_openapi_is_typed(client: TestClient) -> None:
+    schema = client.get("/openapi.json").json()
+    assert "RoleProfileOut" in schema["components"]["schemas"]
+    assert "/v1/teams/{team_id}/profiles" in schema["paths"]

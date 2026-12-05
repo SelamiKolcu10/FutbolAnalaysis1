@@ -1,4 +1,4 @@
-"""Sonuç katmanı: `ResultStore` arayüzü ve yerel Parquet uygulaması.
+"""Sonuç katmanı: yerel Parquet uygulaması (arayüz `nf_storage.protocols.ResultStore`).
 
 Ürün deposu MongoDB'dir (ADR 0001, `nf_storage.mongo.ResultMongoStore`); Parquet çevrimdışı
 çalışma ve testler için kalır. Yerleşim: `<root>/<tenant_id>/<koleksiyon>.parquet`. Yeniden
@@ -8,23 +8,16 @@ yazmak dosyayı yeniler.
 import re
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any
 
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+from nf_storage.protocols import ResultStore
+
+__all__ = ["ResultParquetStore", "ResultStore"]
+
 _NAME_RE = re.compile(r"^[A-Za-z0-9_-]+$")
-
-
-class ResultStore(Protocol):
-    """Kiracıya bağlı sonuç deposu: `write` koleksiyonu yeniler, `read` yazılış sırasıyla döner;
-    `where` alan eşitliği filtresidir."""
-
-    def write(self, collection: str, rows: Sequence[Mapping[str, Any]]) -> object: ...
-
-    def read(
-        self, collection: str, where: Mapping[str, Any] | None = None
-    ) -> list[dict[str, Any]]: ...
 
 
 class ResultParquetStore:
@@ -42,9 +35,7 @@ class ResultParquetStore:
         pq.write_table(pa.Table.from_pylist([dict(r) for r in rows]), path)
         return path
 
-    def read(
-        self, collection: str, where: Mapping[str, Any] | None = None
-    ) -> list[dict[str, Any]]:
+    def read(self, collection: str, where: Mapping[str, Any] | None = None) -> list[dict[str, Any]]:
         if not _NAME_RE.match(collection):
             raise ValueError(f"geçersiz koleksiyon adı: {collection!r}")
         path = self.base / f"{collection}.parquet"

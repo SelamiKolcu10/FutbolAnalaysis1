@@ -5,7 +5,7 @@ from typing import Any
 
 from nf_engines import PhaseGroup
 from nf_engines.role import RoleProfile
-from nf_storage.results import ResultStore
+from nf_storage.protocols import ResultStore
 
 COLLECTION = "role_profiles"
 
