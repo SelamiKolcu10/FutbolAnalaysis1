@@ -112,6 +112,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/players/{player_id}/similar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Player Similar
+         * @description Benzer roller (kendi liginde, faz grubu başına). Uygun olmayan oyuncu (dakika az,
+         *     kaleci) için boş liste; benzerlik transfer önerisi değildir.
+         */
+        get: operations["player_similar_v1_players__player_id__similar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -271,6 +292,37 @@ export interface components {
             algorithm_version: string;
             /** Provenance Key */
             provenance_key: string;
+        };
+        /** SimilarOut */
+        SimilarOut: {
+            /** Player Id */
+            player_id: string;
+            phase_group: components["schemas"]["PhaseGroup"];
+            /** Method */
+            method: string;
+            /** Ranking */
+            ranking: components["schemas"]["SimilarPlayerOut"][];
+            /** Data Version */
+            data_version: string;
+            /** Algorithm Version */
+            algorithm_version: string;
+            /** Provenance Key */
+            provenance_key: string;
+        };
+        /** SimilarPlayerOut */
+        SimilarPlayerOut: {
+            /** Rank */
+            rank: number;
+            /** Player Id */
+            player_id: string;
+            /** Team Id */
+            team_id: string;
+            /** Player Name */
+            player_name: string;
+            /** Player Short Name */
+            player_short_name?: string | null;
+            /** Score */
+            score: number;
         };
         /** TeamImpactOut */
         TeamImpactOut: {
@@ -513,6 +565,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RoleProfileOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    player_similar_v1_players__player_id__similar_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-tenant-id": string;
+            };
+            path: {
+                player_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimilarOut"][];
                 };
             };
             /** @description Validation Error */

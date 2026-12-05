@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "netfootball API",
-    "version": "0.5.0"
+    "version": "0.6.0"
   },
   "paths": {
     "/v1/health": {
@@ -271,6 +271,61 @@
                     "$ref": "#/components/schemas/RoleProfileOut"
                   },
                   "title": "Response Player Profiles V1 Players  Player Id  Profiles Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/players/{player_id}/similar": {
+      "get": {
+        "summary": "Player Similar",
+        "description": "Benzer roller (kendi liginde, faz grubu başına). Uygun olmayan oyuncu (dakika az,\nkaleci) için boş liste; benzerlik transfer önerisi değildir.",
+        "operationId": "player_similar_v1_players__player_id__similar_get",
+        "parameters": [
+          {
+            "name": "player_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Player Id"
+            }
+          },
+          {
+            "name": "x-tenant-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SimilarOut"
+                  },
+                  "title": "Response Player Similar V1 Players  Player Id  Similar Get"
                 }
               }
             }
@@ -756,6 +811,95 @@
         ],
         "title": "RoleProfileOut",
         "description": "API yanıtı: motor çıktısı + görüntü adı ve köken (veri ve algoritma sürümü)."
+      },
+      "SimilarOut": {
+        "properties": {
+          "player_id": {
+            "type": "string",
+            "title": "Player Id"
+          },
+          "phase_group": {
+            "$ref": "#/components/schemas/PhaseGroup"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method"
+          },
+          "ranking": {
+            "items": {
+              "$ref": "#/components/schemas/SimilarPlayerOut"
+            },
+            "type": "array",
+            "title": "Ranking"
+          },
+          "data_version": {
+            "type": "string",
+            "title": "Data Version"
+          },
+          "algorithm_version": {
+            "type": "string",
+            "title": "Algorithm Version"
+          },
+          "provenance_key": {
+            "type": "string",
+            "title": "Provenance Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player_id",
+          "phase_group",
+          "method",
+          "ranking",
+          "data_version",
+          "algorithm_version",
+          "provenance_key"
+        ],
+        "title": "SimilarOut"
+      },
+      "SimilarPlayerOut": {
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "title": "Rank"
+          },
+          "player_id": {
+            "type": "string",
+            "title": "Player Id"
+          },
+          "team_id": {
+            "type": "string",
+            "title": "Team Id"
+          },
+          "player_name": {
+            "type": "string",
+            "title": "Player Name"
+          },
+          "player_short_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Player Short Name"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rank",
+          "player_id",
+          "team_id",
+          "player_name",
+          "score"
+        ],
+        "title": "SimilarPlayerOut"
       },
       "TeamImpactOut": {
         "properties": {

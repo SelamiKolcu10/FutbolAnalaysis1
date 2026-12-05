@@ -15,6 +15,8 @@ from nf_services import (
     MetaOut,
     ProfileService,
     RoleProfileOut,
+    SimilarityService,
+    SimilarOut,
     TeamImpactOut,
     TeamOut,
     TeamService,
@@ -31,7 +33,7 @@ def create_app(
     ping: Callable[[], bool] | None = None,
     cors_origins: Sequence[str] = (),
 ) -> FastAPI:
-    app = FastAPI(title="netfootball API", version="0.5.0")
+    app = FastAPI(title="netfootball API", version="0.6.0")
     if cors_origins:
         app.add_middleware(
             CORSMiddleware,
@@ -92,5 +94,11 @@ def create_app(
         if not found:
             raise HTTPException(404, f"oyuncu profili bulunamadı: {player_id}")
         return found
+
+    @app.get("/v1/players/{player_id}/similar")
+    def player_similar(player_id: str, store: Store) -> list[SimilarOut]:
+        """Benzer roller (kendi liginde, faz grubu başına). Uygun olmayan oyuncu (dakika az,
+        kaleci) için boş liste; benzerlik transfer önerisi değildir."""
+        return SimilarityService(store).player_similar(player_id)
 
     return app

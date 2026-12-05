@@ -220,3 +220,37 @@ def test_cors_only_for_configured_origins(tmp_path: Path) -> None:
     assert ok.headers["access-control-allow-origin"] == "http://localhost:5173"
     other = c.get("/v1/health", headers={"Origin": "http://evil.example"})
     assert "access-control-allow-origin" not in other.headers
+
+
+def test_player_similar(client: TestClient, tmp_path: Path) -> None:
+    ranking = [
+        {
+            "rank": 1,
+            "player_id": "p2",
+            "team_id": "wyscout:20",
+            "player_name": "İki",
+            "player_short_name": "İ. İki",
+            "score": 0.97,
+        }
+    ]
+    ResultParquetStore(tmp_path, tenant_id="club_a").write(
+        "similar",
+        [
+            {
+                "player_id": "p1",
+                "phase_group": "in_possession",
+                "method": "simrank",
+                "ranking": ranking,
+                "data_version": "dv",
+                "algorithm_version": "1.0.0",
+                "provenance_key": "k",
+            }
+        ],
+    )
+    body = client.get("/v1/players/p1/similar", headers=A).json()
+    assert [(s["phase_group"], s["ranking"][0]["player_id"]) for s in body] == [
+        ("in_possession", "p2")
+    ]
+    # uygun olmayan (dakika az / kaleci) ya da başka kiracı: boş liste, 404 değil
+    assert client.get("/v1/players/p9/similar", headers=A).json() == []
+    assert client.get("/v1/players/p1/similar", headers={"X-Tenant-Id": "club_b"}).json() == []
