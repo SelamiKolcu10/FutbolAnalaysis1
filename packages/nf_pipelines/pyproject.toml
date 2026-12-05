@@ -8,6 +8,8 @@ dependencies = [
     "nf-adapters",
     "nf-enrich",
     "nf-graph",
+    "nf-engines",
+    "nf-validation",
     "nf-storage",
     "matplotlib>=3.8",
     "mplsoccer>=1.4",
@@ -18,6 +20,8 @@ nf-core = { workspace = true }
 nf-adapters = { workspace = true }
 nf-enrich = { workspace = true }
 nf-graph = { workspace = true }
+nf-engines = { workspace = true }
+nf-validation = { workspace = true }
 nf-storage = { workspace = true }
 
 [build-system]

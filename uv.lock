@@ -1102,9 +1102,11 @@ dependencies = [
     { name = "mplsoccer" },
     { name = "nf-adapters" },
     { name = "nf-core" },
+    { name = "nf-engines" },
     { name = "nf-enrich" },
     { name = "nf-graph" },
     { name = "nf-storage" },
+    { name = "nf-validation" },
 ]
 
 [package.metadata]
@@ -1113,9 +1115,11 @@ requires-dist = [
     { name = "mplsoccer", specifier = ">=1.4" },
     { name = "nf-adapters", editable = "packages/nf_adapters" },
     { name = "nf-core", editable = "packages/nf_core" },
+    { name = "nf-engines", editable = "packages/nf_engines" },
     { name = "nf-enrich", editable = "packages/nf_enrich" },
     { name = "nf-graph", editable = "packages/nf_graph" },
     { name = "nf-storage", editable = "packages/nf_storage" },
+    { name = "nf-validation", editable = "packages/nf_validation" },
 ]
 
 [[package]]
