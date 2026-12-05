@@ -6,6 +6,7 @@ dosyasını yeniler (yeniden üretilebilir katman). Başka kiracının klasörü
 
 import re
 from collections.abc import Sequence
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -117,13 +118,19 @@ class CanonicalParquetStore:
         actions = self._read("actions", Action, key)
         return _assemble(matches[0], appearances, actions)
 
-    def read_all_match_data(self, competition_id: str | None = None) -> list[MatchData]:
+    def read_all_match_data(
+        self, competition_id: str | None = None, *, before: datetime | None = None
+    ) -> list[MatchData]:
         """Tüm maçlar (isteğe bağlı yarışma filtresi), tabloları bir kez okuyarak.
 
         Lig ölçeğinde graf kurmak için; maç maç `read_match_data` çağırmaktan çok daha hızlı.
+        `before`: backtest kesmesi. Yalnızca başlama saati kesmeden önce olan maçlar okunur;
+        başlama saati bilinmeyen maç, sızıntı olmadığı kanıtlanamadığı için dışarıda kalır.
         """
         where = ("competition_id", competition_id) if competition_id else None
         matches = self._read("matches", Match, where)
+        if before is not None:
+            matches = [m for m in matches if m.kickoff is not None and m.kickoff < before]
         ids = {m.match_id for m in matches}
         apps: dict[str, list[Appearance]] = {}
         for a in self._read("appearances", Appearance, None):

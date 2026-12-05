@@ -109,3 +109,24 @@ def test_read_all_match_data_groups_by_match(tmp_path: Path) -> None:
     got = store.read_all_match_data()
     assert sorted(got, key=lambda m: m.match.match_id) == originals
     assert store.read_all_match_data(competition_id="wyscout:999") == []
+
+
+def test_read_all_match_data_before_cutoff_excludes_later_and_undated(tmp_path: Path) -> None:
+    """Backtest kesmesi veri katmanında: başlama saati kesmeden önce olmayan maç okunmaz."""
+    store = CanonicalParquetStore(tmp_path, tenant_id="public")
+    early = _match_data("wyscout:1000")
+    late = _match_data("wyscout:1001")
+    late = late.model_copy(
+        update={
+            "match": late.match.model_copy(update={"kickoff": datetime(2018, 1, 1, tzinfo=UTC)})
+        }
+    )
+    undated = _match_data("wyscout:1002")
+    undated = undated.model_copy(
+        update={"match": undated.match.model_copy(update={"kickoff": None})}
+    )
+    store.write_match_data("p", [early, late, undated])
+    cutoff = datetime(2018, 1, 1, tzinfo=UTC)
+    got = store.read_all_match_data(before=cutoff)
+    assert [m.match.match_id for m in got] == ["wyscout:1000"]
+    assert len(store.read_all_match_data()) == 3
