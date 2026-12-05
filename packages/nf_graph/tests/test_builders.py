@@ -116,6 +116,15 @@ def test_player_zone_all_relations() -> None:
 def test_player_zone_defensive_only() -> None:
     g = build("player_zone", [_match_data()], team_id="t1", relations=["defensive"])
     assert _weights(g) == {("p3", "z3_2"): 1.0, ("p1", "z3_1"): 1.0}
+    nodes = {n.node_id: n.attrs for n in g.nodes if n.kind == "player"}
+    assert nodes["p3"] == {"x": 65.0, "y": 38.0, "touches": 1}
+
+
+def test_player_zone_average_touch_location() -> None:
+    g = build("player_zone", [_match_data()], team_id="t1")
+    p1 = next(n for n in g.nodes if n.node_id == "p1")
+    # pas başlangıcı (10,10) (60,40) (60,30) + pas alma (60,40) + top kesme (60,30)
+    assert p1.attrs == {"x": pytest.approx(50.0), "y": pytest.approx(30.0), "touches": 5}
 
 
 def test_zone_flow() -> None:

@@ -156,6 +156,10 @@ export interface components {
             actions_per90: number;
             /** Zone Share */
             zone_share: number[];
+            /** Avg X */
+            avg_x?: number | null;
+            /** Avg Y */
+            avg_y?: number | null;
             /** Pagerank */
             pagerank: number;
             /** Hub */

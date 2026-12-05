@@ -20,7 +20,7 @@ from nf_graph.builders.common import (
 )
 from nf_graph.graph import Edge, Graph, Node
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 RELATIONS = ("pass_origin", "reception", "defensive")
 
 
@@ -38,6 +38,7 @@ def build_player_zone(
     - pass_origin: oyuncu bu bölgeden pas denedi
     - reception: oyuncu bu bölgede başarılı pas aldı
     - defensive: oyuncu bu bölgede savunma aksiyonu yaptı
+    Oyuncu düğümünde `x`, `y` = seçili ilişkilerdeki temasların ortalama konumu, `touches` = sayısı.
     `team_id=None` → maçlardaki tüm oyuncular (lig çapında karşılaştırma için).
     """
     selected = tuple(relations)
@@ -46,10 +47,17 @@ def build_player_zone(
         raise ValueError(f"bilinmeyen ilişki(ler): {sorted(unknown)}")
     phase_set = frozenset(phases)
     counts: dict[tuple[str, str], dict[str, int]] = {}
+    location: dict[str, list[float]] = {}  # oyuncu → [x toplamı, y toplamı, temas]
 
-    def add(player: str | None, zone: str, relation: str) -> None:
-        if player is not None:
-            counts.setdefault((player, zone), dict.fromkeys(RELATIONS, 0))[relation] += 1
+    def add(player: str | None, x: float, y: float, relation: str) -> None:
+        if player is None:
+            return
+        counts.setdefault((player, grid.zone_of(x, y)), dict.fromkeys(RELATIONS, 0))[relation] += 1
+        if relation in selected:
+            acc = location.setdefault(player, [0.0, 0.0, 0.0])
+            acc[0] += x
+            acc[1] += y
+            acc[2] += 1
 
     def wanted(team: str) -> bool:
         return team_id is None or team == team_id
@@ -59,12 +67,12 @@ def build_player_zone(
             if not wanted(a.team_id) or not in_phases(a, phase_set):
                 continue
             if a.action_type in PASS_TYPES:
-                add(a.player_id, grid.zone_of(a.start_x, a.start_y), "pass_origin")
+                add(a.player_id, a.start_x, a.start_y, "pass_origin")
             elif a.action_type in DEFENSIVE_TYPES:
-                add(a.player_id, grid.zone_of(a.start_x, a.start_y), "defensive")
+                add(a.player_id, a.start_x, a.start_y, "defensive")
         for p, receiver in successful_passes(md):
             if wanted(p.team_id) and in_phases(p, phase_set):
-                add(receiver.player_id, grid.zone_of(p.end_x, p.end_y), "reception")
+                add(receiver.player_id, p.end_x, p.end_y, "reception")
 
     edges = []
     for (player, zone), rel in sorted(counts.items()):
@@ -73,7 +81,18 @@ def build_player_zone(
             edges.append(Edge(source=player, target=zone, weight=weight, attrs=dict(rel)))
     players = sorted({e.source for e in edges})
     zones = sorted({e.target for e in edges})
-    nodes = [Node(node_id=p, kind="player") for p in players]
+    nodes = [
+        Node(
+            node_id=p,
+            kind="player",
+            attrs={
+                "x": location[p][0] / location[p][2],
+                "y": location[p][1] / location[p][2],
+                "touches": int(location[p][2]),
+            },
+        )
+        for p in players
+    ]
     nodes += [
         Node(node_id=z, kind="zone", attrs={"x": grid.center(z)[0], "y": grid.center(z)[1]})
         for z in zones

@@ -38,6 +38,15 @@ def test_in_possession_profile_by_hand(toy_match: MatchData) -> None:
     assert result.provenance.params["phase_group"] == "in_possession"
 
 
+def test_average_position_uses_zone_touches(toy_match: MatchData) -> None:
+    profiles = _by_player(toy_match, IN)
+    # p1: pas başlangıcı (10,10) (60,40) (60,30) + pas alma (60,40); top kesme OUT fazında
+    assert (profiles["p1"].avg_x, profiles["p1"].avg_y) == pytest.approx((47.5, 30.0))
+    # p2: pas başlangıcı (30,30) (80,20) + pas alma (30,30) (80,20) (70,30); top sürme/şut sayılmaz
+    assert (profiles["p2"].avg_x, profiles["p2"].avg_y) == pytest.approx((58.0, 26.0))
+    assert profiles["p3"].avg_x is None and profiles["p3"].avg_y is None
+
+
 def test_out_of_possession_press_and_per90(toy_match: MatchData) -> None:
     profiles = _by_player(toy_match, OUT)
     # p3 45 dakikada 1 pres → 90'da 2; p1 90 dakikada 1 kazanım → 1

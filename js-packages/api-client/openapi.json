@@ -382,6 +382,28 @@
             "type": "array",
             "title": "Zone Share"
           },
+          "avg_x": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg X"
+          },
+          "avg_y": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Y"
+          },
           "pagerank": {
             "type": "number",
             "title": "Pagerank"

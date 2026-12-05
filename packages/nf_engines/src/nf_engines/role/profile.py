@@ -1,7 +1,8 @@
 """RoleProfile motoru: "Bu oyuncu takımda ne iş görüyor?" — faz grubuna göre sabit yapılı profil.
 
 Kaynaklar (hepsi aynı faz filtresiyle):
-- bölge payları: `player_zone` (pas başlangıcı + pas alma + savunma aksiyonu)
+- bölge payları ve ortalama konum: `player_zone` (pas başlangıcı + pas alma + savunma aksiyonu;
+  aynı temaslar)
 - merkezilikler, en güçlü bağlantılar, üçgenler: `pass_network`
 - pres: `defensive_chain` (çıkış = baskı yaptı ve arkadaşı kazandı, giriş = baskı sonrası kazandı)
 - hacim ve xT: oyuncunun faz içindeki aksiyonları. `xt_per90` standart tanımdır (başarısız
@@ -35,7 +36,7 @@ from nf_graph.builders import build
 from nf_graph.metrics import compute
 from nf_graph.metrics.motifs import top_links, triangles_of
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 NAME = "role_profile"
 
 
@@ -65,6 +66,10 @@ class RoleProfile(CanonicalModel):
     minutes: float
     actions_per90: float
     zone_share: tuple[float, ...]  # RoleResult.zones sırasıyla; toplam 1 (aksiyon yoksa 0)
+    # bölge paylarıyla aynı temasların ortalama konumu (kanonik koordinat); temas yoksa None.
+    # Varsayılan None: alan 1.2.0'da eklendi, eski sonuç satırları geçerli kalır.
+    avg_x: float | None = None
+    avg_y: float | None = None
     pagerank: float
     hub: float
     authority: float
@@ -86,6 +91,10 @@ class RoleResult(CanonicalModel):
     provenance: Provenance
 
 
+def _coord(value: object) -> float | None:
+    return float(value) if isinstance(value, int | float) else None
+
+
 @engines.register(NAME, requires={Capability.EVENTS, Capability.LINEUPS}, version=VERSION)
 def role_profiles(matches: Sequence[MatchData], request: RoleRequest) -> RoleResult:
     team = request.team_id
@@ -105,6 +114,7 @@ def role_profiles(matches: Sequence[MatchData], request: RoleRequest) -> RoleRes
     zone_counts: dict[str, dict[str, float]] = {}
     for e in zone_graph.edges:
         zone_counts.setdefault(e.source, {})[e.target] = e.weight
+    location = {n.node_id: n.attrs for n in zone_graph.nodes if n.kind == "player"}
 
     chain = build("defensive_chain", own, team_id=team, phases=phases)
     press_out: dict[str, float] = {}
@@ -131,6 +141,7 @@ def role_profiles(matches: Sequence[MatchData], request: RoleRequest) -> RoleRes
         counts = zone_counts.get(pid, {})
         total = sum(counts.values())
         share = tuple(counts.get(z, 0.0) / total if total else 0.0 for z in zones)
+        where = location.get(pid, {})
         profiles.append(
             RoleProfile(
                 player_id=pid,
@@ -140,6 +151,8 @@ def role_profiles(matches: Sequence[MatchData], request: RoleRequest) -> RoleRes
                 minutes=minutes,
                 actions_per90=per90(volume.get(pid, 0), minutes),
                 zone_share=share,
+                avg_x=_coord(where.get("x")),
+                avg_y=_coord(where.get("y")),
                 pagerank=centrality["pagerank"].get(pid, 0.0),
                 hub=centrality["hub"].get(pid, 0.0),
                 authority=centrality["authority"].get(pid, 0.0),
