@@ -2,6 +2,7 @@ import { ApiError, type PlayerImpactOut, type RoleProfileOut } from "@nf/api-cli
 import {
   DEFAULT_IMPACT_METRIC,
   buildNetwork,
+  changeDomain,
   formatChange,
   formatMinutes,
   geometry,
@@ -119,9 +120,7 @@ export function ScenarioPage() {
 
   const metrics = impactMetrics(impact.data);
   const def = impactMetric(metric);
-  const values = ranked.map((r) => r.value);
-  const max = Math.max(0, ...values.map(Math.abs));
-  const twoSided = values.some((v) => v < 0);
+  const domain = changeDomain(ranked.map((r) => r.value));
   const cut = selected ? splitEdges(network, selected.player_id).cut : [];
   const selectedLabel = selected ? labelName(selected) : "";
 
@@ -203,12 +202,12 @@ export function ScenarioPage() {
             )}
             <div className="roster__head">
               <h2 className="section-title">Düzenli oyuncular</h2>
-              <span className="meta">{def.label} · yapısal düşüş</span>
+              <span className="meta">{def.label}</span>
             </div>
             <div className="roster__cols" aria-hidden="true">
               <span>#</span>
               <span>Oyuncu</span>
-              <span>Değişim</span>
+              <span>Yapısal</span>
             </div>
             <ol className="roster">
               {ranked.map((r) => {
@@ -234,7 +233,7 @@ export function ScenarioPage() {
                       </span>
                       <span className="bar">
                         <span className="num">{formatChange(r.value)}</span>
-                        <ChangeBar value={r.value} max={max} twoSided={twoSided} />
+                        <ChangeBar value={r.value} domain={domain} />
                       </span>
                     </button>
                     <Link
@@ -279,9 +278,9 @@ function ImpactCard({
 }) {
   const titleId = useId();
   // Tek eksen: kartın tüm çubukları aynı ölçekte (hepsi göreli değişim, %).
-  const all = metrics.flatMap((m) => [player.simulated[m.key] ?? 0, player.observed?.effect[m.key] ?? 0]);
-  const max = Math.max(0, ...all.map(Math.abs));
-  const twoSided = all.some((v) => v < 0);
+  const domain = changeDomain(
+    metrics.flatMap((m) => [player.simulated[m.key] ?? 0, player.observed?.effect[m.key] ?? 0]),
+  );
   return (
     <section className="spotlight" aria-labelledby={titleId} aria-live="polite">
       <div>
@@ -316,13 +315,13 @@ function ImpactCard({
               </dt>
               <dd className="impact__row">
                 <span className="impact__kind">Yapısal</span>
-                <ChangeBar value={sim} max={max} twoSided={twoSided} />
+                <ChangeBar value={sim} domain={domain} />
                 <span className="impact__value num">{formatChange(sim)}</span>
               </dd>
               <dd className="impact__row">
                 <span className="impact__kind">Gerçekte</span>
                 {obs.available && obsValue !== undefined ? (
-                  <ChangeBar value={obsValue} max={max} twoSided={twoSided} tone="neutral" />
+                  <ChangeBar value={obsValue} domain={domain} tone="neutral" />
                 ) : (
                   <span className="change-bar change-bar--empty" aria-hidden="true" />
                 )}

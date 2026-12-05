@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { PlayerImpactOut, RoleProfileOut, TeamImpactOut } from "@nf/api-client";
 import {
   DEFAULT_IMPACT_METRIC,
+  barGeometry,
   buildNetwork,
+  changeDomain,
   centroid,
   formatChange,
   impactMetrics,
@@ -210,6 +212,19 @@ describe("senaryo etkisi", () => {
     ]);
     expect(DEFAULT_IMPACT_METRIC).toBe("global_efficiency");
     expect(isImpactMetric("pagerank")).toBe(false);
+  });
+
+  it("çubuk ölçeği sıfırı içerir, uç değerde ±%25'te kırpılır", () => {
+    expect(changeDomain([0.16, 0.09, -0.03, -0.55])).toEqual({ lo: -0.25, hi: 0.16 });
+    expect(changeDomain([0.1, 0.02])).toEqual({ lo: 0, hi: 0.1 });
+    expect(changeDomain([])).toEqual({ lo: 0, hi: 0 });
+    const up = barGeometry(0.16, { lo: -0.25, hi: 0.16 });
+    expect(up.zero).toBeCloseTo(0.25 / 0.41);
+    expect([up.start, up.end, up.clipped]).toEqual([up.zero, 1, false]);
+    expect(barGeometry(-0.55, { lo: -0.25, hi: 0.16 })).toMatchObject({ start: 0, clipped: true });
+    const half = barGeometry(0.05, { lo: 0, hi: 0.1 });
+    expect([half.zero, half.start, half.clipped]).toEqual([0, 0, false]);
+    expect(half.end).toBeCloseTo(0.5);
   });
 
   it("düşüşü işaretli yüzde olarak yazar", () => {

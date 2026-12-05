@@ -54,7 +54,8 @@ function placeLabels(
     const top = cy + r + 3;
     const box = { x0: cx - half, x1: cx + half, y0: top, y1: top + LABEL_H };
     if (boxes.some((b) => hit(b, box))) continue;
-    if (discs.some((d) => d.id !== n.id && hit(d.box, box))) continue;
+    // Öncelikli düğümün (senaryoda çıkarılan oyuncu) etiketi bir noktayı örtse de çizilir.
+    if (n.id !== priorityId && discs.some((d) => d.id !== n.id && hit(d.box, box))) continue;
     boxes.push(box);
     shown.add(n.id);
   }

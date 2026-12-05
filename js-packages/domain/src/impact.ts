@@ -66,6 +66,33 @@ export function rankImpacts(impact: TeamImpactOut, metric: ImpactMetricKey): Ran
   return rows.map((r) => ({ ...r, rank: rows.filter((o) => o.value > r.value).length + 1 }));
 }
 
+/**
+ * Değişim çubuklarının ortak ölçeği (tek eksen): sıfırı içerir, ±`cap`'te kırpılır. Gözlenen etki
+ * az maçtan geldiği için tek bir uç değer (örn. +%55) diğer çubukları okunmaz kılmasın.
+ */
+export function changeDomain(values: readonly number[], cap = 0.25): { lo: number; hi: number } {
+  return {
+    lo: Math.max(-cap, Math.min(0, ...values)),
+    hi: Math.min(cap, Math.max(0, ...values)),
+  };
+}
+
+export interface BarGeometry {
+  zero: number; // sıfır çizgisinin konumu, genişliğin oranı (0–1)
+  start: number;
+  end: number;
+  clipped: boolean; // değer ölçeğin dışında; çubuk kenarda kesilir
+}
+
+export function barGeometry(value: number, { lo, hi }: { lo: number; hi: number }): BarGeometry {
+  const span = hi - lo;
+  if (span <= 0) return { zero: 0, start: 0, end: 0, clipped: value !== 0 };
+  const at = (v: number) => (Math.min(hi, Math.max(lo, v)) - lo) / span;
+  const zero = at(0);
+  const tip = at(value);
+  return { zero, start: Math.min(zero, tip), end: Math.max(zero, tip), clipped: value < lo || value > hi };
+}
+
 /** Göreli düşüşü değişim olarak yazar: 0.12 → "−%12", −0.03 → "+%3". */
 export function formatChange(drop: number): string {
   const pct = Math.round(Math.abs(drop) * 100);
