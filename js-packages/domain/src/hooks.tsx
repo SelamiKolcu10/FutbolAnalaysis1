@@ -1,0 +1,60 @@
+/**
+ * Veri hook'ları (TanStack Query). DOM kullanmaz; React Native'de aynen çalışır. İstemci
+ * `ApiProvider` ile verilir, böylece testte ve mobilde farklı `fetch`/kök adres kullanılabilir.
+ */
+import { useQuery } from "@tanstack/react-query";
+import { createContext, useContext, type ReactNode } from "react";
+import type { ApiClient } from "@nf/api-client";
+
+const ApiContext = createContext<ApiClient | null>(null);
+
+export function ApiProvider({ client, children }: { client: ApiClient; children: ReactNode }) {
+  return <ApiContext.Provider value={client}>{children}</ApiContext.Provider>;
+}
+
+export function useApi(): ApiClient {
+  const client = useContext(ApiContext);
+  if (!client) throw new Error("useApi, ApiProvider içinde kullanılmalı");
+  return client;
+}
+
+export const queryKeys = {
+  meta: ["meta"] as const,
+  teams: ["teams"] as const,
+  teamProfiles: (teamId: string) => ["teams", teamId, "profiles"] as const,
+  playerProfiles: (playerId: string) => ["players", playerId, "profiles"] as const,
+};
+
+/** Sonuçlar toplu işle üretilir; oturum boyunca değişmez kabul edilir. */
+const RESULT_STALE_MS = 10 * 60 * 1000;
+
+export function useMeta() {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.meta, queryFn: api.meta, staleTime: Infinity });
+}
+
+export function useTeams() {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.teams, queryFn: api.teams, staleTime: RESULT_STALE_MS });
+}
+
+/** Tüm faz grupları tek istekte gelir; sekme değişimi ağ isteği gerektirmez. */
+export function useTeamProfiles(teamId: string | undefined) {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.teamProfiles(teamId ?? ""),
+    queryFn: () => api.teamProfiles(teamId!),
+    enabled: Boolean(teamId),
+    staleTime: RESULT_STALE_MS,
+  });
+}
+
+export function usePlayerProfiles(playerId: string | undefined) {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.playerProfiles(playerId ?? ""),
+    queryFn: () => api.playerProfiles(playerId!),
+    enabled: Boolean(playerId),
+    staleTime: RESULT_STALE_MS,
+  });
+}
