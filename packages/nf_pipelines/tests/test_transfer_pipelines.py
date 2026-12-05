@@ -1,12 +1,13 @@
 """Sentetik depo: t'den d ayrılır, s'den c gelir (bkz. nf_validation transfer backtest testi)."""
 
 import json
+from datetime import date
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from nf_core import MatchData, Player, Team
+from nf_core import MarketValue, MatchData, Player, Team
 from nf_pipelines import case_study, validate_transfers
 from nf_storage.canonical import CanonicalParquetStore
 
@@ -78,10 +79,33 @@ def test_validate_transfers_writes_report_and_logs(store: Path, tmp_path: Path) 
         "90",
     ]
     assert validate_transfers.main(args) == 0
-    data = json.loads((out / "coarse" / "transfer_backtest.json").read_text(encoding="utf-8"))
+    report = out / "coarse" / "none"
+    data = json.loads((report / "transfer_backtest.json").read_text(encoding="utf-8"))
     assert data["queries"][0]["best_arrival"] == "c"
-    assert "Oyuncu D" in (out / "coarse" / "transfer_backtest.md").read_text(encoding="utf-8")
+    assert "Oyuncu D" in (report / "transfer_backtest.md").read_text(encoding="utf-8")
     assert (exp / "public" / "runs.jsonl").exists()
+
+
+def test_validate_transfers_all_value_rules_with_comparison(store: Path, tmp_path: Path) -> None:
+    st = CanonicalParquetStore(store, tenant_id="public")
+    day = date(2017, 7, 1)
+    eur = {"a": 1e6, "d": 1e7, "b": 3e7, "c": 2e7, "c2": 1e9}
+    st.write(
+        "market_values",
+        "tm",
+        [MarketValue(player_id=p, date=day, value_eur=v) for p, v in eur.items()],
+    )
+    out, exp = tmp_path / "out", tmp_path / "exp"
+    args = ["--canonical", str(store), "--as-of", "2017-08-06", "--out", str(out)]
+    args += ["--experiments", str(exp), "--min-minutes-before", "90", "--value-rule", "all"]
+    assert validate_transfers.main(args) == 0
+    for rule in ("none", "squad_max", "slot_band"):
+        data = json.loads((out / "coarse" / rule / "transfer_backtest.json").read_text("utf-8"))
+        assert data["value_rule"] == rule and data["queries"][0]["best_arrival"] == "c"
+    text = (out / "coarse" / "value_rules.md").read_text(encoding="utf-8")
+    assert "squad_max" in text and "slot_band" in text and "düşen" in text
+    runs = (exp / "public" / "runs.jsonl").read_text(encoding="utf-8").splitlines()
+    assert len(runs) == 3 and all('"value_rule"' in r for r in runs)
 
 
 def test_case_study_writes_markdown_and_figures(store: Path, tmp_path: Path) -> None:

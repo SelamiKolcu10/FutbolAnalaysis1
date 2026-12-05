@@ -8,7 +8,12 @@ import pytest
 
 from nf_core import MarketValue, MatchData
 from nf_engines.market import MarketContext
-from nf_validation.transfer_backtest import compare_queries, transfer_backtest, window_moves
+from nf_validation.transfer_backtest import (
+    compare_queries,
+    transfer_backtest,
+    value_rule_verdict,
+    window_moves,
+)
 
 SPOTS = {
     "a": (20.0, 30.0),
@@ -142,6 +147,25 @@ def test_without_values_rules_change_nothing(league: list[MatchData]) -> None:
     assert [q.similarity_rank for q in bt.queries] == [q.similarity_rank for q in base.queries]
     assert all(q.value_rank is None for q in bt.queries)  # boşluğun değeri bilinmiyor
     assert compare_queries(base, bt)["need"]["same"] == 1
+
+
+def test_value_rule_verdict_follows_preregistered_rule(league: list[MatchData]) -> None:
+    kw: dict[str, Any] = {"as_of": AS_OF, "min_minutes_before": 90, "mapping_min_minutes": 90}
+    ctx = _ctx(a=1e6, d=1e7, b=3e7, c=2e7, c2=1e9)
+    base = transfer_backtest(league, context=ctx, **kw)
+    same = transfer_backtest(league, context=ctx, value_rule="squad_max", **kw)
+    ok, reasons = value_rule_verdict(base, same)
+    assert not ok  # c zaten 1. sırada: filtre sıralamayı iyileştiremiyor (en az biri yüksek olmalı)
+    assert [r for r in reasons if r.startswith("✗")] == ["✗ need Hit@40 ya da MRR yükselmeli"]
+    better = same.model_copy(
+        update={"summary": same.summary | {"need_similarity_mrr": 1.5}}
+    )  # yapay iyileşme
+    assert value_rule_verdict(base, better)[0]
+    lost = transfer_backtest(league, context=_ctx(a=1e6, d=1e7, b=3e7, c=5e8), **kw)
+    worse = transfer_backtest(
+        league, context=_ctx(a=1e6, d=1e7, b=3e7, c=5e8), value_rule="squad_max", **kw
+    )
+    assert not value_rule_verdict(lost, worse)[0]  # MRR düşer
 
 
 def test_fine_position_narrows_pool_and_keeps_signing(league: list[MatchData]) -> None:

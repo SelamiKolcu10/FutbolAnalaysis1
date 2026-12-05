@@ -242,6 +242,38 @@ def compare_queries(base: TransferBacktest, other: TransferBacktest) -> dict[str
     return out
 
 
+MAX_DROPPED = 2  # Faz 5f: need çerçevesinde havuzdan düşmesine izin verilen gerçek transfer
+
+
+def value_rule_verdict(
+    base: TransferBacktest, other: TransferBacktest
+) -> tuple[bool, tuple[str, ...]]:
+    """Faz 5f'de koşudan önce konan karar kuralı (`docs/plans/2026-12-06-faz5f-piyasa-degeri.md`):
+    need çerçevesinde ≤ `MAX_DROPPED` gerçek transfer havuzdan düşer, benzerlik Hit@40 ve MRR
+    düşmez ve en az biri yükselir; departure çerçevesinde benzerlik MRR'si düşmez."""
+    eps = 1e-12
+    b, o = base.summary, other.summary
+
+    def get(s: dict[str, float], key: str) -> float:
+        return s.get(key, 0.0)
+
+    dropped = compare_queries(base, other).get("need", {}).get("dropped", 0)
+    hit_b, hit_o = get(b, "need_similarity_hit@40"), get(o, "need_similarity_hit@40")
+    mrr_b, mrr_o = get(b, "need_similarity_mrr"), get(o, "need_similarity_mrr")
+    dep_b, dep_o = get(b, "departure_similarity_mrr"), get(o, "departure_similarity_mrr")
+    checks = (
+        (dropped <= MAX_DROPPED, f"need: havuzdan düşen {dropped} (≤ {MAX_DROPPED})"),
+        (hit_o >= hit_b - eps, f"need Hit@40 {hit_b:.3f} → {hit_o:.3f} (düşmemeli)"),
+        (mrr_o >= mrr_b - eps, f"need MRR {mrr_b:.3f} → {mrr_o:.3f} (düşmemeli)"),
+        (
+            hit_o > hit_b + eps or mrr_o > mrr_b + eps,
+            "need Hit@40 ya da MRR yükselmeli",
+        ),
+        (dep_o >= dep_b - eps, f"departure MRR {dep_b:.3f} → {dep_o:.3f} (düşmemeli)"),
+    )
+    return all(ok for ok, _ in checks), tuple(f"{'✓' if ok else '✗'} {text}" for ok, text in checks)
+
+
 def transfer_backtest(
     matches: Sequence[MatchData],
     *,
