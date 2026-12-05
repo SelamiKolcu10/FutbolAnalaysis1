@@ -1,7 +1,14 @@
 import { ApiError, type ApiClient, type RoleProfileOut } from "@nf/api-client";
-import { ApiProvider } from "@nf/domain";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  ApiProvider,
+  SessionProvider,
+  createAppQueryClient,
+  createSessionStore,
+  memorySessionPersistence,
+  type Session,
+} from "@nf/domain";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation, useRoutes, type Location } from "react-router";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { routes } from "../src/app/routes";
@@ -61,7 +68,13 @@ function prof(id: string, name: string, pagerank: number): RoleProfileOut {
   };
 }
 
+const SESSION: Session = { apiKey: "nf_dogru", tenantId: "club_a", label: "Kulüp A analist" };
+
 const fake: ApiClient = {
+  me: async (key?: string) => {
+    if (key === SESSION.apiKey) return { tenant_id: SESSION.tenantId, label: SESSION.label };
+    throw new ApiError(401, "erişim anahtarı geçersiz veya iptal edilmiş");
+  },
   meta: async () => ({
     pitch: { length: 105, width: 68 },
     grid: { columns: 6, rows: 4 },
@@ -164,19 +177,64 @@ function App() {
   return useRoutes(routes);
 }
 
-function renderAt(path: string) {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function renderAt(path: string, { session = SESSION as Session | null, client = fake } = {}) {
+  const store = createSessionStore(memorySessionPersistence(session));
+  const qc = createAppQueryClient(store, { retry: false });
   render(
-    <QueryClientProvider client={qc}>
-      <ApiProvider client={fake}>
-        <MemoryRouter initialEntries={[path]}>
-          <App />
-        </MemoryRouter>
-      </ApiProvider>
-    </QueryClientProvider>,
+    <SessionProvider store={store}>
+      <QueryClientProvider client={qc}>
+        <ApiProvider client={client}>
+          <MemoryRouter initialEntries={[path]}>
+            <App />
+          </MemoryRouter>
+        </ApiProvider>
+      </QueryClientProvider>
+    </SessionProvider>,
   );
-  return { search: () => current.location?.search ?? "" };
+  return { search: () => current.location?.search ?? "", store };
 }
+
+describe("giriş", () => {
+  it("oturum yokken giriş ekranı; yanlış anahtar hata verir, doğrusu derin bağlantıyı açar", async () => {
+    const { store } = renderAt("/?lig=c", { session: null });
+    expect(screen.getByRole("heading", { name: "Giriş" })).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "Ana menü" })).toBeNull();
+    const input = screen.getByLabelText("Erişim anahtarı");
+    fireEvent.click(screen.getByRole("button", { name: /Giriş yap/ }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Erişim anahtarını girin.");
+    fireEvent.change(input, { target: { value: "nf_yanlis" } });
+    fireEvent.click(screen.getByRole("button", { name: /Giriş yap/ }));
+    await waitFor(() =>
+      expect(screen.getByRole("alert").textContent).toContain("Anahtar geçersiz veya iptal edilmiş."),
+    );
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    fireEvent.change(input, { target: { value: "  nf_dogru " } });
+    fireEvent.click(screen.getByRole("button", { name: /Giriş yap/ }));
+    expect(await screen.findByText("Liverpool")).toBeTruthy();
+    expect(screen.getByText("Kulüp A analist")).toBeTruthy();
+    expect(store.get()).toEqual(SESSION);
+  });
+
+  it("çıkış giriş ekranına döner", async () => {
+    renderAt("/");
+    expect(await screen.findByText("Liverpool")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Çıkış yap" }));
+    expect(screen.getByRole("heading", { name: "Giriş" })).toBeTruthy();
+    expect(screen.queryByText("Liverpool")).toBeNull();
+  });
+
+  it("anahtar iptal edilince (401) oturum kapanır", async () => {
+    const revoked: ApiClient = {
+      ...fake,
+      teams: async () => {
+        throw new ApiError(401, "erişim anahtarı geçersiz veya iptal edilmiş");
+      },
+    };
+    const { store } = renderAt("/", { client: revoked });
+    expect(await screen.findByRole("heading", { name: "Giriş" })).toBeTruthy();
+    expect(store.get()).toBeNull();
+  });
+});
 
 describe("web paneli", () => {
   it("takımları listeler ve Türkçe harf farkına rağmen arar", async () => {

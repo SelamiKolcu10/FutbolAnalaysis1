@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ApiError, type ApiClient } from "@nf/api-client";
 import {
   SessionProvider,
+  createAppQueryClient,
   createSessionStore,
   isUnauthorized,
   memorySessionPersistence,
@@ -87,5 +88,22 @@ describe("anahtar doğrulama", () => {
     expect(isUnauthorized(new ApiError(401, "x"))).toBe(true);
     expect(isUnauthorized(new ApiError(404, "x"))).toBe(false);
     expect(isUnauthorized(new Error("x"))).toBe(false);
+  });
+});
+
+describe("uygulama sorgu istemcisi", () => {
+  it("401 oturumu kapatır, oturum değişimi önbelleği temizler; 404 oturumu bozmaz", async () => {
+    const store = createSessionStore(memorySessionPersistence(A));
+    const qc = createAppQueryClient(store, { retry: false });
+    qc.setQueryData(["teams"], ["kulüp A verisi"]);
+    await qc
+      .fetchQuery({ queryKey: ["x"], queryFn: () => Promise.reject(new ApiError(404, "yok")) })
+      .catch(() => undefined);
+    expect(store.get()).toEqual(A);
+    await qc
+      .fetchQuery({ queryKey: ["y"], queryFn: () => Promise.reject(new ApiError(401, "anahtar")) })
+      .catch(() => undefined);
+    expect(store.get()).toBeNull();
+    expect(qc.getQueryData(["teams"])).toBeUndefined();
   });
 });

@@ -1,6 +1,8 @@
+import { useSession } from "@nf/domain";
+import { LogOut } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
-import { config } from "../platform/config";
+import { SignIn } from "../components/SignIn";
 
 function Mark() {
   return (
@@ -14,6 +16,7 @@ function Mark() {
 }
 
 export function AppShell() {
+  const { session, signOut } = useSession();
   const { pathname } = useLocation();
   const mainRef = useRef<HTMLElement>(null);
   const first = useRef(true);
@@ -39,20 +42,29 @@ export function AppShell() {
             <Mark />
             netfootball
           </NavLink>
-          <nav className="topnav" aria-label="Ana menü">
-            <NavLink to="/" end>
-              Takımlar
-            </NavLink>
-          </nav>
-          <span className="tenant" title="Kiracı">
-            {config.tenantId}
-          </span>
+          {session && (
+            <>
+              <nav className="topnav" aria-label="Ana menü">
+                <NavLink to="/" end>
+                  Takımlar
+                </NavLink>
+              </nav>
+              <div className="session">
+                <span className="session__label" title={`Kiracı: ${session.tenantId}`}>
+                  {session.label}
+                </span>
+                <button type="button" className="btn btn--ghost session__out" onClick={signOut} aria-label="Çıkış yap">
+                  <LogOut aria-hidden="true" />
+                  <span className="session__out-text">Çıkış</span>
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </header>
       <main id="main" ref={mainRef} tabIndex={-1} className="main" style={{ outline: "none" }}>
-        <div className="page">
-          <Outlet />
-        </div>
+        {/* Oturum yoksa adres korunur: girişten sonra derin bağlantı açılır. */}
+        <div className="page">{session ? <Outlet /> : <SignIn />}</div>
       </main>
       <footer className="footer">
         <div className="footer__inner">

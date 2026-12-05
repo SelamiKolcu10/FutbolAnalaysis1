@@ -3,6 +3,7 @@
  * (web: localStorage, React Native: güvenli depo) ve `SessionPersistence` ile verilir. DOM
  * kullanmaz.
  */
+import { QueryCache, QueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
 import { ApiError, type ApiClient } from "@nf/api-client";
 
@@ -101,4 +102,29 @@ export function useSession() {
   if (!store) throw new Error("useSession, SessionProvider içinde kullanılmalı");
   const session = useSyncExternalStore(store.subscribe, store.get, store.get);
   return { session, signIn: store.signIn, signOut: store.signOut };
+}
+
+/**
+ * Uygulamanın sorgu istemcisi: 4xx kalıcıdır (yeniden denenmez); herhangi bir 401 oturumu kapatır;
+ * oturum değişince önbellek temizlenir (bir kiracının verisi diğerine görünmez).
+ */
+export function createAppQueryClient(store: SessionStore, options: { retry?: boolean } = {}): QueryClient {
+  const client = new QueryClient({
+    queryCache: new QueryCache({
+      onError: (error) => {
+        if (isUnauthorized(error)) store.signOut();
+      },
+    }),
+    defaultOptions: {
+      queries: {
+        retry:
+          options.retry === false
+            ? false
+            : (count, error) => !(error instanceof ApiError && error.status >= 400 && error.status < 500) && count < 2,
+        refetchOnWindowFocus: false,
+      },
+    },
+  });
+  store.subscribe(() => client.clear());
+  return client;
 }
