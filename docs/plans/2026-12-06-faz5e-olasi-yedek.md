@@ -37,3 +37,52 @@ girmez; piyasa değeri filtresi ayrı bir deney.
 6. `apps/web`: senaryo kartında "Yerine kim oynar?" (+ test).
 7. Doğrulama: Python + JS testleri, tip, derleme, Parquet + Atlas yayını, 390/1440 px açık/koyu
    ekran görüntüsü. Sonuçlar.
+
+## Sonuçlar (2026-12-05) — UYGULANDI
+
+- **Motor `replacement` 1.0.0:** `nf_engines/replacement/` (`events` taşındı, `rule_scores`,
+  `recent_players`). `nf_validation.backtest` yeniden dışa aktarır; `position_minutes` artık
+  motorun kuralını çağırıyor ve Faz 3 sayılarını üç ligde birebir yeniden üretti.
+- **Güncellik filtresi doğrulaması** (kesmeli backtest, kaleci yoklukları hariç, havuz dışı
+  gerçek yedek ıska; Hit@1 / Hit@3 / MRR):
+
+| Yöntem | PL (752) | BL (623) | LL (798) | Olay ağırlıklı (2173) |
+| --- | --- | --- | --- | --- |
+| position_minutes | 0.511 / 0.868 / 0.692 | 0.470 / 0.839 / 0.666 | 0.492 / 0.855 / 0.680 | 0.492 / 0.855 / 0.680 |
+| recent10 | 0.533 / 0.875 / 0.706 | 0.488 / 0.848 / 0.677 | 0.515 / 0.858 / 0.694 | 0.514 / 0.861 / 0.693 |
+| **recent5** | 0.544 / 0.862 / 0.708 | 0.509 / 0.854 / 0.688 | 0.538 / 0.881 / 0.710 | **0.532 / 0.867 / 0.703** |
+
+  Önceden konan kural sağlandı (5, 10'u üç ligde de MRR'de geçti) → motor varsayılanı 5. Ekrandaki
+  cümle: "ilk sırada %53, ilk üçte %87 (3 lig)".
+- **Sonuç:** `build_profiles` `replacements` yazar (İngiltere 285 satır; ortalama 2,8 aday; 5
+  satırda aday yok — hepsi kaleci, yedek kalecisi ligde hiç oynamamış; 13 satırda ilk aday başka
+  mevkiden; 228 satırda gözlenen yedek). Belirsiz yokluk 1025 (Faz 3 ile aynı): yoklukların
+  yarıdan fazlasında ilk 11'de birden çok değişiklik olduğu için yerine geçen tek kişi belli değil.
+- **API 0.4.0:** `TeamImpactOut.players[].replacement` (olası + gözlenen + belirsiz),
+  `replacement_algorithm_version`; satır yoksa `None` (eski veriyle geriye uyumlu).
+- **Web:** senaryo kartında "Yerine kim oynar?" — sıra, mevki · dakika, rol kartı bağlantısı,
+  "Gerçekte N maç" etiketi; başka mevkiden aday soluk; "Yokken gerçekte" satırı ve neden notu;
+  kuralın sınırları ve doğruluğu altta.
+- **Doğrulama:** Python 264 test + ruff + mypy + 10 import sözleşmesi; JS 49 test + 4 tip
+  kontrolü; derleme 131 kB gzip. Edge + `playwright-core`, 390/1440 px açık/koyu, Parquet ve Atlas
+  API'sine karşı: yatay taşma 0, konsol hatası yok. Atlas'a `replacements` (285) yayınlandı;
+  derin sağlık 200, başka kiracı 404.
+
+**Bulgu (ürün için):** liste tanım gereği "son ilk 11 dışından". Salah için Firmino/Mané zaten
+sahada → Ings (285 dk), Woodburn (8 dk): Liverpool'un ön üçlüsünün kadroda gerçek yedeği yok, kart
+bunu dürüstçe gösteriyor. Lacazette'de filtre Ocak'ta ayrılan Sánchez ve Giroud'yu listeden
+çıkarıyor; gerçekte en sık yerine geçen Aubameyang (4 maç) bugün ilk 11'de olduğu için olası
+listede değil, "Yokken gerçekte" satırında görünüyor.
+
+Açık kararlar:
+- Pencere 5 maç: iki aday arasından aynı veride seçildi (hafif aşırı uyum riski; fark üç ligde
+  tutarlı).
+- Başka mevkiden aday gösterilsin mi (şu an sıranın sonunda, soluk) yoksa yalnızca aynı mevki mi?
+- Belirsiz yokluklar (≈ %58) ileride ince mevki ya da giriş-çıkış dakikasıyla çözülebilir.
+- Rol kartı sayfasında yedek yok (yalnızca senaryo kartında).
+- 5c/5d'den devam: tasarım yönü onayı, kimlik doğrulama, profiller yalnızca İngiltere, Atlas ağ
+  erişimi 0.0.0.0/0.
+
+Sonraki dilim önerisi: transfer önerisi için piyasa değeri filtresi deneyi (backtest'e
+`MarketContext` değerlerini bağla; ürünleştirmeden önce doğrula) ya da Almanya/İspanya
+sonuçlarını Atlas'a yayınlayıp takım listesine lig seçici eklemek.
