@@ -20,6 +20,7 @@ class SimilarPlayerOut(BaseModel):
 
 class SimilarOut(BaseModel):
     player_id: str
+    competition_id: str | None = None  # havuzun ligi; lig değiştiren oyuncu her ligde ayrı
     phase_group: PhaseGroup
     method: str
     ranking: list[SimilarPlayerOut]
@@ -33,10 +34,11 @@ class SimilarityService:
         self.store = store
 
     def player_similar(self, player_id: str) -> list[SimilarOut]:
-        """Oyuncunun faz grubu başına benzerleri; uygun değilse (dakika az, kaleci) boş."""
+        """Oyuncunun faz grubu (ve havuz ligi) başına benzerleri; uygun değilse (dakika az,
+        kaleci) boş."""
         order = list(PhaseGroup)
         found = [
             SimilarOut.model_validate(r)
             for r in self.store.read(COLLECTION, {"player_id": player_id})
         ]
-        return sorted(found, key=lambda s: order.index(s.phase_group))
+        return sorted(found, key=lambda s: (order.index(s.phase_group), s.competition_id or ""))

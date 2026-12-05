@@ -6,9 +6,10 @@ from nf_services import SimilarityService
 from nf_storage.results import ResultParquetStore
 
 
-def _row(player: str, phase: str, similar: list[str]) -> dict[str, object]:
+def _row(player: str, phase: str, similar: list[str], league: str = "c:1") -> dict[str, object]:
     return {
         "player_id": player,
+        "competition_id": league,
         "phase_group": phase,
         "method": "simrank",
         "ranking": [
@@ -51,3 +52,17 @@ def test_player_similar_empty_when_not_eligible_or_not_published(tmp_path: Path)
     assert SimilarityService(store).player_similar("p1") == []
     store.write("similar", [_row("p2", "in_possession", ["p1"])])
     assert SimilarityService(store).player_similar("p1") == []
+
+
+def test_player_similar_keeps_one_entry_per_league(tmp_path: Path) -> None:
+    # sezon içinde lig değiştiren oyuncu (ör. Aubameyang) iki lig havuzunda da sıralanır
+    store = ResultParquetStore(tmp_path, tenant_id="club_a")
+    store.write(
+        "similar",
+        [_row("p1", "in_possession", ["p3"], "c:2"), _row("p1", "in_possession", ["p2"], "c:1")],
+    )
+    found = SimilarityService(store).player_similar("p1")
+    assert [(s.competition_id, s.ranking[0].player_id) for s in found] == [
+        ("c:1", "p2"),
+        ("c:2", "p3"),
+    ]

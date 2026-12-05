@@ -297,6 +297,8 @@ export interface components {
         SimilarOut: {
             /** Player Id */
             player_id: string;
+            /** Competition Id */
+            competition_id?: string | null;
             phase_group: components["schemas"]["PhaseGroup"];
             /** Method */
             method: string;

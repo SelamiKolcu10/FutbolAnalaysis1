@@ -14,7 +14,8 @@ koleksiyonlar tek seferde yazılır (yazmak koleksiyonu yeniler: yalnız verilen
 gözlenen etki, düzenli oyuncular). `replacements`: aynı düzenli oyuncuların olası ve gözlenen
 yedeği (faz grubundan bağımsız). `similar`: uygun oyuncu (≥ 900 dk, kaleci hariç) × faz grubu
 için SimRank'e göre en benzer 10 oyuncu; havuz `--similar-pool` (`all`: verilen tüm ligler,
-`league`: oyuncunun kendi ligi).
+`league`: oyuncunun kendi ligi; varsayılan, Faz 5h karar kuralı: birleşik havuzda
+hücum Hit@10 0,56 < 0,60).
 """
 
 import argparse
@@ -158,9 +159,11 @@ def similarity_rows(
     results: Sequence[SimilarityResult],
     names: Mapping[str, str],
     short_names: Mapping[str, str] | None = None,
+    competition_id: str | None = None,
 ) -> list[dict[str, Any]]:
-    """`similar` koleksiyonu: oyuncu × faz grubu; sıralama 1'den başlar, adlarla (skor kalibre
-    değil, Faz 2: istemci yüzde olarak göstermez)."""
+    """`similar` koleksiyonu: oyuncu × havuz ligi × faz grubu; sıralama 1'den başlar, adlarla
+    (skor kalibre değil, Faz 2: istemci yüzde olarak göstermez). `competition_id`: havuzun ligi
+    (`None` = birleşik havuz); sezon içinde lig değiştiren oyuncu her ligde ayrı satır alır."""
     short = short_names or {}
     rows = []
     for result in results:
@@ -168,6 +171,7 @@ def similarity_rows(
         rows.append(
             {
                 "player_id": result.query_player_id,
+                "competition_id": competition_id,
                 "phase_group": result.phase_group.value,
                 "method": result.method,
                 "ranking": [
@@ -291,7 +295,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--competition", action="append", dest="competitions")
     parser.add_argument("--min-minutes", type=float, default=0.0)
     parser.add_argument("--backend", choices=BACKENDS, default="parquet")
-    parser.add_argument("--similar-pool", choices=SIMILAR_POOLS, default="all")
+    parser.add_argument("--similar-pool", choices=SIMILAR_POOLS, default="league")
     args = parser.parse_args(argv)
 
     store = CanonicalParquetStore(args.canonical, tenant_id=args.tenant)
@@ -318,13 +322,19 @@ def main(argv: list[str] | None = None) -> int:
         )
         print(f"{competition_id}: {len(part['teams'])} takım, {len(part['role_profiles'])} profil")
         parts.append(part)
-    pools = (
-        [[md for ms in matches.values() for md in ms]]
+    pools: dict[str | None, list[MatchData]] = (
+        {None: [md for ms in matches.values() for md in ms]}
         if args.similar_pool == "all"
-        else list(matches.values())
+        else {league_id: ms for league_id, ms in matches.items()}
     )
-    similar = [r for pool in pools for r in similar_results(pool, list(PhaseGroup))]
-    parts.append({"similar": similarity_rows(similar, names, short)})
+    similar = [
+        row
+        for league_id, pool in pools.items()
+        for row in similarity_rows(
+            similar_results(pool, list(PhaseGroup)), names, short, competition_id=league_id
+        )
+    ]
+    parts.append({"similar": similar})
     out = open_result_store(args.backend, results_root=args.results, tenant=args.tenant)
     collections = merge_collections(parts)
     for name, rows in collections.items():

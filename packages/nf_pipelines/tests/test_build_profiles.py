@@ -196,10 +196,14 @@ def test_similarity_rows_name_ranking_with_rank_and_provenance() -> None:
         ),
         provenance=prov,
     )
-    rows = similarity_rows([result], {"p1": "Bir", "p7": "Yedi"}, {"p7": "Y. Yedi"})
+    rows = similarity_rows(
+        [result], {"p1": "Bir", "p7": "Yedi"}, {"p7": "Y. Yedi"}, competition_id="c:1"
+    )
     assert rows == [
         {
             "player_id": "p1",
+            # havuzun ligi: ligler arası transfer yapan oyuncu iki ligde ayrı satır alır
+            "competition_id": "c:1",
             "phase_group": "in_possession",
             "method": "simrank",
             "ranking": [

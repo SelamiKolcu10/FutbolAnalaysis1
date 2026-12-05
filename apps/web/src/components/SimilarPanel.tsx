@@ -9,11 +9,19 @@ import { Skeleton } from "./States";
  * "Benzer roller": aynı ligde rol profili en çok benzeyen oyuncular (SimRank). Tanımlayıcıdır;
  * transfer önerisi değildir. Güven düzeyi faza göre doğrulamadan gelir (savunma zayıf).
  */
-export function SimilarPanel({ playerId, phase }: { playerId: string; phase: PhaseGroup }) {
+export function SimilarPanel({
+  playerId,
+  phase,
+  competitionId,
+}: {
+  playerId: string;
+  phase: PhaseGroup;
+  competitionId?: string; // seçili takımın ligi (lig değiştiren oyuncunun iki sıralaması var)
+}) {
   const titleId = useId();
   const similar = usePlayerSimilar(playerId);
   const teams = useTeams();
-  const view = similarView(similar.data, phase, teams.data ?? []);
+  const view = similarView(similar.data, phase, teams.data ?? [], 5, competitionId);
   const phaseName = phaseLabel(phase).toLocaleLowerCase("tr-TR");
 
   return (

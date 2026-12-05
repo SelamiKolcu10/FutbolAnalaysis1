@@ -818,6 +818,17 @@
             "type": "string",
             "title": "Player Id"
           },
+          "competition_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Competition Id"
+          },
           "phase_group": {
             "$ref": "#/components/schemas/PhaseGroup"
           },

@@ -173,7 +173,11 @@ export function PlayerPage() {
             </section>
           </div>
 
-          <SimilarPanel playerId={playerId} phase={phase} />
+          <SimilarPanel
+            playerId={playerId}
+            phase={phase}
+            competitionId={teams.data?.find((t) => t.team_id === teamId)?.competition_id}
+          />
 
           <p className="provenance">
             Rol profili algoritması {profile.algorithm_version} · veri sürümü {profile.data_version}

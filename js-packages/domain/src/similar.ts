@@ -39,14 +39,19 @@ export interface SimilarView {
   level: SimilarityLevel;
 }
 
-/** Seçili fazın benzerleri; oyuncu bu fazda uygun değilse (dakika az, kaleci) `null`. */
+/**
+ * Seçili fazın benzerleri; oyuncu bu fazda uygun değilse (dakika az, kaleci) `null`. Sezon içinde
+ * lig değiştiren oyuncunun her ligde ayrı sıralaması vardır: `competitionId` seçili takımın ligi.
+ */
 export function similarView(
   similar: readonly SimilarOut[] | undefined,
   phase: PhaseGroup,
   teams: readonly TeamOut[],
   limit = 5,
+  competitionId?: string,
 ): SimilarView | null {
-  const entry = similar?.find((s) => s.phase_group === phase);
+  const inPhase = similar?.filter((s) => s.phase_group === phase) ?? [];
+  const entry = inPhase.find((s) => s.competition_id === competitionId) ?? inPhase[0];
   if (!entry) return null;
   const teamName = new Map(teams.map((t) => [t.team_id, t.name]));
   const hit10 = SIMILARITY_CHECK.hit10[phase];

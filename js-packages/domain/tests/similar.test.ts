@@ -13,9 +13,9 @@ const ranking = (ids: string[]) =>
   }));
 
 const similar: SimilarOut[] = [
-  { player_id: "p1", phase_group: "in_possession", method: "simrank", ranking: ranking(["p2", "p3", "p4"]),
+  { player_id: "p1", competition_id: "c1", phase_group: "in_possession", method: "simrank", ranking: ranking(["p2", "p3", "p4"]),
     data_version: "d", algorithm_version: "1.0.0+1.1.0", provenance_key: "k" },
-  { player_id: "p1", phase_group: "out_of_possession", method: "simrank", ranking: ranking(["p5"]),
+  { player_id: "p1", competition_id: "c1", phase_group: "out_of_possession", method: "simrank", ranking: ranking(["p5"]),
     data_version: "d", algorithm_version: "1.0.0+1.1.0", provenance_key: "k" },
 ];
 const teams = [{ team_id: "t2", name: "Bayern München" }] as TeamOut[];
@@ -35,6 +35,17 @@ describe("benzer roller", () => {
     expect(similarView(similar, "in_possession", teams)!.level).toBe("iyi");
     expect(similarView(similar, "out_of_possession", teams)!.level).toBe("zayıf");
     expect(similarView(similar, "in_possession", teams)!.hit10).toBe(SIMILARITY_CHECK.hit10.in_possession);
+  });
+
+  it("lig değiştiren oyuncu: seçili takımın ligindeki sıralama gelir", () => {
+    const both: SimilarOut[] = [
+      ...similar,
+      { ...similar[0]!, competition_id: "c2", ranking: ranking(["p7"]) },
+    ];
+    expect(similarView(both, "in_possession", teams, 5, "c2")!.items.map((i) => i.playerId)).toEqual(["p7"]);
+    expect(similarView(both, "in_possession", teams, 5, "c1")!.items[0]!.playerId).toBe("p2");
+    // lig bilinmiyorsa ilk satır
+    expect(similarView(both, "in_possession", teams)!.items[0]!.playerId).toBe("p2");
   });
 
   it("faz için sonuç yoksa (uygun değil) null", () => {
