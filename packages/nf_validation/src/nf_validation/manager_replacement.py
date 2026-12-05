@@ -1,8 +1,9 @@
 """Teknik direktör yedeği testi: düzenli oyuncu yokken hocanın ilk 11'e koyduğu isim, bizim
 kadro içi sıralamamızda kaçıncı? Sıralama yalnızca o maçtan önceki veriyle yapılır (backtest).
 
-Aday havuzu: maçtan önce takımda en az bir dakika oynamış, kaleci olmayan oyuncular (yok olan
-oyuncu hariç). Kaleci yoklukları atlanır (yedek kaleci seçimi bilgi taşımaz). Havuzda olmayan
+Aday havuzu: maçtan önce takımda en az bir dakika oynamış, kaleci olmayan ve oyuncunun son
+ilk 11'inde yer almayan oyuncular (o 11 zaten sahada; gerçek yedek tanım gereği onlardan biri
+olamaz ve bu bilgi maçtan önce bellidir). Kaleci yoklukları atlanır (yedek kaleci seçimi bilgi taşımaz). Havuzda olmayan
 gerçek yedek (ilk kez oynayan) ıska sayılır: sıra = havuz + 1. Sıralar kötümserdir (eşitler önde).
 
 Yöntemler: benzerlik motorunun yöntemleri (`simrank`, `stats_vector`, …) ve iki taban:
@@ -77,9 +78,10 @@ def _scorers(
     return {m: result[m] for m in methods}
 
 
-def _pool(past: Sequence[MatchData], team_id: str, player_id: str) -> list[str]:
+def _pool(past: Sequence[MatchData], team_id: str, event: ReplacementEvent) -> list[str]:
     summary = PlayerSummary(past, team_id=team_id)
-    return [p for p in summary.eligible(1.0, exclude_goalkeepers=True) if p != player_id]
+    taken = {event.player_id, *event.previous_starters}
+    return [p for p in summary.eligible(1.0, exclude_goalkeepers=True) if p not in taken]
 
 
 def _rank(scores: Mapping[str, float], truth: str, pool_size: int) -> int:
@@ -125,7 +127,7 @@ def manager_replacement(
             if ev.kickoff is None:
                 continue
             past = history(own, ev.kickoff)
-            pool = _pool(past, team, ev.player_id)
+            pool = _pool(past, team, ev)
             if not pool:
                 continue
             if ev.match_id not in scorers_by_match:

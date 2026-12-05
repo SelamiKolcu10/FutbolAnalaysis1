@@ -34,6 +34,7 @@ def test_single_new_starter_is_the_replacement(lineup_match: Any) -> None:
             match_id="m1",
             kickoff=ms[1].match.kickoff,
             replacement_id="e",
+            previous_starters=("a", "b", "h"),
         )
     ]
 

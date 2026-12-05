@@ -14,6 +14,7 @@ SPOTS = {
     "e": (46.0, 31.0),
     "b": (85.0, 34.0),
     "y": (25.0, 5.0),
+    "z": (20.0, 60.0),
     "q": (50.0, 34.0),
     "r": (60.0, 34.0),
 }
@@ -39,7 +40,8 @@ def _season(make: Any) -> list[MatchData]:
                 ("y", 0, 90, "DF"),
             ]
             lineup.append(("e", 70, 90, "MD"))  # e yedekten girer, h'nin bölgesinde oynar
-            chain = ["y", "a", "h", "b", "h", "e", "b"]
+            lineup.append(("z", 60, 90, "DF"))  # z daha çok dakika alır, başka bölgede
+            chain = ["y", "a", "h", "b", "h", "e", "b", "z", "a"]
         chains = {"t1": [chain] * 4, "t2": [["q", "r"]] * 2}
         ms.append(make(f"m{i}", i, "t1", "t2", {"t1": lineup, "t2": OPP}, chains, spots=SPOTS))
     return ms
@@ -64,11 +66,11 @@ def test_similarity_ranks_true_replacement_first(season: list[MatchData]) -> Non
     assert by["simrank"].ranks == {"h@m6": 1}
     assert by["stats_vector"].hit_at[1] == 1.0
     assert by["position_minutes"].ranks == {"h@m6": 1}
-    # dakika tabanı: a, b, y (her biri 6 × 90) e'nin (6 × 20) önünde
-    assert by["minutes"].ranks == {"h@m6": 4}
-    assert by["minutes"].mrr == pytest.approx(0.25)
-    assert by["simrank"].mean_pool == pytest.approx(4.0)  # a, b, y, e
-    assert by["simrank"].random_hit_at[1] == pytest.approx(0.25)
+    # havuz = önceki ilk 11 (a, h, b, y) dışı: e ve z; dakika tabanında z (6 × 30) önde
+    assert by["minutes"].ranks == {"h@m6": 2}
+    assert by["minutes"].mrr == pytest.approx(0.5)
+    assert by["simrank"].mean_pool == pytest.approx(2.0)
+    assert by["simrank"].random_hit_at[1] == pytest.approx(0.5)
 
 
 def test_no_events_gives_empty_scores(season: list[MatchData]) -> None:

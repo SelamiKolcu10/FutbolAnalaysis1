@@ -28,6 +28,7 @@ class ReplacementEvent(CanonicalModel):
     match_id: str
     kickoff: datetime | None
     replacement_id: str  # teknik direktörün yerine ilk 11'e koyduğu oyuncu
+    previous_starters: tuple[str, ...]  # oyuncunun son ilk 11'de olduğu maçın ilk 11'i
 
 
 def _starters(md: MatchData, team_id: str) -> dict[str, str | None]:
@@ -55,6 +56,7 @@ def replacement_events(
         app = appearance_of(md, team_id, player_id)
         if status.get(mid) is Status.ABSENT:
             chosen = None
+            before: dict[str, str | None] = {}
             if last_start is not None:
                 before = _starters(last_start, team_id)
                 now = _starters(md, team_id)
@@ -75,6 +77,7 @@ def replacement_events(
                         match_id=mid,
                         kickoff=md.match.kickoff,
                         replacement_id=chosen,
+                        previous_starters=tuple(sorted(before)),
                     )
                 )
         if app is not None and app.is_starter:
