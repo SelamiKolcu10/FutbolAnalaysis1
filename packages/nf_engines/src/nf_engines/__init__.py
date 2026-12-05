@@ -8,6 +8,7 @@ from nf_engines import (  # noqa: F401  (kayıt yan etkisi)
     irreplaceability,
     market,
     recommendation,
+    replacement,
     role,
     similarity,
     synergy,
