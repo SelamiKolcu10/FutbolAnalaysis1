@@ -3,7 +3,8 @@
 Kullanım:
     uv run python -m nf_pipelines.build_profiles --competition wyscout:364
 
-Çıktı: `<results>/<kiracı>/role_profiles.parquet` (git'e girmez). Bölge payları
+Çıktı: `--backend parquet` → `<results>/<kiracı>/role_profiles.parquet` (git'e girmez);
+`--backend mongo` → MongoDB `results_role_profiles` (`.env`). Bölge payları
 `nf_core.DEFAULT_GRID.zones()` sırasıyladır.
 """
 
@@ -16,8 +17,8 @@ from typing import Any
 from nf_core import MatchData, Player
 from nf_engines import PhaseGroup
 from nf_engines.role import RoleRequest, role_profiles
+from nf_pipelines.result_stores import BACKENDS, open_result_store
 from nf_storage.canonical import CanonicalParquetStore
-from nf_storage.results import ResultParquetStore
 
 
 def profile_rows(
@@ -53,14 +54,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--tenant", default="public")
     parser.add_argument("--competition", default="wyscout:364")
     parser.add_argument("--min-minutes", type=float, default=0.0)
+    parser.add_argument("--backend", choices=BACKENDS, default="parquet")
     args = parser.parse_args(argv)
 
     store = CanonicalParquetStore(args.canonical, tenant_id=args.tenant)
     league = store.read_all_match_data(args.competition)
     names = {p.player_id: p.name for p in store.read("players") if isinstance(p, Player)}
     rows = profile_rows(league, list(PhaseGroup), names, args.min_minutes)
-    path = ResultParquetStore(args.results, tenant_id=args.tenant).write("role_profiles", rows)
-    print(f"{len(rows)} profil yazıldı: {path}")
+    out = open_result_store(args.backend, results_root=args.results, tenant=args.tenant)
+    out.write("role_profiles", rows)
+    print(f"{len(rows)} profil yazıldı ({args.backend}, kiracı {args.tenant})")
     return 0
 
 
