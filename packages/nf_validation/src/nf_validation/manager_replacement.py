@@ -7,8 +7,9 @@ olamaz ve bu bilgi maçtan önce bellidir). Kaleci yoklukları atlanır (yedek k
 taşımaz). Havuzda olmayan gerçek yedek (ilk kez oynayan) ıska sayılır: sıra = havuz + 1.
 Sıralar kötümserdir (eşitler önde).
 
-Yöntemler: benzerlik motorunun yöntemleri (`simrank`, `stats_vector`, …) ve iki taban:
-`minutes` (en çok dakika) ve `position_minutes` (önce aynı mevki, sonra dakika).
+Yöntemler: benzerlik motorunun yöntemleri (`simrank`, `stats_vector`, …), bunların mevki öncelikli
+hâli (`position_simrank`: önce aynı mevki, mevki içinde benzerlik) ve iki taban: `minutes` (en çok
+dakika) ve `position_minutes` (önce aynı mevki, sonra dakika).
 """
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -57,7 +58,7 @@ def _scorers(
         }
 
     result: dict[str, Scorer] = {"minutes": minutes, "position_minutes": position_minutes}
-    graph_methods = [m for m in methods if m not in BASELINES]
+    graph_methods = sorted({m.removeprefix("position_") for m in methods if m not in BASELINES})
     if graph_methods:
         space = SampleSpace({"": past}, phase_group, min_minutes=1.0, exclude_goalkeepers=True)
         for method in graph_methods:
@@ -76,6 +77,18 @@ def _scorers(
                 }
 
             result[method] = by_similarity
+
+            def position_first(
+                player: str, pool: list[str], base: Scorer = by_similarity
+            ) -> dict[str, float]:
+                # önce aynı mevki, mevki içinde benzerlik (skorlar ≤ 1, bonus 10)
+                pos = summary.position.get(player)
+                scores = base(player, pool)
+                return {
+                    c: (10.0 if summary.position.get(c) == pos else 0.0) + scores[c] for c in pool
+                }
+
+            result[f"position_{method}"] = position_first
     return {m: result[m] for m in methods}
 
 
@@ -96,7 +109,7 @@ def manager_replacement(
     matches: Sequence[MatchData],
     *,
     team_ids: Iterable[str] | None = None,
-    methods: Sequence[str] = ("simrank", "stats_vector", *BASELINES),
+    methods: Sequence[str] = ("simrank", "stats_vector", "position_simrank", *BASELINES),
     phase_group: PhaseGroup = PhaseGroup.IN_POSSESSION,
     min_share: float = 0.5,
     min_minutes: float = 900.0,

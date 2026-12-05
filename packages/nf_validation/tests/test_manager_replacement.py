@@ -56,7 +56,7 @@ def test_similarity_ranks_true_replacement_first(season: list[MatchData]) -> Non
     scores = manager_replacement(
         season,
         team_ids=["t1"],
-        methods=["simrank", "stats_vector", "minutes", "position_minutes"],
+        methods=["simrank", "stats_vector", "minutes", "position_minutes", "position_simrank"],
         min_share=0.5,
         min_minutes=0,
         ks=(1, 3),
@@ -66,6 +66,7 @@ def test_similarity_ranks_true_replacement_first(season: list[MatchData]) -> Non
     assert by["simrank"].ranks == {"h@m6": 1}
     assert by["stats_vector"].hit_at[1] == 1.0
     assert by["position_minutes"].ranks == {"h@m6": 1}
+    assert by["position_simrank"].ranks == {"h@m6": 1}
     # havuz = önceki ilk 11 (a, h, b, y) dışı: e ve z; dakika tabanında z (6 × 30) önde
     assert by["minutes"].ranks == {"h@m6": 2}
     assert by["minutes"].mrr == pytest.approx(0.5)
