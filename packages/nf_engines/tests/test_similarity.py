@@ -78,3 +78,14 @@ def test_two_groups_share_zone_nodes(role_league: list[MatchData]) -> None:
     others = [space.index[k] for k in space.keys_in("h2") if not k.endswith("_cm@h2")]
     assert sim[i, j] > max(sim[i, o] for o in others)
     assert np.allclose(sim, sim.T)
+
+
+def test_many_matches_single_queries(role_league: list[MatchData]) -> None:
+    from nf_engines.similarity import SimilarityRequest, similar_players, similar_players_many
+
+    reqs = [SimilarityRequest(query_player_id=q, min_minutes=0) for q in ("a_cb", "b_st", "zzz")]
+    many = similar_players_many(role_league, reqs)
+    assert set(many) == {"a_cb", "b_st"}  # uygun olmayan sorgu atlanır
+    assert many["a_cb"] == similar_players(role_league, reqs[0])
+    with pytest.raises(ValueError, match="aynı"):
+        similar_players_many(role_league, [reqs[0], reqs[1].model_copy(update={"method": "ppr"})])
