@@ -82,3 +82,28 @@ Açık kararlar:
 Sonraki dilim önerisi: pilot öncesi sertleştirme (kimlik doğrulama, CORS kökleri, Atlas ağ
 kısıtı) — kullanıcı kararı ve Atlas konsolu gerekiyor; ya da ligler arası benzerlik için
 normalizasyon deneyi (önceden konan kural: birleşik havuzda hücum Hit@10 ≥ 0.70).
+
+## Ek teşhis (2026-12-06): birleşik havuzdaki düşüş neden? — normalizasyon deneyi gereksiz
+
+Önerilen "lig başına normalizasyon" deneyinden önce düşüşün kaynağı ölçüldü
+(`nf_validation.self_retrieval.league_breakdown`, `validate_similarity` çok ligde otomatik;
+`data/out/validation/pooled/`):
+
+| Faz | SimRank havuz Hit@10 | havuz Hit@30 | kendi ligine daraltılmış Hit@10 | ilk 10'da kendi lig payı − beklenen |
+| --- | ---: | ---: | ---: | ---: |
+| Hücum | 0.563 | 0.782 | 0.771 | +0.035 |
+| Savunma | 0.255 | 0.505 | 0.495 | +0.035 |
+| Duran top | 0.476 | 0.726 | 0.705 | +0.045 |
+
+Okuma: (1) ligler komşu listelerinde neredeyse orantılı karışıyor (kendi lig fazlası yalnız
++3,5 puan) → giderilecek belirgin bir lig yanlılığı yok, normalizasyon deneyi koşulmadı.
+(2) Düşüşün tamamı havuz büyüklüğünden: havuz 3 kat (≈180 → 553 aday), birleşik havuzda Hit@30
+(0.782) lig içi Hit@10 (0.794) ile aynı; matris kendi ligine daraltılınca lig içi değer geri
+geliyor. (3) Yani Faz 5h kuralındaki ham Hit@10 ≥ 0.60 eşiği ligler arası karşılaştırılabilirliği
+değil havuz büyüklüğünü ölçüyordu — kuralın tasarım hatası (Faz 5f'deki "rastgele tabanı yok"
+eksiğinin eşi). Veri görüldükten sonra kural değiştirilmedi: ürün lig içi kalıyor.
+
+Açık karar (kullanıcı): ligler arası "Diğer liglerde benzer roller" bölümü eklensin mi? Kanıt
+lehte (havuz büyüklüğüne göre ayarlanmış isabet lig içiyle aynı, lig yanlılığı küçük); ama
+önceden konan kural geçmediği için kullanıcı onayı olmadan ürüne konmuyor. Onaylanırsa iş küçük:
+`--similar-pool` için ikinci koleksiyon (`similar_all`) ve panelde ikinci liste.
