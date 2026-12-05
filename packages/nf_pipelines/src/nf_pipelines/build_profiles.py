@@ -10,11 +10,11 @@ Kullanım:
 
 import argparse
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from nf_core import MatchData, Player
+from nf_core import MatchData, Player, Team
 from nf_engines import PhaseGroup
 from nf_engines.role import RoleRequest, role_profiles
 from nf_pipelines.result_stores import BACKENDS, open_result_store
@@ -47,6 +47,24 @@ def profile_rows(
     return rows
 
 
+def team_rows(
+    profiles: Sequence[Mapping[str, Any]], names: Mapping[str, str], competition_id: str
+) -> list[dict[str, Any]]:
+    """Profili olan takımlar (`teams` koleksiyonu): ad ve farklı oyuncu sayısı."""
+    players: dict[str, set[str]] = {}
+    for p in profiles:
+        players.setdefault(p["team_id"], set()).add(p["player_id"])
+    return [
+        {
+            "team_id": team,
+            "name": names.get(team, team),
+            "competition_id": competition_id,
+            "players": len(members),
+        }
+        for team, members in sorted(players.items())
+    ]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--canonical", type=Path, default=Path("data/canonical"))
@@ -63,7 +81,10 @@ def main(argv: list[str] | None = None) -> int:
     rows = profile_rows(league, list(PhaseGroup), names, args.min_minutes)
     out = open_result_store(args.backend, results_root=args.results, tenant=args.tenant)
     out.write("role_profiles", rows)
-    print(f"{len(rows)} profil yazıldı ({args.backend}, kiracı {args.tenant})")
+    team_names = {t.team_id: t.name for t in store.read("teams") if isinstance(t, Team)}
+    teams = team_rows(rows, team_names, args.competition)
+    out.write("teams", teams)
+    print(f"{len(rows)} profil, {len(teams)} takım yazıldı ({args.backend}, kiracı {args.tenant})")
     return 0
 
 

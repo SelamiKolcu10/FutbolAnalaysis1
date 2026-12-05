@@ -3,26 +3,43 @@
 Kiracı şimdilik `X-Tenant-Id` başlığından gelir; kimlik doğrulama yok (açık karar, Faz 5b planı).
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
 
 from nf_engines import PhaseGroup
-from nf_services import ProfileService, RoleProfileOut
+from nf_services import MetaOut, ProfileService, RoleProfileOut, TeamOut, TeamService, meta
 from nf_storage.protocols import ResultStore
 
 TENANT_PATTERN = r"^[A-Za-z0-9_-]+$"
 StoreFactory = Callable[[str], ResultStore]
 
 
-def create_app(store_for_tenant: StoreFactory, ping: Callable[[], bool] | None = None) -> FastAPI:
-    app = FastAPI(title="netfootball API", version="0.1.0")
+def create_app(
+    store_for_tenant: StoreFactory,
+    ping: Callable[[], bool] | None = None,
+    cors_origins: Sequence[str] = (),
+) -> FastAPI:
+    app = FastAPI(title="netfootball API", version="0.2.0")
+    if cors_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=list(cors_origins),
+            allow_methods=["GET"],
+            allow_headers=["X-Tenant-Id"],
+        )
 
-    def profiles(
+    def tenant_store(
         x_tenant_id: Annotated[str, Header(pattern=TENANT_PATTERN, max_length=64)],
-    ) -> ProfileService:
-        return ProfileService(store_for_tenant(x_tenant_id))
+    ) -> ResultStore:
+        return store_for_tenant(x_tenant_id)
+
+    Store = Annotated[ResultStore, Depends(tenant_store)]
+
+    def profiles(store: Store) -> ProfileService:
+        return ProfileService(store)
 
     Profiles = Annotated[ProfileService, Depends(profiles)]
 
@@ -34,6 +51,15 @@ def create_app(store_for_tenant: StoreFactory, ping: Callable[[], bool] | None =
         if not healthy:
             raise HTTPException(503, "sonuç deposuna ulaşılamıyor")
         return {"status": "ok", "store": "ok"}
+
+    @app.get("/v1/meta")
+    def get_meta() -> MetaOut:
+        """Saha ölçüsü, bölge ızgarası ve faz grupları (kiracıdan bağımsız sabitler)."""
+        return meta()
+
+    @app.get("/v1/teams")
+    def teams(store: Store) -> list[TeamOut]:
+        return TeamService(store).list()
 
     @app.get("/v1/teams/{team_id}/profiles")
     def team_profiles(

@@ -102,5 +102,33 @@ def test_invalid_phase_group(client: TestClient) -> None:
 
 def test_openapi_is_typed(client: TestClient) -> None:
     schema = client.get("/openapi.json").json()
-    assert "RoleProfileOut" in schema["components"]["schemas"]
-    assert "/v1/teams/{team_id}/profiles" in schema["paths"]
+    assert {"RoleProfileOut", "TeamOut", "MetaOut"} <= set(schema["components"]["schemas"])
+    assert {"/v1/teams", "/v1/meta", "/v1/teams/{team_id}/profiles"} <= set(schema["paths"])
+
+
+def test_teams_list_is_tenant_scoped(client: TestClient, tmp_path: Path) -> None:
+    ResultParquetStore(tmp_path, tenant_id="club_a").write(
+        "teams", [{"team_id": "wyscout:10", "name": "Ten FC", "competition_id": "c", "players": 2}]
+    )
+    assert [t["name"] for t in client.get("/v1/teams", headers=A).json()] == ["Ten FC"]
+    assert client.get("/v1/teams", headers={"X-Tenant-Id": "club_b"}).json() == []
+    assert client.get("/v1/teams").status_code == 422
+
+
+def test_meta_describes_pitch_and_grid(client: TestClient) -> None:
+    meta = client.get("/v1/meta").json()
+    assert meta["pitch"] == {"length": 105.0, "width": 68.0}
+    assert meta["grid"] == {"columns": 6, "rows": 4}
+    assert meta["phase_groups"] == ["in_possession", "out_of_possession", "set_piece"]
+
+
+def test_cors_only_for_configured_origins(tmp_path: Path) -> None:
+    app = create_app(
+        lambda tenant: ResultParquetStore(tmp_path, tenant_id=tenant),
+        cors_origins=["http://localhost:5173"],
+    )
+    c = TestClient(app)
+    ok = c.get("/v1/health", headers={"Origin": "http://localhost:5173"})
+    assert ok.headers["access-control-allow-origin"] == "http://localhost:5173"
+    other = c.get("/v1/health", headers={"Origin": "http://evil.example"})
+    assert "access-control-allow-origin" not in other.headers
