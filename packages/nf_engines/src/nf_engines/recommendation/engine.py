@@ -2,10 +2,13 @@
 ağırlıklarıyla birleştirir ve her aday için açıklamalı bir sıralama üretir.
 
 1. Giden oyuncuya lig çapı benzerlik (önceden hesaplanmış sonuç verilebilir); hedef takım
-   oyuncuları ve (varsayılan) farklı mevkidekiler çıkarılır; ilk `shortlist` aday kalır.
-2. Her aday için Fit (toparlanma skoru) ve tüm adaylar için Market (yakınlık, filtreler).
-3. Üç bileşen aday listesi içinde yüzdelik dilime çevrilir (skorlar kalibre değil) ve ağırlıklı
-   ortalaması alınır. Filtreyi geçemeyen adaylar listenin sonuna iner.
+   oyuncuları ve (varsayılan) farklı mevkidekiler çıkarılır.
+2. Pazar filtreleri kısa listeden önce uygulanır: yaş (`max_age`) ve değer bandı (`value_rule`
+   ile kesmedeki kadrodan türetilir; açık `min_value_eur`/`max_value_eur` o yönü ezer). Değeri ya
+   da doğum tarihi bilinmeyen aday geçer. Kalanlardan ilk `shortlist` aday seçilir.
+3. Her aday için Fit (toparlanma skoru) ve tüm adaylar için Market (yakınlık, gerekçeler).
+4. Üç bileşen aday listesi içinde yüzdelik dilime çevrilir (skorlar kalibre değil) ve ağırlıklı
+   ortalaması alınır.
 """
 
 from collections.abc import Mapping, Sequence
@@ -16,10 +19,20 @@ from pydantic import Field, field_validator
 from nf_core import CanonicalModel, Capability, MatchData, Provenance
 from nf_engines.common import PhaseGroup, PlayerSummary, PositionLevel, data_version_of, engines
 from nf_engines.fit import FitRequest, FitResult, fit
-from nf_engines.market import MarketCandidate, MarketContext, MarketRequest, market
+from nf_engines.market import (
+    MarketCandidate,
+    MarketContext,
+    MarketRequest,
+    ValueBand,
+    ValueRule,
+    latest_values,
+    market,
+    squad_values,
+    value_band,
+)
 from nf_engines.similarity import SimilarityRequest, SimilarityResult, similar_players
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 NAME = "recommendation"
 COMPONENTS = ("similarity", "fit", "market")
 
@@ -41,6 +54,8 @@ class RecommendationRequest(CanonicalModel):
     as_of: date | None = None
     max_age: float | None = Field(default=None, gt=0)
     max_value_eur: float | None = Field(default=None, gt=0)
+    min_value_eur: float | None = Field(default=None, gt=0)
+    value_rule: ValueRule = ValueRule.NONE  # bağlamda değer yoksa etkisiz
 
     @field_validator("weights")
     @classmethod
@@ -70,7 +85,9 @@ class RecommendationResult(CanonicalModel):
     target_team_id: str
     departing_player_id: str
     candidates: tuple[Recommendation, ...]
-    pool_size: int  # kısa listeden önceki aday sayısı
+    pool_size: int  # filtrelerden sonra, kısa listeden önceki aday sayısı
+    filtered_out: int = 0  # pazar filtreleriyle havuzdan çıkan aday sayısı
+    value_band: ValueBand | None = None
     provenance: Provenance
 
 
@@ -117,18 +134,39 @@ def recommend(
                 top_n=100_000,
             ),
         )
+    ctx = context or MarketContext()
     positions = PlayerSummary(matches).positions(request.position_level)
     position = positions.get(d)
-    pool = [
+    candidates_pool = [
         s
         for s in similarity.ranking
         if s.team_id != target
         and (not request.same_position or positions.get(s.player_id) == position)
     ]
+    values = latest_values(ctx.values, request.as_of)
+    band = value_band(
+        request.value_rule,
+        squad_values=squad_values(matches, target, values, min_minutes=request.min_minutes),
+        slot_value=values.get(d),
+    )
+    explicit = {"min_eur": request.min_value_eur, "max_eur": request.max_value_eur}
+    band = band.model_copy(update={k: v for k, v in explicit.items() if v is not None})
+    births = {p.player_id: p.birth_date for p in ctx.players}
+
+    def too_old(pid: str) -> bool:
+        birth = births.get(pid)
+        if request.max_age is None or request.as_of is None or birth is None:
+            return False
+        return (request.as_of - birth).days / 365.25 > request.max_age
+
+    pool = [
+        s
+        for s in candidates_pool
+        if band.admits(values.get(s.player_id)) and not too_old(s.player_id)
+    ]
     sim_rank = {s.player_id: i + 1 for i, s in enumerate(similarity.ranking)}
     shortlist = pool[: request.shortlist]
     ids = tuple(s.player_id for s in shortlist)
-    ctx = context or MarketContext()
     names = {p.player_id: p.name for p in ctx.players} | {t.team_id: t.name for t in ctx.teams}
 
     fits = {
@@ -154,7 +192,8 @@ def recommend(
                     candidate_player_ids=ids,
                     as_of=request.as_of,
                     max_age=request.max_age,
-                    max_value_eur=request.max_value_eur,
+                    max_value_eur=band.max_eur,
+                    min_value_eur=band.min_eur,
                 ),
                 context=ctx,
             ).candidates
@@ -197,6 +236,8 @@ def recommend(
         departing_player_id=d,
         candidates=candidates,
         pool_size=len(pool),
+        filtered_out=len(candidates_pool) - len(pool),
+        value_band=band,
         provenance=Provenance(
             data_version=data_version_of(matches),
             algorithm=NAME,
