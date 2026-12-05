@@ -27,10 +27,11 @@ from nf_core import (
 )
 from nf_engines.common import PhaseGroup, PlayerSummary, data_version_of, engines, phases_of
 from nf_engines.market.transfers import observed_transfers
+from nf_engines.market.value import latest_values
 from nf_graph.builders import build
 from nf_graph.builders.club_style import cosine, style_vectors
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 NAME = "market"
 STYLE_WEIGHT = 0.7
 
@@ -50,6 +51,7 @@ class MarketRequest(CanonicalModel):
     as_of: date | None = None  # yaş, değer ve transfer kesmesi; None = bugün sayılmaz, kesme yok
     max_age: float | None = Field(default=None, gt=0)
     max_value_eur: float | None = Field(default=None, gt=0)
+    min_value_eur: float | None = Field(default=None, gt=0)
 
 
 class MarketCandidate(CanonicalModel):
@@ -69,16 +71,6 @@ class MarketResult(CanonicalModel):
     target_team_id: str
     candidates: tuple[MarketCandidate, ...]
     provenance: Provenance
-
-
-def _latest_values(values: Sequence[MarketValue], as_of: date | None) -> dict[str, MarketValue]:
-    latest: dict[str, MarketValue] = {}
-    for v in values:
-        if as_of is not None and v.date >= as_of:
-            continue
-        if v.player_id not in latest or v.date > latest[v.player_id].date:
-            latest[v.player_id] = v
-    return latest
 
 
 @engines.register(NAME, requires={Capability.EVENTS, Capability.LINEUPS}, version=VERSION)
@@ -111,7 +103,7 @@ def market(
         else {}
     )
     births = {p.player_id: p.birth_date for p in ctx.players}
-    values = _latest_values(ctx.values, request.as_of)
+    values = latest_values(ctx.values, request.as_of)
 
     candidates = []
     for pid in request.candidate_player_ids:
@@ -130,17 +122,22 @@ def market(
         age = None
         if birth is not None and request.as_of is not None:
             age = (request.as_of - birth).days / 365.25
-        value = values[pid].value_eur if pid in values else None
+        value = values.get(pid)
         ok = True
         if request.max_age is not None and age is not None and age > request.max_age:
             ok = False
             reasons.append(f"yaş {age:.0f} > {request.max_age:g} sınırı")
-        if request.max_value_eur is not None:
+        if request.max_value_eur is not None or request.min_value_eur is not None:
             if value is None:
                 reasons.append("piyasa değeri bilinmiyor")
-            elif value > request.max_value_eur:
+            elif request.max_value_eur is not None and value > request.max_value_eur:
                 ok = False
                 reasons.append(f"değer {value / 1e6:.1f} M€ > {request.max_value_eur / 1e6:g} M€")
+            elif request.min_value_eur is not None and value < request.min_value_eur:
+                ok = False
+                reasons.append(
+                    f"değer {value / 1e6:.1f} M€ < {request.min_value_eur / 1e6:g} M€ alt sınırı"
+                )
         candidates.append(
             MarketCandidate(
                 player_id=pid,

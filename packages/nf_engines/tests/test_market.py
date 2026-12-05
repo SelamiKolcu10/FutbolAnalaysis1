@@ -105,6 +105,24 @@ def test_style_and_transfer_proximity_rank_candidates(league: list[MatchData]) -
     assert any("yaş" in r for r in by["z1"].reasons)
 
 
+def test_value_floor_and_unknown_value(league: list[MatchData]) -> None:
+    ctx = MarketContext(values=(MarketValue(player_id="x1", date=date(2017, 7, 1), value_eur=2e6),))
+    result = market(
+        league[:3],
+        MarketRequest(
+            target_team_id="y",
+            candidate_player_ids=("x1", "z1"),
+            as_of=date(2018, 1, 1),
+            min_value_eur=5e6,
+        ),
+        context=ctx,
+    )
+    by = {c.player_id: c for c in result.candidates}
+    assert not by["x1"].passes_filters and any("alt sınır" in r for r in by["x1"].reasons)
+    assert by["z1"].passes_filters  # değeri bilinmiyor → geçer, gerekçeye yazılır
+    assert any("bilinmiyor" in r for r in by["z1"].reasons)
+
+
 def test_unknown_candidate_rejected(league: list[MatchData]) -> None:
     with pytest.raises(ValueError, match="aday"):
         market(league, MarketRequest(target_team_id="y", candidate_player_ids=("nope",)))
