@@ -1068,6 +1068,103 @@
   font-size: var(--text-sm);
 }
 
+/* "Yerine kim oynar?" — kartın ikincil bölümü: vurgu yalnızca bağlantıda. */
+.successors {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-hairline);
+}
+
+.successors__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.successors__title {
+  font-weight: 500;
+  font-size: var(--text-sm);
+}
+
+.successors__head .meta {
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+
+.successors__list {
+  display: grid;
+}
+
+.successor {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  padding-block: var(--space-2);
+}
+
+.successor + .successor {
+  border-top: 1px solid var(--color-hairline);
+}
+
+.successor__rank {
+  grid-row: 1 / span 2;
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
+}
+
+.successor__name {
+  overflow: hidden;
+  font-weight: 500;
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Aynı mevkide aday kalmadıysa başka mevkiden gelen: geri çekilir (mevki metinde yazılı). */
+.successor[data-same="false"] .successor__name {
+  color: var(--color-ink-secondary);
+  font-weight: 400;
+}
+
+.successor__detail {
+  grid-column: 2;
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--color-ink-secondary);
+}
+
+.successor__seen {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  align-self: center;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--color-ink-secondary);
+  white-space: nowrap;
+}
+
+.successors__observed {
+  display: grid;
+  gap: 2px;
+}
+
+.successors__names {
+  font-size: var(--text-sm);
+}
+
+.successors__note {
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--color-ink-muted);
+}
+
 .net-node__dot--removed {
   fill: var(--color-surface);
   stroke: var(--color-highlight);

@@ -80,7 +80,21 @@ const fake: ApiClient = {
       metrics: ["pass_volume", "global_efficiency", "clustering", "algebraic_connectivity"],
       baseline: { pass_volume: 500, global_efficiency: 0.5, clustering: 0.4, algebraic_connectivity: 2 },
       players: [
-        { player_id: "p2", player_name: "Jordan Henderson", player_short_name: "J. Henderson", simulated: drop(0.12), observed: null },
+        {
+          player_id: "p2",
+          player_name: "Jordan Henderson",
+          player_short_name: "J. Henderson",
+          simulated: drop(0.12),
+          observed: null,
+          replacement: {
+            likely: [
+              { player_id: "p3", player_name: "James Milner", player_short_name: "J. Milner", position: "MD", minutes: 1500 },
+              { player_id: "p4", player_name: "Divock Origi", player_short_name: null, position: "FW", minutes: 2100 },
+            ],
+            observed: [{ player_id: "p3", player_name: "James Milner", player_short_name: "J. Milner", matches: 2 }],
+            ambiguous: 1,
+          },
+        },
         {
           player_id: "p1",
           player_name: "Mohamed Salah",
@@ -91,6 +105,7 @@ const fake: ApiClient = {
       ],
       data_version: "d",
       algorithm_version: "1.0.0",
+      replacement_algorithm_version: "1.0.0",
     };
   },
 };
@@ -163,6 +178,26 @@ describe("web paneli", () => {
     expect(router.search()).toContain("oyuncu=p1");
     const card = await screen.findByRole("region", { name: /Mohamed Salah giderse/ });
     expect(within(card).getByText(/4 maç yokken, 30 maç varken/)).toBeTruthy();
+  });
+
+  it("senaryo: yerine kim oynar — olası yedek sırayla, gerçekte oynadığı maçla; yedeği olmayan satırda bölüm yok", async () => {
+    const router = renderAt("/teams/t1/scenario");
+    const card = await screen.findByRole("region", { name: /Jordan Henderson giderse/ });
+    const section = within(card).getByRole("region", { name: "Yerine kim oynar?" });
+    const items = within(section).getAllByRole("listitem");
+    expect(items[0]?.textContent).toContain("J. Milner");
+    expect(items[0]?.textContent).toContain("Orta saha · 1.500 dk");
+    expect(items[0]?.textContent).toContain("Gerçekte 2 maç");
+    expect(items[1]?.textContent).toContain("Origi");
+    expect(items[1]?.textContent).not.toContain("Gerçekte");
+    expect(within(items[0]!).getByRole("link").getAttribute("href")).toBe("/players/p3?takim=t1&faz=in_possession");
+    expect(within(section).getByText("3 yokluk maçı; 2 maçta yerine geçen belli")).toBeTruthy();
+
+    const roster = within(document.querySelector("ol.roster") as HTMLElement).getAllByRole("listitem");
+    fireEvent.click(within(roster[1]!).getByRole("button"));
+    expect(router.search()).toContain("oyuncu=p1");
+    const salah = await screen.findByRole("region", { name: /Mohamed Salah giderse/ });
+    expect(within(salah).queryByRole("region", { name: "Yerine kim oynar?" })).toBeNull();
   });
 
   it("senaryo sonucu olmayan takım için boş durum", async () => {

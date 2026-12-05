@@ -27,6 +27,7 @@ import { Link, useParams, useSearchParams } from "react-router";
 import { ChangeBar } from "../components/ChangeBar";
 import { Crumbs } from "../components/Crumbs";
 import { PassNetworkChart } from "../components/PassNetworkChart";
+import { ReplacementPanel } from "../components/ReplacementPanel";
 import { EmptyState, ErrorState, PageSkeleton } from "../components/States";
 import { useDocumentTitle, useMediaQuery } from "../platform/hooks";
 import { playerHref, teamHref } from "../app/links";
@@ -331,6 +332,7 @@ function ImpactCard({
           );
         })}
       </dl>
+      <ReplacementPanel player={player} position={profile?.position} teamId={teamId} phase={PHASE} />
       <Link className="btn btn--secondary" to={playerHref(player.player_id, teamId, PHASE)}>
         Rol kartını aç <ArrowRight aria-hidden="true" />
       </Link>
