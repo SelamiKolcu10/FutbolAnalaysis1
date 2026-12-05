@@ -74,8 +74,31 @@ const fake: ApiClient = {
   ],
   teamProfiles: async () => [prof("p1", "Mohamed Salah", 0.08), prof("p2", "Jordan Henderson", 0.12)],
   playerProfiles: async (id: string) => {
+    if (id === "p1") {
+      const p = prof("p1", "Mohamed Salah", 0.08);
+      return [p, { ...p, phase_group: "set_piece" }];
+    }
     throw new ApiError(404, `oyuncu profili bulunamadı: ${id}`);
   },
+  playerSimilar: async (id: string) =>
+    id !== "p1"
+      ? []
+      : [
+          {
+            player_id: "p1",
+            phase_group: "in_possession",
+            method: "simrank",
+            ranking: [
+              { rank: 1, player_id: "p9", team_id: "t2", player_name: "Raheem Sterling",
+                player_short_name: "R. Sterling", score: 0.98 },
+              { rank: 2, player_id: "p8", team_id: "t1", player_name: "Sadio Mané",
+                player_short_name: null, score: 0.97 },
+            ],
+            data_version: "d",
+            algorithm_version: "1.0.0+1.1.0",
+            provenance_key: "k",
+          },
+        ],
   teamImpact: async (teamId: string) => {
     if (teamId !== "t1") throw new ApiError(404, `takım etki sonucu bulunamadı: ${teamId}`);
     const drop = (ge: number) => ({ pass_volume: 0.3, global_efficiency: ge, clustering: 0.01, algebraic_connectivity: 0.05 });
@@ -244,6 +267,22 @@ describe("web paneli", () => {
     renderAt("/teams/t1?oyuncu=p1");
     const link = await screen.findByRole("link", { name: /Giderse ne olur/ });
     expect(link.getAttribute("href")).toBe("/teams/t1/scenario?oyuncu=p1");
+  });
+
+  it("oyuncu sayfası: benzer roller takım adıyla, sınırlı güven notuyla; rol kartına bağlantı", async () => {
+    renderAt("/players/p1?takim=t1&faz=in_possession");
+    const section = await screen.findByRole("region", { name: "Benzer roller" });
+    const items = await within(section).findAllByRole("listitem");
+    expect(items[0]?.textContent).toContain("R. Sterling");
+    expect(items[0]?.textContent).toContain("Manchester City");
+    expect(within(items[0]!).getByRole("link").getAttribute("href")).toBe("/players/p9?takim=t2&faz=in_possession");
+    expect(section.textContent).toContain("transfer önerisi değildir");
+    expect(section.textContent).toContain("%79");
+  });
+
+  it("oyuncu sayfası: fazda benzerlik sonucu yoksa nedenini söyler", async () => {
+    renderAt("/players/p1?takim=t1&faz=set_piece");
+    expect(await screen.findByText(/en az 900 dakika/)).toBeTruthy();
   });
 
   it("bilinmeyen oyuncu için bulunamadı durumu gösterir", async () => {

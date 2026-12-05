@@ -892,6 +892,33 @@
   font-size: var(--text-sm);
 }
 
+/* Benzer roller: liste ve doğrulama notu; geniş ekranda yan yana. */
+.similar {
+  margin-top: var(--space-5);
+}
+
+.similar__body {
+  display: grid;
+  gap: var(--space-3) var(--space-6);
+  margin-top: var(--space-2);
+}
+
+@media (min-width: 768px) {
+  .similar__body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.similar__level {
+  padding: 2px var(--space-2);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--color-ink-secondary);
+}
+
 .provenance {
   margin-top: var(--space-5);
   font-size: var(--text-xs);

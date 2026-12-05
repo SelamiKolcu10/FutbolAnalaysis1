@@ -18,6 +18,7 @@ import { useId, useMemo } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { Crumbs } from "../components/Crumbs";
 import { parsePhase, PhaseTabs } from "../components/PhaseTabs";
+import { SimilarPanel } from "../components/SimilarPanel";
 import { EmptyState, ErrorState, PageSkeleton } from "../components/States";
 import { ZoneHeatmap } from "../components/ZoneHeatmap";
 import { useDocumentTitle, useMediaQuery } from "../platform/hooks";
@@ -171,6 +172,8 @@ export function PlayerPage() {
               />
             </section>
           </div>
+
+          <SimilarPanel playerId={playerId} phase={phase} />
 
           <p className="provenance">
             Rol profili algoritması {profile.algorithm_version} · veri sürümü {profile.data_version}
