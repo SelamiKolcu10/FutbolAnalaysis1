@@ -4,6 +4,9 @@
 Simüle etki yapısal bağımlılıktır (oyuncu sezon pas ağından çıkarılınca metriğin göreli düşüşü);
 gözlenen etki oyuncunun gerçekten yok olduğu maçlardan, maç sayısıyla birlikte okunmalıdır
 (Faz 3: ikisi arasında Spearman ≈ +0.16). İkisi tek skora indirgenmez.
+
+Her oyuncuya `replacements` koleksiyonundan (replacement motoru) "yerine kim oynar?" eklenir:
+kurala göre olası yedek ve gözlenen gerçek yedek. Satır yoksa `None`.
 """
 
 from typing import Any
@@ -15,11 +18,34 @@ from nf_engines.irreplaceability import TEAM_METRICS, PlayerImpact
 from nf_storage.protocols import ResultStore
 
 COLLECTION = "impacts"
+REPLACEMENTS = "replacements"
+
+
+class NamedPlayer(BaseModel):
+    player_id: str
+    player_name: str
+    player_short_name: str | None = None
+
+
+class ReplacementCandidateOut(NamedPlayer):
+    position: str | None
+    minutes: float  # takımdaki sezon dakikası
+
+
+class ObservedReplacementOut(NamedPlayer):
+    matches: int  # oyuncu yokken ilk 11'e girdiği maç
+
+
+class ReplacementOut(BaseModel):
+    likely: list[ReplacementCandidateOut]  # kural sırası: aynı mevki, sonra dakika
+    observed: list[ObservedReplacementOut]  # çok maçtan aza
+    ambiguous: int  # yedeği belirlenemeyen yokluk maçı
 
 
 class PlayerImpactOut(PlayerImpact):
     player_name: str
     player_short_name: str | None = None
+    replacement: ReplacementOut | None = None
 
 
 class TeamImpactOut(BaseModel):
@@ -30,6 +56,7 @@ class TeamImpactOut(BaseModel):
     players: list[PlayerImpactOut]  # düzenli oyuncular, ada göre (sıralama istemcide, metriğe göre)
     data_version: str
     algorithm_version: str
+    replacement_algorithm_version: str | None = None  # yedek satırı yoksa None
 
 
 class ImpactService:
@@ -44,8 +71,19 @@ class ImpactService:
             return None
         first = rows[0]
         baseline: dict[str, float] = dict(first["baseline"])
+        replacements = {
+            r["player_id"]: r for r in self.store.read(REPLACEMENTS, {"team_id": team_id})
+        }
         players = sorted(
-            (PlayerImpactOut.model_validate(_player_fields(r)) for r in rows),
+            (
+                PlayerImpactOut.model_validate(
+                    {
+                        **_player_fields(r),
+                        "replacement": _replacement_fields(replacements.get(r["player_id"])),
+                    }
+                )
+                for r in rows
+            ),
             key=lambda p: (p.player_name, p.player_id),
         )
         return TeamImpactOut(
@@ -56,9 +94,18 @@ class ImpactService:
             players=players,
             data_version=first["data_version"],
             algorithm_version=first["algorithm_version"],
+            replacement_algorithm_version=next(
+                (r["algorithm_version"] for r in replacements.values()), None
+            ),
         )
 
 
 def _player_fields(row: dict[str, Any]) -> dict[str, Any]:
     keys = ("player_id", "player_name", "player_short_name", "simulated", "observed")
     return {k: row.get(k) for k in keys}
+
+
+def _replacement_fields(row: dict[str, Any] | None) -> dict[str, Any] | None:
+    if row is None:
+        return None
+    return {k: row.get(k) for k in ("likely", "observed", "ambiguous")}

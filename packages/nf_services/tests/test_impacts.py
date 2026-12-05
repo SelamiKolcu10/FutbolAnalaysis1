@@ -53,3 +53,49 @@ def test_team_impact_round_trips_nested_rows(tmp_path: Path) -> None:
 def test_team_impact_none_when_missing(tmp_path: Path) -> None:
     service = ImpactService(ResultParquetStore(tmp_path, tenant_id="club_a"))
     assert service.team_impact("t1") is None
+
+
+def _replacement(player: str, team: str) -> dict[str, Any]:
+    return {
+        "team_id": team,
+        "player_id": player,
+        "position": "MD",
+        "likely": [
+            {
+                "player_id": "e",
+                "player_name": "Eli Ek",
+                "player_short_name": "E. Ek",
+                "position": "MD",
+                "minutes": 130.0,
+            }
+        ],
+        "observed": [],
+        "ambiguous": 2,
+        "data_version": "dv",
+        "algorithm_version": "1.0.0",
+        "provenance_key": "k",
+    }
+
+
+def test_team_impact_attaches_replacements_by_player(tmp_path: Path) -> None:
+    store = ResultParquetStore(tmp_path, tenant_id="club_a")
+    store.write("impacts", [_row("a", "t1", None), _row("b", "t1", None)])
+    store.write("replacements", [_replacement("a", "t1"), _replacement("a", "t2")])
+    impact = ImpactService(store).team_impact("t1")
+    assert impact is not None
+    a, b = impact.players
+    assert a.replacement is not None
+    assert [c.player_name for c in a.replacement.likely] == ["Eli Ek"]
+    assert a.replacement.likely[0].minutes == 130.0
+    assert a.replacement.observed == [] and a.replacement.ambiguous == 2
+    assert b.replacement is None  # yedek satırı yok
+    assert impact.replacement_algorithm_version == "1.0.0"
+
+
+def test_team_impact_without_replacements_collection(tmp_path: Path) -> None:
+    store = ResultParquetStore(tmp_path, tenant_id="club_a")
+    store.write("impacts", [_row("a", "t1", None)])
+    impact = ImpactService(store).team_impact("t1")
+    assert impact is not None
+    assert impact.players[0].replacement is None
+    assert impact.replacement_algorithm_version is None

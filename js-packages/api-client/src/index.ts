@@ -14,6 +14,9 @@ export type Triangle = Schemas["Triangle"];
 export type TeamImpactOut = Schemas["TeamImpactOut"];
 export type PlayerImpactOut = Schemas["PlayerImpactOut"];
 export type ObservedImpact = Schemas["ObservedImpact"];
+export type ReplacementOut = Schemas["ReplacementOut"];
+export type ReplacementCandidateOut = Schemas["ReplacementCandidateOut"];
+export type ObservedReplacementOut = Schemas["ObservedReplacementOut"];
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 

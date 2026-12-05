@@ -156,6 +156,17 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /** ObservedReplacementOut */
+        ObservedReplacementOut: {
+            /** Player Id */
+            player_id: string;
+            /** Player Name */
+            player_name: string;
+            /** Player Short Name */
+            player_short_name?: string | null;
+            /** Matches */
+            matches: number;
+        };
         /**
          * PhaseGroup
          * @description Profil blokları. Fazlar aksiyonu yapan takımın bakış açısındandır (nf_enrich.phases).
@@ -182,6 +193,29 @@ export interface components {
             player_name: string;
             /** Player Short Name */
             player_short_name?: string | null;
+            replacement?: components["schemas"]["ReplacementOut"] | null;
+        };
+        /** ReplacementCandidateOut */
+        ReplacementCandidateOut: {
+            /** Player Id */
+            player_id: string;
+            /** Player Name */
+            player_name: string;
+            /** Player Short Name */
+            player_short_name?: string | null;
+            /** Position */
+            position: string | null;
+            /** Minutes */
+            minutes: number;
+        };
+        /** ReplacementOut */
+        ReplacementOut: {
+            /** Likely */
+            likely: components["schemas"]["ReplacementCandidateOut"][];
+            /** Observed */
+            observed: components["schemas"]["ObservedReplacementOut"][];
+            /** Ambiguous */
+            ambiguous: number;
         };
         /**
          * RoleProfileOut
@@ -255,6 +289,8 @@ export interface components {
             data_version: string;
             /** Algorithm Version */
             algorithm_version: string;
+            /** Replacement Algorithm Version */
+            replacement_algorithm_version?: string | null;
         };
         /** TeamOut */
         TeamOut: {

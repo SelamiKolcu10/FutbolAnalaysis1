@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "netfootball API",
-    "version": "0.3.0"
+    "version": "0.4.0"
   },
   "paths": {
     "/v1/health": {
@@ -393,6 +393,40 @@
         ],
         "title": "ObservedImpact"
       },
+      "ObservedReplacementOut": {
+        "properties": {
+          "player_id": {
+            "type": "string",
+            "title": "Player Id"
+          },
+          "player_name": {
+            "type": "string",
+            "title": "Player Name"
+          },
+          "player_short_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Player Short Name"
+          },
+          "matches": {
+            "type": "integer",
+            "title": "Matches"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player_id",
+          "player_name",
+          "matches"
+        ],
+        "title": "ObservedReplacementOut"
+      },
       "PhaseGroup": {
         "type": "string",
         "enum": [
@@ -458,6 +492,16 @@
               }
             ],
             "title": "Player Short Name"
+          },
+          "replacement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReplacementOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -469,6 +513,81 @@
           "player_name"
         ],
         "title": "PlayerImpactOut"
+      },
+      "ReplacementCandidateOut": {
+        "properties": {
+          "player_id": {
+            "type": "string",
+            "title": "Player Id"
+          },
+          "player_name": {
+            "type": "string",
+            "title": "Player Name"
+          },
+          "player_short_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Player Short Name"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "minutes": {
+            "type": "number",
+            "title": "Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player_id",
+          "player_name",
+          "position",
+          "minutes"
+        ],
+        "title": "ReplacementCandidateOut"
+      },
+      "ReplacementOut": {
+        "properties": {
+          "likely": {
+            "items": {
+              "$ref": "#/components/schemas/ReplacementCandidateOut"
+            },
+            "type": "array",
+            "title": "Likely"
+          },
+          "observed": {
+            "items": {
+              "$ref": "#/components/schemas/ObservedReplacementOut"
+            },
+            "type": "array",
+            "title": "Observed"
+          },
+          "ambiguous": {
+            "type": "integer",
+            "title": "Ambiguous"
+          }
+        },
+        "type": "object",
+        "required": [
+          "likely",
+          "observed",
+          "ambiguous"
+        ],
+        "title": "ReplacementOut"
       },
       "RoleProfileOut": {
         "properties": {
@@ -675,6 +794,17 @@
           "algorithm_version": {
             "type": "string",
             "title": "Algorithm Version"
+          },
+          "replacement_algorithm_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replacement Algorithm Version"
           }
         },
         "type": "object",

@@ -149,14 +149,58 @@ def test_team_impact_and_404(client: TestClient, tmp_path: Path) -> None:
             "player_short_name": "H.",
             "simulated": {"pass_volume": 0.3},
             "observed": None,
+            "replacement": None,
         }
     ]
+    assert body["replacement_algorithm_version"] is None
     assert client.get("/v1/teams/wyscout:99/impact", headers=A).status_code == 404
     # başka kiracı aynı takımı görmez
     assert (
         client.get("/v1/teams/wyscout:10/impact", headers={"X-Tenant-Id": "club_b"}).status_code
         == 404
     )
+
+
+def test_team_impact_includes_replacement(client: TestClient, tmp_path: Path) -> None:
+    store = ResultParquetStore(tmp_path, tenant_id="club_a")
+    base = {"team_id": "wyscout:10", "player_id": "wyscout:1"}
+    meta = {"data_version": "dv", "algorithm_version": "1.0.0", "provenance_key": "k"}
+    store.write(
+        "impacts",
+        [
+            {
+                **base,
+                **meta,
+                "phase_group": "in_possession",
+                "player_name": "Hub",
+                "player_short_name": None,
+                "simulated": {"pass_volume": 0.3},
+                "observed": None,
+                "baseline": {"pass_volume": 500.0},
+            }
+        ],
+    )
+    candidate = {"player_id": "wyscout:2", "player_name": "Yedek", "player_short_name": None}
+    store.write(
+        "replacements",
+        [
+            {
+                **base,
+                **meta,
+                "position": "MD",
+                "likely": [{**candidate, "position": "MD", "minutes": 600.0}],
+                "observed": [{**candidate, "matches": 3}],
+                "ambiguous": 1,
+            }
+        ],
+    )
+    body = client.get("/v1/teams/wyscout:10/impact", headers=A).json()
+    assert body["replacement_algorithm_version"] == "1.0.0"
+    assert body["players"][0]["replacement"] == {
+        "likely": [{**candidate, "position": "MD", "minutes": 600.0}],
+        "observed": [{**candidate, "matches": 3}],
+        "ambiguous": 1,
+    }
 
 
 def test_meta_describes_pitch_and_grid(client: TestClient) -> None:
