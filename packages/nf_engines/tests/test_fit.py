@@ -141,3 +141,15 @@ def test_departing_player_must_belong_to_target(league: list[MatchData]) -> None
                 mapping_min_minutes=90,
             ),
         )
+
+
+def test_placement_exposes_networks(league: list[MatchData]) -> None:
+    from nf_engines.fit import placement
+
+    req = FitRequest(
+        target_team_id="t", departing_player_id="d", candidate_player_id="c", mapping_min_minutes=90
+    )
+    placed = placement(league, req)
+    assert "d" in placed.full.node_ids() and "d" not in placed.with_candidate.node_ids()
+    assert "c" in placed.with_candidate.node_ids()
+    assert placed.source_team_id == "s"

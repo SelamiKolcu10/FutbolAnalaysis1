@@ -119,7 +119,30 @@ def window_moves(
     return arrivals, departures
 
 
-def _after(matches: Sequence[MatchData], arrival: Arrival) -> tuple[float, float]:
+def slot_for(
+    arrival: Arrival,
+    similarity: SimilarityResult,
+    departures: Sequence[Departure],
+    past: Sequence[MatchData],
+    min_minutes: float,
+) -> tuple[str, float] | None:
+    """Gelen oyuncunun dolduracağı boşluk: rolüne en benzer ayrılan; ayrılan yoksa kesme öncesi
+    en benzer düzenli oyuncu (≥ `min_minutes`, kaleci hariç). (oyuncu, benzerlik) döner."""
+    team = arrival.to_team_id
+    regular = set(
+        PlayerSummary(team_matches(past, team), team_id=team).eligible(
+            min_minutes, exclude_goalkeepers=True
+        )
+    )
+    gone = {d.player_id for d in departures if d.team_id == team}
+    ranking = similarity.ranking  # benzerliğe göre azalan
+    slots = [s for s in ranking if s.player_id in gone] or [
+        s for s in ranking if s.player_id in regular
+    ]
+    return (slots[0].player_id, slots[0].score) if slots else None
+
+
+def performance_after(matches: Sequence[MatchData], arrival: Arrival) -> tuple[float, float]:
     own = [
         md
         for md in team_matches(matches, arrival.to_team_id)
@@ -210,17 +233,10 @@ def transfer_backtest(
         if arr.player_id not in sims:
             continue
         team = arr.to_team_id
-        regular = set(
-            PlayerSummary(team_matches(past, team), team_id=team).eligible(
-                min_minutes_before, exclude_goalkeepers=True
-            )
-        )
-        gone = {d.player_id for d in departures if d.team_id == team}
-        scores = {s.player_id: s.score for s in sims[arr.player_id].ranking}
-        slots = [p for p in scores if p in gone] or [p for p in scores if p in regular]
-        if not slots:
+        found = slot_for(arr, sims[arr.player_id], departures, past, min_minutes_before)
+        if found is None:
             continue
-        slot = slots[0]  # ranking benzerliğe göre azalan
+        slot, slot_score = found
         f = fit(
             past,
             FitRequest(
@@ -230,14 +246,14 @@ def transfer_backtest(
                 mapping_min_minutes=mapping_min_minutes,
             ),
         )
-        share, pr = _after(matches, arr)
+        share, pr = performance_after(matches, arr)
         arrival_outcomes.append(
             ArrivalOutcome(
                 player_id=arr.player_id,
                 to_team_id=team,
                 slot_player_id=slot,
                 fit_score=f.score,
-                similarity_to_slot=scores[slot],
+                similarity_to_slot=slot_score,
                 minutes_share_after=share,
                 pagerank_rel_after=pr,
             )

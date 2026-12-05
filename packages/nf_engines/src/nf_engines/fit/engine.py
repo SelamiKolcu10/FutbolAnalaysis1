@@ -11,6 +11,7 @@
 """
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 
 import numpy as np
 from pydantic import Field
@@ -112,8 +113,20 @@ def _merged(graph: Graph, node: str) -> dict[str, float]:
     return out
 
 
-@engines.register(NAME, requires={Capability.EVENTS, Capability.LINEUPS}, version=VERSION)
-def fit(matches: Sequence[MatchData], request: FitRequest) -> FitResult:
+@dataclass(frozen=True)
+class Placement:
+    """Yerleştirmenin ara ürünleri: maç başı hedef ağı, giden çıkmış ağ, aday eklenmiş ağ."""
+
+    full: Graph
+    without_departing: Graph
+    with_candidate: Graph
+    mapping: dict[str, str]
+    source_team_id: str
+    data_version: str
+
+
+def placement(matches: Sequence[MatchData], request: FitRequest) -> Placement:
+    """Adayı hedef ağa yerleştirir (modül belgesindeki 1–3. adımlar)."""
     target, d, c = request.target_team_id, request.departing_player_id, request.candidate_player_id
     phases = phases_of(request.phase_group)
     own = team_matches(matches, target)
@@ -177,6 +190,21 @@ def fit(matches: Sequence[MatchData], request: FitRequest) -> FitResult:
             + tuple(Edge(source=s, target=t, weight=w) for (s, t), w in sorted(added.items())),
         }
     )
+    return Placement(
+        full=full,
+        without_departing=without_d,
+        with_candidate=with_c,
+        mapping=dict(sorted(mapping.items())),
+        source_team_id=source,
+        data_version=data_version_of(list(own) + list(source_own)),
+    )
+
+
+@engines.register(NAME, requires={Capability.EVENTS, Capability.LINEUPS}, version=VERSION)
+def fit(matches: Sequence[MatchData], request: FitRequest) -> FitResult:
+    target, d, c = request.target_team_id, request.departing_player_id, request.candidate_player_id
+    placed = placement(matches, request)
+    full, without_d, with_c = placed.full, placed.without_departing, placed.with_candidate
 
     recovery = {}
     for name in request.metrics:
@@ -203,16 +231,16 @@ def fit(matches: Sequence[MatchData], request: FitRequest) -> FitResult:
         target_team_id=target,
         departing_player_id=d,
         candidate_player_id=c,
-        source_team_id=source,
+        source_team_id=placed.source_team_id,
         phase_group=request.phase_group,
         recovery=recovery,
         score=score,
-        mapping=dict(sorted(mapping.items())),
+        mapping=placed.mapping,
         formed_links=tuple(LinkWeight(player_id=p, weight=w) for p, w in formed),
         restored_links=tuple(restored),
         broken_links=tuple(broken),
         provenance=Provenance(
-            data_version=data_version_of(list(own) + list(source_own)),
+            data_version=placed.data_version,
             algorithm=NAME,
             algorithm_version=VERSION,
             params=request.model_dump(mode="json"),

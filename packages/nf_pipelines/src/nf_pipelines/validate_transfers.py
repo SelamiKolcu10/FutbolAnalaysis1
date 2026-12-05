@@ -1,0 +1,125 @@
+"""Transfer geriye dönük testi (Faz 4 çıkış koşulu): devre arası transferleri, sistemin kesme
+anındaki önerileriyle karşılaştırır.
+
+Kullanım:
+    uv run python -m nf_pipelines.validate_transfers --as-of 2018-01-01
+
+Çıktı: `<out>/transfer_backtest.{md,json}` ve deney kaydına bir satır.
+"""
+
+import argparse
+import json
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+
+from nf_engines.common import data_version_of
+from nf_engines.recommendation.engine import VERSION as REC_VERSION
+from nf_pipelines.names import load_names
+from nf_storage.canonical import CanonicalParquetStore
+from nf_storage.experiments import ExperimentLog
+from nf_validation.transfer_backtest import TransferBacktest, transfer_backtest
+
+
+def report(bt: TransferBacktest, names: dict[str, str], teams: dict[str, str]) -> str:
+    def n(pid: str | None) -> str:
+        return names.get(pid, pid) if pid else "—"
+
+    s = bt.summary
+    ks = sorted(int(k.split("@")[1]) for k in s if k.startswith("recommendation_hit@"))
+    lines = [
+        f"## Transfer geriye dönük testi (kesme {bt.as_of.date()})",
+        "",
+        f"Sorgu (takım, ayrılan): {s['queries']:.0f} · gelen oyuncu: {s['arrivals']:.0f}",
+        "",
+        "| Ölçüt | " + " | ".join(f"Hit@{k}" for k in ks) + " | MRR |",
+        "| --- | " + " | ".join("---:" for _ in ks) + " | ---: |",
+    ]
+    for kind, label in (
+        ("recommendation", "Öneri (kısa liste)"),
+        ("similarity", "Benzerlik"),
+        ("random", "Rastgele"),
+    ):
+        hits = " | ".join(f"{s.get(f'{kind}_hit@{k}', 0.0):.3f}" for k in ks)
+        mrr = f"{s[f'{kind}_mrr']:.3f}" if f"{kind}_mrr" in s else "—"
+        lines.append(f"| {label} | {hits} | {mrr} |")
+    lines += [
+        "",
+        f"Benzerlik havuzunda medyan yüzdelik sıra: {s.get('similarity_median_percentile', 1):.3f}",
+        "",
+        "| Takım | Ayrılan | Gelen(ler) | En iyi gelen | Benzerlik sırası / havuz | Öneri sırası |",
+        "| --- | --- | --- | --- | ---: | ---: |",
+    ]
+    for q in bt.queries:
+        sim = f"{q.similarity_rank} / {q.pool_size}" if q.similarity_rank else f"— / {q.pool_size}"
+        lines.append(
+            f"| {teams.get(q.team_id, q.team_id)} | {n(q.departing_player_id)} | "
+            f"{', '.join(n(a) for a in q.arrivals)} | {n(q.best_arrival)} | {sim} | "
+            f"{q.recommendation_rank or 'ıska'} |"
+        )
+    lines += [
+        "",
+        "### Uyum skoru ve sonraki performans",
+        "",
+        "| Gelen | Takım | Boşluk | Uyum | Benzerlik | Dakika payı | Göreli PageRank |",
+        "| --- | --- | --- | ---: | ---: | ---: | ---: |",
+    ]
+    for a in sorted(bt.arrivals, key=lambda a: -a.fit_score):
+        lines.append(
+            f"| {n(a.player_id)} | {teams.get(a.to_team_id, a.to_team_id)} | "
+            f"{n(a.slot_player_id)} | {a.fit_score:.2f} | {a.similarity_to_slot:.3f} | "
+            f"{a.minutes_share_after:.2f} | {a.pagerank_rel_after:.2f} |"
+        )
+    lines += [
+        "",
+        "| Spearman | Dakika payı | Göreli PageRank |",
+        "| --- | ---: | ---: |",
+        f"| Uyum skoru | {s['spearman_fit_minutes_share']:+.3f} | "
+        f"{s['spearman_fit_pagerank_rel']:+.3f} |",
+        f"| Benzerlik (boşluğa) | {s['spearman_similarity_minutes_share']:+.3f} | "
+        f"{s['spearman_similarity_pagerank_rel']:+.3f} |",
+    ]
+    return "\n".join(lines)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--canonical", type=Path, default=Path("data/canonical"))
+    parser.add_argument("--tenant", default="public")
+    parser.add_argument("--as-of", default="2018-01-01")
+    parser.add_argument("--out", type=Path, default=Path("data/out/validation/transfers"))
+    parser.add_argument("--experiments", type=Path, default=Path("data/experiments"))
+    parser.add_argument("--min-minutes-before", type=float, default=450.0)
+    parser.add_argument("--shortlist", type=int, default=40)
+    args = parser.parse_args(argv)
+
+    store = CanonicalParquetStore(args.canonical, tenant_id=args.tenant)
+    matches = store.read_all_match_data()
+    as_of = datetime.fromisoformat(args.as_of).replace(tzinfo=UTC)
+    bt = transfer_backtest(
+        matches, as_of=as_of, min_minutes_before=args.min_minutes_before, shortlist=args.shortlist
+    )
+    _, names, teams = load_names(store)
+    text = report(bt, names, teams)
+    args.out.mkdir(parents=True, exist_ok=True)
+    (args.out / "transfer_backtest.md").write_text(text + "\n", encoding="utf-8")
+    (args.out / "transfer_backtest.json").write_text(
+        json.dumps(bt.model_dump(mode="json"), ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    print(text)
+    ExperimentLog(args.experiments, tenant_id=args.tenant).log(
+        "transfer_backtest",
+        data_version=data_version_of(matches),
+        versions={"recommendation": REC_VERSION},
+        params={
+            "as_of": args.as_of,
+            "min_minutes_before": args.min_minutes_before,
+            "shortlist": args.shortlist,
+        },
+        metrics=bt.summary,
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
