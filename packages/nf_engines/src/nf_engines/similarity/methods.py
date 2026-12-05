@@ -36,12 +36,19 @@ def cosine(x: Matrix) -> Matrix:
     return result
 
 
-@methods.register("simrank", version="1.0.0")
+@methods.register("simrank", version="1.1.0")
 def simrank(
-    space: SampleSpace, importance_factor: float = 0.8, max_iterations: int = 100
+    space: SampleSpace,
+    importance_factor: float = 0.8,
+    max_iterations: int = 100,
+    normalized: bool = True,
 ) -> Matrix:
-    """Ağırlıklı SimRank: benzer bölgelerde (ağırlık payıyla) oynayan oyuncular benzerdir."""
-    ids, sim = simrank_matrix(space.graph, importance_factor, max_iterations)
+    """Ağırlıklı SimRank: benzer bölgelerde (ağırlık payıyla) oynayan oyuncular benzerdir.
+
+    v1.1.0: varsayılan öz-benzerlikle normalize (bkz. `simrank_matrix`). Ham SimRank kendi
+    kendini bulma testinde hücumda MRR 0.19, normalize 0.51 (Faz 2 planı, sonuçlar).
+    """
+    ids, sim = simrank_matrix(space.graph, importance_factor, max_iterations, normalized=normalized)
     return _restrict(space, ids, sim)
 
 
@@ -50,7 +57,9 @@ def personalized_pagerank(space: SampleSpace, alpha: float = 0.85) -> Matrix:
     """Personalized PageRank, aday ağırlıklı derecesine bölünmüş: π_s(t) / d(t).
 
     Bölme hacim yanlılığını (çok aksiyonlu oyuncu herkese yakın) giderir ve yönsüz grafta
-    simetriktir. Tüm tohumlar için kapalı form: Π = (1 − α)(I − αP)⁻¹.
+    simetriktir. Tüm tohumlar için kapalı form: Π = (1 − α)(I − αP)⁻¹. SimRank'teki gibi
+    öz-benzerlikle normalize etmek burada sonucu kötüleştirdi (köşegeni yeniden başlama
+    kütlesi belirliyor), uygulanmaz.
     """
     ids, adj = adjacency_matrix(space.graph)
     if not ids:

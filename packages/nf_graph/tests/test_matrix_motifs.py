@@ -85,3 +85,20 @@ def test_local_clustering_metric() -> None:
     values = compute("local_clustering", _triangle_plus_tail())
     assert values["d"] == 0.0
     assert values["a"] > 0.0
+
+
+def test_normalized_simrank_removes_concentration_bias() -> None:
+    # q yalnız z1'de; r, p ile aynı dağılımda. Ham SimRank q'yu, normalize r'yi öne koyar.
+    g = Graph.from_edges(
+        [("p", "z1", 6.0), ("p", "z2", 4.0), ("r", "z1", 6.0), ("r", "z2", 4.0), ("q", "z1", 1.0),
+         ("x", "z1", 1.0), ("x", "z2", 1.0)],
+        directed=False,
+    )  # fmt: skip
+    ids, raw = simrank_matrix(g)
+    _, norm = simrank_matrix(g, normalized=True)
+    i = {n: k for k, n in enumerate(ids)}
+    assert norm[i["p"], i["r"]] == pytest.approx(1.0)
+    assert norm[i["p"], i["r"]] > norm[i["p"], i["q"]]
+    assert np.allclose(np.diag(norm), 1.0)
+    assert np.allclose(norm, norm.T)
+    assert raw[i["p"], i["q"]] > raw[i["p"], i["r"]]  # ham: yoğunlaşma yanlılığı
