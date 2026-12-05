@@ -11,8 +11,12 @@ def test_triangle_pairs_outscore_peripheral_pair(lineup_match: Any) -> None:
     lineup = [("a", 0, 90, "MD"), ("b", 0, 90, "MD"), ("c", 0, 90, "MD"), ("d", 45, 90, "MD")]
     opp = [("o1", 0, 90, "MD"), ("o2", 0, 90, "MD")]
     chains = [["a", "b", "c", "a"]] * 5 + [["d", "a"]]
-    ms = [lineup_match(f"m{i}", i, "t", "o", {"t": lineup, "o": opp},
-                       {"t": chains, "o": [["o1", "o2"]]}) for i in range(2)]  # fmt: skip
+    ms = [
+        lineup_match(
+            f"m{i}", i, "t", "o", {"t": lineup, "o": opp}, {"t": chains, "o": [["o1", "o2"]]}
+        )
+        for i in range(2)
+    ]
     r = synergy(ms, SynergyRequest(team_id="t", min_pair_minutes=0))
     by = {p.players: p for p in r.pairs}
     assert set(by) == {("a", "b"), ("a", "c"), ("b", "c"), ("a", "d")}
@@ -26,6 +30,7 @@ def test_triangle_pairs_outscore_peripheral_pair(lineup_match: Any) -> None:
 
 def test_min_pair_minutes_filters(lineup_match: Any) -> None:
     lineup = [("a", 0, 90, "MD"), ("d", 80, 90, "MD")]
-    md = lineup_match("m0", 0, "t", "o", {"t": lineup, "o": [("o1", 0, 90, "MD")]},
-                      {"t": [["d", "a"]]})  # fmt: skip
+    md = lineup_match(
+        "m0", 0, "t", "o", {"t": lineup, "o": [("o1", 0, 90, "MD")]}, {"t": [["d", "a"]]}
+    )
     assert synergy([md], SynergyRequest(team_id="t", min_pair_minutes=30)).pairs == ()

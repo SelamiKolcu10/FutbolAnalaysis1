@@ -74,7 +74,7 @@ def synergy(matches: Sequence[MatchData], request: SynergyRequest) -> SynergyRes
         (
             PairSynergy(
                 players=k, shared_minutes=shared[k], passes_per90=p, triangles_per90=t, score=s
-            )  # fmt: skip
+            )
             for k, p, t, s in zip(keys, per90, tri90, scores, strict=True)
         ),
         key=lambda x: (-x.score, x.players),

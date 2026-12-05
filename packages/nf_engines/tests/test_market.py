@@ -8,8 +8,15 @@ import pytest
 from nf_core import MarketValue, MatchData, Player, Transfer
 from nf_engines.market import MarketContext, MarketRequest, market, observed_transfers
 
-SPOTS = {"x1": (10.0, 10.0), "x2": (20.0, 10.0), "y1": (11.0, 11.0), "y2": (21.0, 12.0),
-         "z1": (90.0, 60.0), "z2": (95.0, 60.0), "m": (15.0, 10.0)}  # fmt: skip
+SPOTS = {
+    "x1": (10.0, 10.0),
+    "x2": (20.0, 10.0),
+    "y1": (11.0, 11.0),
+    "y2": (21.0, 12.0),
+    "z1": (90.0, 60.0),
+    "z2": (95.0, 60.0),
+    "m": (15.0, 10.0),
+}
 
 
 def _m(make: Any, mid: str, day: int, home: str, away: str, extra: dict[str, str]) -> MatchData:
@@ -20,8 +27,15 @@ def _m(make: Any, mid: str, day: int, home: str, away: str, extra: dict[str, str
     def chain(t: str) -> list[list[str]]:
         return [[f"{t}1", f"{t}2"] + (["m"] if extra.get(t) else [])] * 3
 
-    return make(mid, day, home, away, {home: lineup(home), away: lineup(away)},
-                {home: chain(home), away: chain(away)}, spots=SPOTS)  # fmt: skip
+    return make(
+        mid,
+        day,
+        home,
+        away,
+        {home: lineup(home), away: lineup(away)},
+        {home: chain(home), away: chain(away)},
+        spots=SPOTS,
+    )
 
 
 @pytest.fixture
@@ -43,7 +57,7 @@ def test_observed_transfers_from_team_changes(league: list[MatchData]) -> None:
             to_team_id="z",
             date=date(2017, 8, 6),
             source="observed",
-        )  # fmt: skip
+        )
     ]
 
 
@@ -52,11 +66,11 @@ def test_style_and_transfer_proximity_rank_candidates(league: list[MatchData]) -
         players=(
             Player(player_id="x1", name="X1", birth_date=date(1990, 1, 1)),
             Player(player_id="z1", name="Z1", birth_date=date(1985, 1, 1)),
-        ),  # fmt: skip
+        ),
         values=(
             MarketValue(player_id="x1", date=date(2017, 7, 1), value_eur=2e7),
             MarketValue(player_id="x1", date=date(2018, 3, 1), value_eur=9e7),
-        ),  # fmt: skip
+        ),
         transfers=(
             Transfer(
                 player_id="q",
@@ -65,7 +79,7 @@ def test_style_and_transfer_proximity_rank_candidates(league: list[MatchData]) -
                 date=date(2016, 7, 1),
                 source="transfermarkt",
             ),
-        ),  # fmt: skip
+        ),
     )
     result = market(
         league[:3],
@@ -75,7 +89,7 @@ def test_style_and_transfer_proximity_rank_candidates(league: list[MatchData]) -
             as_of=date(2018, 1, 1),
             max_age=31.0,
             max_value_eur=5e7,
-        ),  # fmt: skip
+        ),
         context=ctx,
     )
     by = {c.player_id: c for c in result.candidates}

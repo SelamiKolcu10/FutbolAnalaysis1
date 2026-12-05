@@ -76,15 +76,20 @@ def _scaled(graph: Graph, factor: float) -> Graph:
     return graph.model_copy(
         update={
             "edges": tuple(e.model_copy(update={"weight": e.weight * factor}) for e in graph.edges)
-        }  # fmt: skip
+        }
     )
 
 
 def _zone_vectors(
     matches: Sequence[MatchData], team: str, request: FitRequest
 ) -> dict[str, np.ndarray]:  # type: ignore[type-arg]
-    g = build("player_zone", matches, team_id=team, phases=phases_of(request.phase_group),
-              grid=request.grid)  # fmt: skip
+    g = build(
+        "player_zone",
+        matches,
+        team_id=team,
+        phases=phases_of(request.phase_group),
+        grid=request.grid,
+    )
     zones = {z: i for i, z in enumerate(request.grid.zones())}
     vectors: dict[str, np.ndarray] = {}  # type: ignore[type-arg]
     for e in g.edges:
@@ -135,8 +140,9 @@ def fit(matches: Sequence[MatchData], request: FitRequest) -> FitResult:
         if p not in (d, c) and p in base.node_ids()
     ]
     target_vectors = _zone_vectors(own, target, request)
-    source_vectors = target_vectors if source == target else _zone_vectors(source_own, source,
-                                                                           request)  # fmt: skip
+    source_vectors = (
+        target_vectors if source == target else _zone_vectors(source_own, source, request)
+    )
     mapping: dict[str, str] = {}
 
     def map_player(x: str) -> str | None:
@@ -146,8 +152,10 @@ def fit(matches: Sequence[MatchData], request: FitRequest) -> FitResult:
             if x in base.node_ids() and x in target_summary.minutes:
                 mapping[x] = x
             elif pool and x in source_vectors:
-                mapping[x] = max(pool, key=lambda y: (_cos(source_vectors[x],
-                                 target_vectors.get(y, np.zeros(1))), y))  # fmt: skip
+                mapping[x] = max(
+                    pool,
+                    key=lambda y: (_cos(source_vectors[x], target_vectors.get(y, np.zeros(1))), y),
+                )
             else:
                 return None
         return mapping[x]
@@ -166,9 +174,7 @@ def fit(matches: Sequence[MatchData], request: FitRequest) -> FitResult:
         update={
             "nodes": base.nodes + (Node(node_id=c, kind="player"),),
             "edges": base.edges
-            + tuple(
-                Edge(source=s, target=t, weight=w) for (s, t), w in sorted(added.items())
-            ),  # fmt: skip
+            + tuple(Edge(source=s, target=t, weight=w) for (s, t), w in sorted(added.items())),
         }
     )
 
@@ -187,8 +193,9 @@ def fit(matches: Sequence[MatchData], request: FitRequest) -> FitResult:
     for partner, weight in d_links[: request.top_k]:
         if partner == c:
             continue
-        change = LinkChange(player_id=partner, departing_weight=weight,
-                            candidate_weight=c_links.get(partner, 0.0))  # fmt: skip
+        change = LinkChange(
+            player_id=partner, departing_weight=weight, candidate_weight=c_links.get(partner, 0.0)
+        )
         (restored if change.candidate_weight >= RESTORED_SHARE * weight else broken).append(change)
     formed = sorted(c_links.items(), key=lambda kv: (-kv[1], kv[0]))[: request.top_k]
 

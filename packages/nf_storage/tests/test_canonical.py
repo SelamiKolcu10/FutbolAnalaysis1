@@ -144,7 +144,7 @@ def test_transfers_and_market_values_round_trip(tmp_path: Path) -> None:
             date=date(2018, 1, 31),
             source="transfermarkt",
             fee_eur=7.5e7,
-        ),  # fmt: skip
+        ),
     ]
     values = [MarketValue(player_id="wyscout:1", date=date(2018, 1, 1), value_eur=5e7)]
     store.write("transfers", "tm", transfers)

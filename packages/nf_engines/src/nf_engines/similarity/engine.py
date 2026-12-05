@@ -98,8 +98,9 @@ def _result(
 @engines.register(NAME, requires={Capability.EVENTS, Capability.LINEUPS}, version=VERSION)
 def similar_players(matches: Sequence[MatchData], request: SimilarityRequest) -> SimilarityResult:
     space = _space(matches, request)
-    return _result(matches, request, space, similarity_matrix(space, request.method,
-                                                              **request.params))  # fmt: skip
+    return _result(
+        matches, request, space, similarity_matrix(space, request.method, **request.params)
+    )
 
 
 _SHARED = ("method", "phase_group", "min_minutes", "exclude_goalkeepers", "grid", "params")

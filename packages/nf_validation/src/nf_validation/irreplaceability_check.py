@@ -36,8 +36,9 @@ def correlate(
     ]
     n = len(pairs)
     if n < 3:
-        return CorrelationReport(metric=metric, n=n, spearman=0.0, ci_low=0.0, ci_high=0.0,
-                                 p_value=1.0)  # fmt: skip
+        return CorrelationReport(
+            metric=metric, n=n, spearman=0.0, ci_low=0.0, ci_high=0.0, p_value=1.0
+        )
     x = np.array([s for s, _ in pairs])
     y = np.array([o for _, o in pairs])
     rho = _rho(x, y)

@@ -62,9 +62,10 @@ def test_load_players_and_clubs(tmp_path: Path) -> None:
     assert players[2].birth_date is None
     clubs = load_clubs(_write(tmp_path, "clubs", CLUBS))
     assert clubs[0] == Team(
-        team_id="transfermarkt:31", name="Liverpool Football Club",
+        team_id="transfermarkt:31",
+        name="Liverpool Football Club",
         external_ids={"transfermarkt": "31"},
-    )  # fmt: skip
+    )
 
 
 def test_load_transfers_and_valuations(tmp_path: Path) -> None:
@@ -85,7 +86,7 @@ def test_match_players_by_birth_date_and_name_tokens() -> None:
             player_id="wyscout:2",
             name="Alexis Alejandro Sánchez Sánchez",
             birth_date=date(1988, 12, 19),
-        ),  # fmt: skip
+        ),
         Player(player_id="wyscout:3", name="Someone Else", birth_date=date(1988, 12, 19)),
         Player(player_id="wyscout:4", name="Ali Veli", birth_date=None),
     ]
@@ -99,17 +100,21 @@ def load_players_from_text() -> list[Player]:
         Player(player_id="transfermarkt:3366", name="Virgil van Dijk", birth_date=date(1991, 7, 8)),
         Player(
             player_id="transfermarkt:40433", name="Alexis Sánchez", birth_date=date(1988, 12, 19)
-        ),  # fmt: skip
+        ),
         Player(player_id="transfermarkt:999", name="Ali Veli", birth_date=None),
     ]
 
 
 def test_match_teams_by_normalized_name() -> None:
-    wyscout = [Team(team_id="wyscout:1612", name="Liverpool"),
-               Team(team_id="wyscout:1619", name="Southampton")]  # fmt: skip
-    tm = [Team(team_id="transfermarkt:31", name="Liverpool Football Club"),
-          Team(team_id="transfermarkt:180", name="Southampton FC"),
-          Team(team_id="transfermarkt:5", name="AC Milan")]  # fmt: skip
+    wyscout = [
+        Team(team_id="wyscout:1612", name="Liverpool"),
+        Team(team_id="wyscout:1619", name="Southampton"),
+    ]
+    tm = [
+        Team(team_id="transfermarkt:31", name="Liverpool Football Club"),
+        Team(team_id="transfermarkt:180", name="Southampton FC"),
+        Team(team_id="transfermarkt:5", name="AC Milan"),
+    ]
     assert match_teams(wyscout, tm) == {
         "transfermarkt:31": "wyscout:1612",
         "transfermarkt:180": "wyscout:1619",

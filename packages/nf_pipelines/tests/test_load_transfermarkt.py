@@ -26,10 +26,19 @@ def test_loads_and_maps_to_canonical_ids(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     store = CanonicalParquetStore(tmp_path / "canonical", tenant_id="public")
-    store.write("players", "w", [Player(player_id="wyscout:1", name="Virgil van Dijk",
-                                        birth_date=date(1991, 7, 8))])  # fmt: skip
-    store.write("teams", "w", [Team(team_id="wyscout:1612", name="Liverpool"),
-                               Team(team_id="wyscout:1619", name="Southampton")])  # fmt: skip
+    store.write(
+        "players",
+        "w",
+        [Player(player_id="wyscout:1", name="Virgil van Dijk", birth_date=date(1991, 7, 8))],
+    )
+    store.write(
+        "teams",
+        "w",
+        [
+            Team(team_id="wyscout:1612", name="Liverpool"),
+            Team(team_id="wyscout:1619", name="Southampton"),
+        ],
+    )
     assert main(["--raw", str(raw), "--canonical", str(tmp_path / "canonical")]) == 0
     assert store.read("transfers") == [
         Transfer(
@@ -40,7 +49,7 @@ def test_loads_and_maps_to_canonical_ids(tmp_path: Path) -> None:
             source="transfermarkt",
             fee_eur=84650000.0,
             market_value_eur=40000000.0,
-        )  # fmt: skip
+        )
     ]
     values = store.read("market_values")
     assert len(values) == 1 and values[0].player_id == "wyscout:1"  # type: ignore[attr-defined]

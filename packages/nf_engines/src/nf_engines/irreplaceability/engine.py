@@ -90,8 +90,10 @@ def opponent_strength(matches: Sequence[MatchData]) -> dict[str, float]:
         m = md.match
         if m.home_score is None or m.away_score is None:
             continue
-        for team, d in ((m.home_team_id, m.home_score - m.away_score),
-                        (m.away_team_id, m.away_score - m.home_score)):  # fmt: skip
+        for team, d in (
+            (m.home_team_id, m.home_score - m.away_score),
+            (m.away_team_id, m.away_score - m.home_score),
+        ):
             diff[team] = diff.get(team, 0.0) + d
             games[team] = games.get(team, 0) + 1
     return {t: diff[t] / games[t] for t in diff}
