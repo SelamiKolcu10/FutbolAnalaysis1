@@ -36,6 +36,25 @@ const PHASE_HELP: Record<PhaseGroup, string> = {
 export const phaseLabel = (p: PhaseGroup) => PHASES[p];
 export const phaseHelp = (p: PhaseGroup) => PHASE_HELP[p];
 
+/** Arama anahtarı: Türkçe/İngilizce harf farkları (I/ı/İ) ve aksanlar yok sayılır. */
+export function searchKey(s: string): string {
+  return s
+    .toLocaleLowerCase("tr-TR")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/ı/g, "i")
+    .trim();
+}
+
+export function matchesQuery(text: string, query: string): boolean {
+  return searchKey(text).includes(searchKey(query));
+}
+
+/** Görüntü adı: sağlayıcının kısa adı (örn. "M. Salah"), yoksa soyadı. */
+export function labelName(p: { player_name: string; player_short_name?: string | null }): string {
+  return p.player_short_name?.trim() || shortName(p.player_name);
+}
+
 /** Saha üzerindeki etiket için kısa ad: soyadı (tek kelimelik adlar olduğu gibi). */
 export function shortName(name: string): string {
   const parts = name.trim().split(/\s+/);

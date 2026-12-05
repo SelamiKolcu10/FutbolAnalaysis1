@@ -17,7 +17,9 @@ function wrapper(client: Partial<ApiClient>) {
 
 describe("hook'lar", () => {
   it("useTeams istemciden veri getirir", async () => {
-    const teams = vi.fn(async () => [{ team_id: "t", name: "A", competition_id: "c", players: 1 }]);
+    const teams = vi.fn(async () => [
+      { team_id: "t", name: "A", competition_id: "c", competition_name: "L", season: "s", players: 1 },
+    ]);
     const { result } = renderHook(() => useTeams(), { wrapper: wrapper({ teams }) });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data?.[0]?.name).toBe("A");

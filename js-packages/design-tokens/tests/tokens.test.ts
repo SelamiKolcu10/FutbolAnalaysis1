@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dark, light, sequential, toCssVariables } from "../src";
+import { dark, light, sequential, sequentialRamp, toCssVariables } from "../src";
 
 /** WCAG göreli parlaklık ve kontrast oranı. */
 function luminance(hex: string): number {
@@ -51,7 +51,16 @@ describe("toCssVariables", () => {
     expect(css).toContain("--seq-0: #cde2fb;");
   });
 
-  it("yalnızca renk isteğinde ölçek üretmez", () => {
-    expect(toCssVariables(dark, { withScales: false })).not.toContain("--space");
+  it("yalnızca renk isteğinde ölçek üretmez; koyu ramp ters", () => {
+    const css = toCssVariables(dark, { withScales: false, ramp: sequentialRamp.dark });
+    expect(css).not.toContain("--space");
+    expect(css).toContain("--seq-0: #0d366b;");
+  });
+
+  it("güçlü ramp uçlarındaki etiket okunur (≥4.5:1)", () => {
+    for (const i of [8, 12]) {
+      expect(contrast(light.onSeqStrong, sequentialRamp.light[i]!)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(dark.onSeqStrong, sequentialRamp.dark[i]!)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

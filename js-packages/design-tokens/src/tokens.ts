@@ -22,7 +22,8 @@ export type ColorRole =
   | "highlightText"
   | "danger"
   | "pitchLine"
-  | "focus";
+  | "focus"
+  | "onSeqStrong";
 
 export type Palette = Record<ColorRole, string>;
 
@@ -43,6 +44,7 @@ export const light: Palette = {
   danger: "#b42318",
   pitchLine: "#c3c2b7",
   focus: "#256abf",
+  onSeqStrong: "#ffffff",
 };
 
 export const dark: Palette = {
@@ -62,6 +64,7 @@ export const dark: Palette = {
   danger: "#f97066",
   pitchLine: "#45443f",
   focus: "#86b6ef",
+  onSeqStrong: "#0b0b0b",
 };
 
 /** Sıralı (büyüklük) ramp'i: tek ton, açıktan koyuya (dataviz referans mavi 100→700). */
@@ -80,6 +83,13 @@ export const sequential = [
   "#104281",
   "#0d366b",
 ] as const;
+
+/**
+ * Temaya göre sıralı ramp: indeks 0 = "sıfıra yakın" (yüzeye karışır), son indeks = en güçlü.
+ * Koyu temada ramp ters çevrilir; zayıf değerler koyu zeminde geri çekilir (dataviz kuralı).
+ * Güçlü uçtaki (indeks ≥ 8) hücre üstü metin `onSeqStrong` rengini kullanır.
+ */
+export const sequentialRamp = { light: [...sequential], dark: [...sequential].reverse() } as const;
 
 export const space = { 0: 0, 1: 4, 2: 8, 3: 12, 4: 16, 5: 24, 6: 32, 7: 48, 8: 64 } as const;
 

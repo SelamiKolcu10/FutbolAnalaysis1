@@ -6,11 +6,13 @@ import {
   formatMinutes,
   formatNumber,
   geometry,
+  labelName,
   metricsFor,
   phaseLabel,
   positionLabel,
   shortName,
   teamRank,
+  zoneName,
   zones,
 } from "../src";
 
@@ -66,6 +68,14 @@ describe("saha geometrisi", () => {
     expect(centroid(share, G)).toEqual({ x: 52.5, y: 34 });
   });
 
+  it("bölge adı üçte bir ve koridoru söyler", () => {
+    const z = zones(G);
+    // SPADL: y = 0 hücum eden takımın sağ taç çizgisi
+    expect(zoneName(z[0]!, G)).toBe("Savunma üçte biri · sağ kanat");
+    expect(zoneName(z[23]!, G)).toBe("Hücum üçte biri · sol kanat");
+    expect(zoneName(z[9]!, G)).toBe("Orta üçte bir · sağ iç koridor"); // z2_1
+  });
+
   it("payı olmayan oyuncunun merkezi yok", () => {
     expect(centroid(new Array(24).fill(0), G)).toBeNull();
   });
@@ -84,6 +94,20 @@ describe("pas ağı", () => {
     expect(net.edges).toEqual([{ a: "a", b: "b", weight: 10 }]);
     expect(net.maxWeight).toBe(10);
     expect(net.maxPagerank).toBe(0.3);
+    expect(net.total).toBe(2);
+  });
+
+  it("en çok süre alan N oyuncuyu tutar; seçili oyuncu her zaman dahil", () => {
+    const squad = [
+      profile("a", { minutes: 3000, top_links: [{ player_id: "c", weight: 5 }] }),
+      profile("b", { minutes: 2000 }),
+      profile("c", { minutes: 100 }),
+    ];
+    expect(buildNetwork(squad, G, "in_possession", { limit: 2 }).nodes.map((n) => n.id)).toEqual(["a", "b"]);
+    const withC = buildNetwork(squad, G, "in_possession", { limit: 2, include: "c" });
+    expect(withC.nodes.map((n) => n.id)).toEqual(["a", "b", "c"]);
+    expect(withC.edges).toEqual([{ a: "a", b: "c", weight: 5 }]);
+    expect(withC.total).toBe(3);
   });
 });
 
@@ -118,5 +142,17 @@ describe("biçimlendirme", () => {
     expect(phaseLabel("out_of_possession")).toBe("Savunma");
     expect(shortName("Mohamed Salah")).toBe("Salah");
     expect(shortName("Fernandinho")).toBe("Fernandinho");
+    expect(labelName({ player_name: "Mohamed  Salah Ghaly", player_short_name: "M. Salah" })).toBe("M. Salah");
+    expect(labelName({ player_name: "Roberto Firmino", player_short_name: null })).toBe("Firmino");
+  });
+});
+
+describe("arama", () => {
+  it("I/ı/İ ve aksan farkını yok sayar", async () => {
+    const { matchesQuery } = await import("../src");
+    expect(matchesQuery("Manchester City", "city")).toBe(true);
+    expect(matchesQuery("Manchester City", "CITY")).toBe(true);
+    expect(matchesQuery("İstanbul Başakşehir", "istanbul basak")).toBe(true);
+    expect(matchesQuery("Arsenal", "city")).toBe(false);
   });
 });

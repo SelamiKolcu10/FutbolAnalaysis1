@@ -1,6 +1,9 @@
 import type { MetaOut } from "@nf/api-client";
 
-/** Saha koordinatları kanoniktir: x boyuna (0 = kendi kalesi, takım soldan sağa hücum eder), y enine. */
+/**
+ * Saha koordinatları kanoniktir (SPADL): x boyuna (0 = kendi kalesi, takım soldan sağa hücum eder),
+ * y enine ve yukarı artar; y = 0 hücum eden takımın SAĞ taç çizgisidir.
+ */
 export interface PitchGeometry {
   length: number;
   width: number;
@@ -42,6 +45,16 @@ export function zones(g: PitchGeometry): Zone[] {
     }
   }
   return out;
+}
+
+const THIRDS = ["Savunma üçte biri", "Orta üçte bir", "Hücum üçte biri"];
+const LANES_4 = ["sağ kanat", "sağ iç koridor", "sol iç koridor", "sol kanat"]; // satır 0 = y 0
+
+/** Okunur bölge adı (satır 0 hücum edenin sağ kanadı). */
+export function zoneName(zone: Zone, g: PitchGeometry): string {
+  const third = THIRDS[Math.min(2, Math.floor((zone.col * 3) / g.columns))];
+  const lane = g.rows === 4 ? LANES_4[zone.row] : `şerit ${zone.row + 1}`;
+  return `${third} · ${lane}`;
 }
 
 /** Bölge paylarının ağırlık merkezi (gerçek ortalama konumun yaklaşığı); payı yoksa `null`. */
