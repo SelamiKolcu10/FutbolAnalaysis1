@@ -4,7 +4,8 @@ Kaynaklar (hepsi aynı faz filtresiyle):
 - bölge payları: `player_zone` (pas başlangıcı + pas alma + savunma aksiyonu)
 - merkezilikler, en güçlü bağlantılar, üçgenler: `pass_network`
 - pres: `defensive_chain` (çıkış = baskı yaptı ve arkadaşı kazandı, giriş = baskı sonrası kazandı)
-- hacim ve xT: oyuncunun faz içindeki aksiyonları
+- hacim ve xT: oyuncunun faz içindeki aksiyonları. `xt_per90` standart tanımdır (başarısız
+  hareket 0); nf_enrich'in başarısız harekete verdiği −başlangıç cezası `xt_net_per90`'dadır.
 Sayılar oyuncunun takımdaki toplam dakikasına göre 90 dakikaya normalize edilir.
 """
 
@@ -12,7 +13,15 @@ from collections.abc import Sequence
 
 from pydantic import Field
 
-from nf_core import DEFAULT_GRID, CanonicalModel, Capability, MatchData, PitchGrid, Provenance
+from nf_core import (
+    DEFAULT_GRID,
+    ActionResult,
+    CanonicalModel,
+    Capability,
+    MatchData,
+    PitchGrid,
+    Provenance,
+)
 from nf_engines.common import (
     PhaseGroup,
     PlayerSummary,
@@ -26,7 +35,7 @@ from nf_graph.builders import build
 from nf_graph.metrics import compute
 from nf_graph.metrics.motifs import top_links, triangles_of
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 NAME = "role_profile"
 
 
@@ -65,7 +74,8 @@ class RoleProfile(CanonicalModel):
     triangles: tuple[Triangle, ...]
     press_out_per90: float
     press_in_per90: float
-    xt_per90: float
+    xt_per90: float  # standart xT: yalnızca başarılı hareketler (Singh, socceraction)
+    xt_net_per90: float  # başarısız hareketin −başlangıç cezası dahil (nf_enrich.xt ham değeri)
 
 
 class RoleResult(CanonicalModel):
@@ -105,11 +115,15 @@ def role_profiles(matches: Sequence[MatchData], request: RoleRequest) -> RoleRes
 
     volume: dict[str, int] = {}
     xt: dict[str, float] = {}
+    xt_net: dict[str, float] = {}
     for md in own:
         for a in md.actions:
             if a.team_id == team and a.player_id is not None and a.phase in phases:
                 volume[a.player_id] = volume.get(a.player_id, 0) + 1
-                xt[a.player_id] = xt.get(a.player_id, 0.0) + (a.xt or 0.0)
+                value = a.xt or 0.0
+                xt_net[a.player_id] = xt_net.get(a.player_id, 0.0) + value
+                if a.result is ActionResult.SUCCESS:
+                    xt[a.player_id] = xt.get(a.player_id, 0.0) + value
 
     profiles = []
     for pid in players:
@@ -141,6 +155,7 @@ def role_profiles(matches: Sequence[MatchData], request: RoleRequest) -> RoleRes
                 press_out_per90=per90(press_out.get(pid, 0.0), minutes),
                 press_in_per90=per90(press_in.get(pid, 0.0), minutes),
                 xt_per90=per90(xt.get(pid, 0.0), minutes),
+                xt_net_per90=per90(xt_net.get(pid, 0.0), minutes),
             )
         )
 

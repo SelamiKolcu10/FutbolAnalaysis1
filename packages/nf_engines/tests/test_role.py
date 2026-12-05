@@ -32,6 +32,7 @@ def test_in_possession_profile_by_hand(toy_match: MatchData) -> None:
     assert [(link.player_id, link.weight) for link in p1.top_links] == [("p2", 4.0)]
     assert p1.triangles == ()
     assert p1.xt_per90 == pytest.approx(0.10)
+    assert p1.xt_net_per90 == pytest.approx(0.10)
     assert p1.press_out_per90 == 0.0
     assert result.provenance.algorithm == "role_profile"
     assert result.provenance.params["phase_group"] == "in_possession"
@@ -44,6 +45,15 @@ def test_out_of_possession_press_and_per90(toy_match: MatchData) -> None:
     assert profiles["p1"].press_in_per90 == pytest.approx(1.0)
     assert profiles["p1"].actions_per90 == 1
     assert profiles["p1"].xt_per90 == 0.0
+
+
+def test_failed_move_counts_only_in_net_xt(toy_match: MatchData) -> None:
+    actions = tuple(
+        a.model_copy(update={"xt": -0.2}) if a.action_id == 3 else a for a in toy_match.actions
+    )
+    p2 = _by_player(toy_match.model_copy(update={"actions": actions}), IN)["p2"]
+    assert p2.xt_per90 == pytest.approx(0.05)  # başarılı pas 0.01 + top sürme 0.04
+    assert p2.xt_net_per90 == pytest.approx(-0.15)
 
 
 def test_players_without_actions_and_minutes_filter(toy_match: MatchData) -> None:
