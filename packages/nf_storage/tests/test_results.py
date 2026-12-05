@@ -24,3 +24,15 @@ def test_rejects_path_tricks(tmp_path: Path) -> None:
         ResultParquetStore(tmp_path, tenant_id="../x")
     with pytest.raises(ValueError, match="koleksiyon"):
         ResultParquetStore(tmp_path, tenant_id="t").write("../x", [])
+
+
+def test_read_with_equality_filter(tmp_path: Path) -> None:
+    store = ResultParquetStore(tmp_path, tenant_id="public")
+    store.write("x", [{"p": "a", "t": 1}, {"p": "b", "t": 1}, {"p": "a", "t": 2}])
+    assert store.read("x", {"p": "a"}) == [{"p": "a", "t": 1}, {"p": "a", "t": 2}]
+    assert store.read("x", {"p": "a", "t": 2}) == [{"p": "a", "t": 2}]
+    assert store.read("x", {"p": "z"}) == []
+
+
+def test_missing_collection_reads_empty(tmp_path: Path) -> None:
+    assert ResultParquetStore(tmp_path, tenant_id="public").read("yok") == []

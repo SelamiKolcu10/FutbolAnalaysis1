@@ -17,11 +17,14 @@ _NAME_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 
 
 class ResultStore(Protocol):
-    """Kiracıya bağlı sonuç deposu: `write` koleksiyonu yeniler, `read` yazılış sırasıyla döner."""
+    """Kiracıya bağlı sonuç deposu: `write` koleksiyonu yeniler, `read` yazılış sırasıyla döner;
+    `where` alan eşitliği filtresidir."""
 
     def write(self, collection: str, rows: Sequence[Mapping[str, Any]]) -> object: ...
 
-    def read(self, collection: str) -> list[dict[str, Any]]: ...
+    def read(
+        self, collection: str, where: Mapping[str, Any] | None = None
+    ) -> list[dict[str, Any]]: ...
 
 
 class ResultParquetStore:
@@ -39,6 +42,15 @@ class ResultParquetStore:
         pq.write_table(pa.Table.from_pylist([dict(r) for r in rows]), path)
         return path
 
-    def read(self, collection: str) -> list[dict[str, Any]]:
-        rows: list[dict[str, Any]] = pq.read_table(self.base / f"{collection}.parquet").to_pylist()
-        return rows
+    def read(
+        self, collection: str, where: Mapping[str, Any] | None = None
+    ) -> list[dict[str, Any]]:
+        if not _NAME_RE.match(collection):
+            raise ValueError(f"geçersiz koleksiyon adı: {collection!r}")
+        path = self.base / f"{collection}.parquet"
+        if not path.exists():
+            return []  # Mongo ile aynı: yazılmamış koleksiyon boş
+        rows: list[dict[str, Any]] = pq.read_table(path).to_pylist()
+        if not where:
+            return rows
+        return [r for r in rows if all(r.get(k) == v for k, v in where.items())]
