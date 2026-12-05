@@ -27,7 +27,8 @@ def column_stochastic(adj: Matrix) -> Matrix:
     """Her sütunu toplamına böler (giriş komşularına göre normalize); boş sütun sıfır kalır."""
     sums = adj.sum(axis=0)
     safe = np.where(sums > 0, sums, 1.0)
-    return adj / safe
+    result: Matrix = adj / safe
+    return result
 
 
 def simrank_matrix(
