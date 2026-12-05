@@ -15,7 +15,9 @@ gözlenen etki, düzenli oyuncular). `replacements`: aynı düzenli oyuncuların
 yedeği (faz grubundan bağımsız). `similar`: uygun oyuncu (≥ 900 dk, kaleci hariç) × faz grubu
 için SimRank'e göre en benzer 10 oyuncu; havuz `--similar-pool` (`all`: verilen tüm ligler,
 `league`: oyuncunun kendi ligi; varsayılan, Faz 5h karar kuralı: birleşik havuzda
-hücum Hit@10 0,56 < 0,60).
+hücum Hit@10 0,56 < 0,60). `similar_other_leagues` (Faz 5i): aynı satır şeması; birleşik havuzda
+oyuncunun kendi ligi dışındaki en benzer 10 oyuncu, `competition_id` = dışlanan lig (tek lig
+verilirse boş yazılır).
 """
 
 import argparse
@@ -212,6 +214,61 @@ def similar_results(
     return results
 
 
+def other_league_ranking(
+    result: SimilarityResult,
+    league_of_team: Mapping[str, str],
+    competition_id: str,
+    top_n: int = SIMILAR_TOP_N,
+) -> SimilarityResult:
+    """Sıralamadan `competition_id` ligindeki adayları çıkarır (adayın ligi = sıralamadaki
+    takımının ligi), sırayı koruyup ilk `top_n`'i bırakır."""
+    kept = tuple(s for s in result.ranking if league_of_team.get(s.team_id) != competition_id)
+    prov = result.provenance
+    params = {**prov.params, "top_n": top_n, "exclude_competition_id": competition_id}
+    return result.model_copy(
+        update={"ranking": kept[:top_n], "provenance": prov.model_copy(update={"params": params})}
+    )
+
+
+def other_league_results(
+    matches_by_league: Mapping[str, Sequence[MatchData]],
+    groups: Sequence[PhaseGroup],
+    top_n: int = SIMILAR_TOP_N,
+) -> list[tuple[str, SimilarityResult]]:
+    """ "Diğer liglerde benzer roller" (Faz 5i): tüm liglerin birleşik havuzunda faz başına tek
+    matris; oyuncu oynadığı her lig için o lig dışındaki en benzer `top_n` oyuncuyu alır (sezon
+    içinde lig değiştiren oyuncu iki satır, birleşik havuzda tek örnek). Tek lig: boş."""
+    if len(matches_by_league) < 2:
+        return []
+    league_of_team = {
+        team: league
+        for league, ms in matches_by_league.items()
+        for md in ms
+        for team in (md.match.home_team_id, md.match.away_team_id)
+    }
+    leagues_of_player: dict[str, set[str]] = {}
+    for league, ms in matches_by_league.items():
+        for md in ms:
+            for a in md.appearances:
+                leagues_of_player.setdefault(a.player_id, set()).add(league)
+    pool = [md for ms in matches_by_league.values() for md in ms]
+    players = sorted(leagues_of_player)
+    out: list[tuple[str, SimilarityResult]] = []
+    for group in groups:
+        requests = [  # tam sıralama: kendi ligi çıkınca da top_n kalsın
+            SimilarityRequest(query_player_id=p, phase_group=group, top_n=len(players))
+            for p in players
+        ]
+        found = similar_players_many(pool, requests)
+        for p in players:
+            if p in found:
+                for league in sorted(leagues_of_player[p]):
+                    out.append(
+                        (league, other_league_ranking(found[p], league_of_team, league, top_n))
+                    )
+    return out
+
+
 def team_replacements(league: Sequence[MatchData]) -> list[ReplacementResult]:
     teams = sorted(
         {md.match.home_team_id for md in league} | {md.match.away_team_id for md in league}
@@ -334,7 +391,12 @@ def main(argv: list[str] | None = None) -> int:
             similar_results(pool, list(PhaseGroup)), names, short, competition_id=league_id
         )
     ]
-    parts.append({"similar": similar})
+    other = [
+        row
+        for league_id, result in other_league_results(matches, list(PhaseGroup))
+        for row in similarity_rows([result], names, short, competition_id=league_id)
+    ]
+    parts.append({"similar": similar, "similar_other_leagues": other})
     out = open_result_store(args.backend, results_root=args.results, tenant=args.tenant)
     collections = merge_collections(parts)
     for name, rows in collections.items():

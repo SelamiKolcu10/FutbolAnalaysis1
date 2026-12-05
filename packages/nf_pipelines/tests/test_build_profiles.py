@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from nf_core import Competition, Provenance, Season
+from nf_core import Appearance, Capability, Competition, Match, MatchData, Provenance, Season
 from nf_engines import PhaseGroup
 from nf_engines.irreplaceability import IrreplaceabilityResult
 from nf_engines.irreplaceability.engine import ObservedImpact, PlayerImpact
@@ -15,12 +15,15 @@ from nf_engines.replacement import (
     PlayerReplacement,
     ReplacementResult,
 )
-from nf_engines.similarity import Scope, ScoredPlayer, SimilarityResult
+from nf_engines.similarity import Scope, ScoredPlayer, SimilarityRequest, SimilarityResult
+from nf_pipelines import build_profiles
 from nf_pipelines.build_profiles import (
     competition_ids,
     impact_rows,
     league_label,
     merge_collections,
+    other_league_ranking,
+    other_league_results,
     replacement_rows,
     similarity_rows,
     team_rows,
@@ -230,3 +233,101 @@ def test_similarity_rows_name_ranking_with_rank_and_provenance() -> None:
             "provenance_key": prov.cache_key(),
         }
     ]
+
+
+def _ranked(query: str, *entries: tuple[str, str]) -> SimilarityResult:
+    return SimilarityResult(
+        query_player_id=query,
+        method="simrank",
+        phase_group=PhaseGroup.IN_POSSESSION,
+        scope=Scope.LEAGUE,
+        ranking=tuple(
+            ScoredPlayer(player_id=p, team_id=t, score=1.0 - i / 100)
+            for i, (p, t) in enumerate(entries)
+        ),
+        provenance=Provenance(
+            data_version="dv",
+            algorithm="similarity/simrank",
+            algorithm_version="1.0.0",
+            params={"top_n": 600},
+        ),
+    )
+
+
+def test_other_league_ranking_drops_own_league_keeps_order_and_truncates() -> None:
+    result = _ranked("p1", ("a", "en1"), ("b", "de1"), ("c", "en2"), ("d", "es1"), ("e", "de2"))
+    league_of = {"en1": "en", "en2": "en", "de1": "de", "de2": "de", "es1": "es"}
+    out = other_league_ranking(result, league_of, "en", top_n=2)
+    assert out.query_player_id == "p1"
+    assert [s.player_id for s in out.ranking] == ["b", "d"]
+    # provenance hangi ligin dışlandığını ve gerçek uzunluğu taşır
+    assert out.provenance.params["exclude_competition_id"] == "en"
+    assert out.provenance.params["top_n"] == 2
+    assert out.provenance.cache_key() != result.provenance.cache_key()
+
+
+def _skeleton(match_id: str, competition: str, players: dict[str, str]) -> MatchData:
+    """Yalnız diziliş: oyuncu → takım (iki takım)."""
+    home, away = sorted(set(players.values()))
+    return MatchData(
+        match=Match(
+            match_id=match_id,
+            competition_id=competition,
+            season_id="s",
+            home_team_id=home,
+            away_team_id=away,
+        ),
+        capabilities=frozenset({Capability.EVENTS, Capability.LINEUPS}),
+        appearances=tuple(
+            Appearance(
+                match_id=match_id,
+                team_id=t,
+                player_id=p,
+                is_starter=True,
+                minute_in=0,
+                minute_out=90,
+                position="MD",
+            )
+            for p, t in players.items()
+        ),
+    )
+
+
+def test_other_league_results_pool_all_leagues_row_per_played_league(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # x sezon içinde en1 (en) → de1 (de) geçti; z yalnız en, y yalnız de, w yalnız es
+    leagues = {
+        "en": [_skeleton("m1", "en", {"x": "en1", "z": "en2"})],
+        "de": [_skeleton("m2", "de", {"x": "de1", "y": "de2"})],
+        "es": [_skeleton("m3", "es", {"w": "es1", "v": "es2"})],
+    }
+    ranked = {
+        "x": _ranked("x", ("z", "en2"), ("y", "de2"), ("w", "es1")),
+        "z": _ranked("z", ("x", "de1"), ("y", "de2"), ("w", "es1")),
+    }
+    pools: list[int] = []
+
+    def fake_many(
+        matches: list[MatchData], requests: list[SimilarityRequest]
+    ) -> dict[str, SimilarityResult]:
+        pools.append(len(matches))
+        return {
+            r.query_player_id: ranked[r.query_player_id]
+            for r in requests
+            if r.query_player_id in ranked
+        }
+
+    monkeypatch.setattr(build_profiles, "similar_players_many", fake_many)
+    out = other_league_results(leagues, [PhaseGroup.IN_POSSESSION], top_n=10)
+    assert pools == [3]  # tek birleşik havuz
+    assert [(c, r.query_player_id, [s.player_id for s in r.ranking]) for c, r in out] == [
+        ("de", "x", ["z", "w"]),  # Dortmund sayfasından bakınca: de dışı
+        ("en", "x", ["y", "w"]),  # Arsenal sayfasından bakınca: en dışı
+        ("en", "z", ["x", "y", "w"]),  # x'in takımı de1 → diğer lig adayı
+    ]
+
+
+def test_other_league_results_empty_for_single_league() -> None:
+    leagues = {"en": [_skeleton("m1", "en", {"x": "en1", "z": "en2"})]}
+    assert other_league_results(leagues, list(PhaseGroup)) == []
