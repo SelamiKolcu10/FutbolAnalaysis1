@@ -15,6 +15,7 @@ members = [
     "nf-enrich",
     "nf-graph",
     "nf-pipelines",
+    "nf-services",
     "nf-storage",
     "nf-validation",
 ]
@@ -984,6 +985,7 @@ dependencies = [
     { name = "nf-enrich" },
     { name = "nf-graph" },
     { name = "nf-pipelines" },
+    { name = "nf-services" },
     { name = "nf-storage" },
     { name = "nf-validation" },
 ]
@@ -1008,6 +1010,7 @@ requires-dist = [
     { name = "nf-enrich", editable = "packages/nf_enrich" },
     { name = "nf-graph", editable = "packages/nf_graph" },
     { name = "nf-pipelines", editable = "packages/nf_pipelines" },
+    { name = "nf-services", editable = "packages/nf_services" },
     { name = "nf-storage", editable = "packages/nf_storage" },
     { name = "nf-validation", editable = "packages/nf_validation" },
 ]
@@ -1145,6 +1148,23 @@ requires-dist = [
     { name = "nf-graph", editable = "packages/nf_graph" },
     { name = "nf-storage", editable = "packages/nf_storage" },
     { name = "nf-validation", editable = "packages/nf_validation" },
+]
+
+[[package]]
+name = "nf-services"
+version = "0.1.0"
+source = { editable = "packages/nf_services" }
+dependencies = [
+    { name = "nf-core" },
+    { name = "nf-engines" },
+    { name = "nf-storage" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "nf-core", editable = "packages/nf_core" },
+    { name = "nf-engines", editable = "packages/nf_engines" },
+    { name = "nf-storage", editable = "packages/nf_storage" },
 ]
 
 [[package]]

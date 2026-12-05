@@ -11,6 +11,7 @@ dependencies = [
     "nf-validation",
     "nf-storage",
     "nf-pipelines",
+    "nf-services",
 ]
 
 [tool.uv.sources]
@@ -22,6 +23,7 @@ nf-engines = { workspace = true }
 nf-validation = { workspace = true }
 nf-storage = { workspace = true }
 nf-pipelines = { workspace = true }
+nf-services = { workspace = true }
 
 [tool.uv.workspace]
 members = ["packages/*"]
