@@ -24,6 +24,7 @@ from nf_core.models import (
     Player,
     Season,
     Team,
+    TrackingPoint,
     Transfer,
     combine_licenses,
 )
@@ -46,6 +47,7 @@ __all__ = [
     "DataLicense",
     "DatasetRecord",
     "FreezeFramePlayer",
+    "TrackingPoint",
     "LicenseSummary",
     "MarketValue",
     "Match",

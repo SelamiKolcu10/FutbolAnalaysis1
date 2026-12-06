@@ -14,6 +14,7 @@ from nf_core.models.lineup import Appearance
 from nf_core.models.market import MarketValue, Transfer
 from nf_core.models.match_data import MatchData
 from nf_core.models.phase import Phase
+from nf_core.models.tracking import TrackingPoint
 
 __all__ = [
     "PITCH_LENGTH",
@@ -28,6 +29,7 @@ __all__ = [
     "DataLicense",
     "DatasetRecord",
     "FreezeFramePlayer",
+    "TrackingPoint",
     "LicenseSummary",
     "MarketValue",
     "Match",
