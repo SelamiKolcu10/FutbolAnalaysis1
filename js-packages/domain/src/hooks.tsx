@@ -26,6 +26,7 @@ export const queryKeys = {
   playerProfiles: (playerId: string) => ["players", playerId, "profiles"] as const,
   teamImpact: (teamId: string, phaseGroup: PhaseGroup = "in_possession") =>
     ["teams", teamId, "impact", phaseGroup] as const,
+  teamReport: (teamId: string) => ["teams", teamId, "report"] as const,
   playerSimilar: (playerId: string) => ["players", playerId, "similar"] as const,
   playerSimilarOtherLeagues: (playerId: string) => ["players", playerId, "similar", "other-leagues"] as const,
 };
@@ -101,5 +102,17 @@ export function usePlayerSimilarOtherLeagues(playerId: string | undefined) {
     queryFn: () => api.playerSimilarOtherLeagues(playerId!),
     enabled: Boolean(playerId),
     staleTime: RESULT_STALE_MS,
+  });
+}
+
+/** Rakip raporu; 404 = takımın profili yok, yeniden denemek anlamsız. */
+export function useTeamReport(teamId: string | undefined) {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.teamReport(teamId ?? ""),
+    queryFn: () => api.teamReport(teamId!),
+    enabled: Boolean(teamId),
+    staleTime: RESULT_STALE_MS,
+    retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 2,
   });
 }

@@ -2,6 +2,7 @@ export * from "./pitch";
 export * from "./network";
 export * from "./metrics";
 export * from "./impact";
+export * from "./report";
 export * from "./replacement";
 export * from "./similar";
 export * from "./league";

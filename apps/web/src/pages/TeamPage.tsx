@@ -11,10 +11,10 @@ import {
   useTeamProfiles,
   useTeams,
 } from "@nf/domain";
-import { ArrowRight, ArrowUp, IdCard, Unlink } from "lucide-react";
+import { ArrowRight, ArrowUp, FileText, IdCard, Unlink } from "lucide-react";
 import { useMemo } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
-import { playerHref, scenarioHref, teamsHref } from "../app/links";
+import { playerHref, reportHref, scenarioHref, teamsHref } from "../app/links";
 import { Crumbs } from "../components/Crumbs";
 import { PassNetworkChart } from "../components/PassNetworkChart";
 import { parsePhase, PhaseTabs } from "../components/PhaseTabs";
@@ -95,6 +95,9 @@ export function TeamPage() {
             <span>Pas ağı ve rol profilleri</span>
             <Link className="inline-link" to={scenarioHref(teamId)}>
               <Unlink aria-hidden="true" /> Senaryo
+            </Link>
+            <Link className="inline-link" to={reportHref(teamId)}>
+              <FileText aria-hidden="true" /> Rakip raporu
             </Link>
           </div>
         </div>

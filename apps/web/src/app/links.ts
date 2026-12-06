@@ -14,6 +14,10 @@ export function scenarioHref(teamId: string, playerId?: string) {
   return playerId ? `${base}?oyuncu=${encodeURIComponent(playerId)}` : base;
 }
 
+export function reportHref(teamId: string) {
+  return `${teamHref(teamId)}/report`;
+}
+
 /** Takım listesi; lig verilirse o lige süzülmüş (`?lig=`). */
 export function teamsHref(competitionId?: string | null) {
   return competitionId ? `/?lig=${encodeURIComponent(competitionId)}` : "/";

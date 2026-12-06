@@ -1,6 +1,7 @@
 import type { RouteObject } from "react-router";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { PlayerPage } from "../pages/PlayerPage";
+import { ReportPage } from "../pages/ReportPage";
 import { ScenarioPage } from "../pages/ScenarioPage";
 import { TeamPage } from "../pages/TeamPage";
 import { TeamsPage } from "../pages/TeamsPage";
@@ -14,6 +15,7 @@ export const routes: RouteObject[] = [
       { path: "/", element: <TeamsPage /> },
       { path: "/teams/:teamId", element: <TeamPage /> },
       { path: "/teams/:teamId/scenario", element: <ScenarioPage /> },
+      { path: "/teams/:teamId/report", element: <ReportPage /> },
       { path: "/players/:playerId", element: <PlayerPage /> },
       { path: "*", element: <NotFoundPage /> },
     ],

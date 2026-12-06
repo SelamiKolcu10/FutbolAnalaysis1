@@ -144,6 +144,29 @@ const fake: ApiClient = {
             provenance_key: "k",
           },
         ],
+  teamReport: async (teamId: string): ReturnType<ApiClient["teamReport"]> => {
+    if (teamId !== "t1") throw new ApiError(404, `takım raporu bulunamadı: ${teamId}`);
+    const p = (id: string, name: string, value: number, extra = {}) => ({
+      player_id: id, player_name: name, player_short_name: null, position: "FW", value, ...extra,
+    });
+    return {
+      team_id: "t1",
+      min_minutes: 900,
+      sections: [
+        { key: "build_up", metric: "build_up", players: [p("p2", "Jordan Henderson", 0.14), p("p1", "Mohamed Salah", 0.1)] },
+        { key: "threat", metric: "threat", players: [p("p1", "Mohamed Salah", 0.41)] },
+        { key: "press", metric: "press", players: [] },
+        {
+          key: "dependency_attack",
+          metric: "global_efficiency",
+          players: [p("p2", "Jordan Henderson", 0.12, { observed: 0.05, observed_absent: 4, replacement_name: "J. Milner" })],
+        },
+        { key: "dependency_defence", metric: "pass_volume", players: [p("p1", "Mohamed Salah", 0.3)] },
+      ],
+      key_link: { source_id: "p1", source_name: "M. Salah", target_id: "p2", target_name: "J. Henderson", passes: 120 },
+      data_version: "d",
+    };
+  },
   teamImpact: async (teamId: string, phaseGroup?: string): ReturnType<ApiClient["teamImpact"]> => {
     if (teamId !== "t1") throw new ApiError(404, `takım etki sonucu bulunamadı: ${teamId}`);
     if (phaseGroup === "out_of_possession") {
@@ -402,6 +425,29 @@ describe("web paneli", () => {
     expect(screen.queryByText(/bağlantı kopar/)).toBeNull();
     expect(screen.getByText("Sezonda 40 pres zinciri")).toBeTruthy();
     expect(document.querySelector(".provenance")?.textContent).toContain("pres zinciri ağından");
+  });
+
+  it("rakip raporu: bölümler sırayla, biçimli değerler, bağımlılık notu, en güçlü bağlantı", async () => {
+    renderAt("/teams/t1/report");
+    expect(await screen.findByRole("heading", { name: "Oyunu kuranlar" })).toBeTruthy();
+    const build = screen.getByRole("region", { name: "Oyunu kuranlar" });
+    expect(within(build).getAllByRole("listitem")[0]?.textContent).toContain("%14");
+    const attack = screen.getByRole("region", { name: "Hücumda bağımlılık" });
+    expect(attack.textContent).toContain("−%12");
+    expect(attack.textContent).toContain("Gerçekte −%5 (4 maç yokken) · Olası yedek: J. Milner");
+    expect(screen.getByRole("region", { name: "Baskıyı başlatanlar" }).textContent).toContain("sonuç yok");
+    expect(screen.getByText(/sezonda 120 başarılı pas/)).toBeTruthy();
+    const link = within(screen.getByRole("region", { name: "Preste bağımlılık" })).getByRole("link");
+    expect(link.getAttribute("href")).toBe("/players/p1?takim=t1&faz=out_of_possession");
+  });
+
+  it("rakip raporu olmayan takım için boş durum; takım sayfasından bağlantı", async () => {
+    renderAt("/teams/t2/report");
+    expect(await screen.findByText("Bu takım için rapor yok")).toBeTruthy();
+    cleanup();
+    renderAt("/teams/t1");
+    const link = await screen.findByRole("link", { name: /Rakip raporu/ });
+    expect(link.getAttribute("href")).toBe("/teams/t1/report");
   });
 
   it("senaryo sonucu olmayan takım için boş durum", async () => {

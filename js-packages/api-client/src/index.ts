@@ -21,6 +21,10 @@ export type SimilarOut = Schemas["SimilarOut"];
 export type SimilarPlayerOut = Schemas["SimilarPlayerOut"];
 export type SessionOut = Schemas["SessionOut"];
 export type SourcesOut = Schemas["SourcesOut"];
+export type TeamReportOut = Schemas["TeamReportOut"];
+export type ReportSection = Schemas["ReportSection"];
+export type ReportPlayer = Schemas["ReportPlayer"];
+export type ReportLink = Schemas["ReportLink"];
 export type DatasetRecord = Schemas["DatasetRecord"];
 export type LicenseSummary = Schemas["LicenseSummary"];
 
@@ -101,6 +105,8 @@ export function createApiClient({ baseUrl, getApiKey, fetch: fetchImpl }: ApiCli
      * `in_possession` (varsayılan, pas ağı) | `out_of_possession` (pres zinciri). */
     teamImpact: (teamId: string, phaseGroup?: PhaseGroup) =>
       get<TeamImpactOut>(`/v1/teams/${seg(teamId)}/impact`, { phase_group: phaseGroup }),
+    /** Rakip raporu: mevcut sonuçlardan derlenmiş takım özeti (profil yoksa 404). */
+    teamReport: (teamId: string) => get<TeamReportOut>(`/v1/teams/${seg(teamId)}/report`),
     /** Benzer roller (kendi liginde, faz grubu başına); uygun olmayan oyuncu için boş liste. */
     playerSimilar: (playerId: string) => get<SimilarOut[]>(`/v1/players/${seg(playerId)}/similar`),
     /** Diğer liglerde benzer roller (birleşik havuz, kendi ligi dışı; `competition_id` = görüntülenen lig). */
