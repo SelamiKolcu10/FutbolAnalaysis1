@@ -17,7 +17,8 @@ için SimRank'e göre en benzer 10 oyuncu; havuz `--similar-pool` (`all`: verile
 `league`: oyuncunun kendi ligi; varsayılan, Faz 5h karar kuralı: birleşik havuzda
 hücum Hit@10 0,56 < 0,60). `similar_other_leagues` (Faz 5i): aynı satır şeması; birleşik havuzda
 oyuncunun kendi ligi dışındaki en benzer 10 oyuncu, `competition_id` = dışlanan lig (tek lig
-verilirse boş yazılır).
+verilirse boş yazılır). `sources` (Faz 6c): işlenen liglerin lisans etiketleri; sonuçlar
+bunların kısıtlarını miras alır, etiketsiz lig `unknown` (izinsiz) olarak yazılır.
 """
 
 import argparse
@@ -26,7 +27,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from nf_core import Competition, MatchData, Player, Season, Team
+from nf_core import Competition, DataLicense, DatasetRecord, MatchData, Player, Season, Team
 from nf_engines import PhaseGroup
 from nf_engines.irreplaceability import (
     IrreplaceabilityRequest,
@@ -314,6 +315,35 @@ def competition_ids(store: CanonicalParquetStore, requested: Sequence[str] | Non
     return list(dict.fromkeys(requested))
 
 
+UNKNOWN_LICENSE = DataLicense(
+    license_id="unknown",
+    name="Lisans etiketi yok",
+    commercial_use=False,
+    redistribution=False,
+    notes="kanonik depoda etiket yok; kaynak doğrulanana kadar kısıtlı",
+)
+
+
+def source_rows(store: CanonicalParquetStore, leagues: Sequence[str]) -> list[dict[str, Any]]:
+    """İşlenen liglerin lisans etiketleri (lig sırasıyla); etiketsiz lig `unknown` kaydı alır."""
+    records = [r for r in store.read("datasets") if isinstance(r, DatasetRecord)]
+    rows: list[dict[str, Any]] = []
+    for competition_id in leagues:
+        tagged = [r for r in records if r.competition_id == competition_id]
+        if not tagged:
+            print(f"uyarı: {competition_id} için lisans etiketi yok → 'unknown' yazılıyor")
+            tagged = [
+                DatasetRecord.of(
+                    UNKNOWN_LICENSE,
+                    dataset_id=f"unknown:{competition_id}",
+                    source="unknown",
+                    competition_id=competition_id,
+                )
+            ]
+        rows.extend(r.model_dump(mode="json") for r in tagged)
+    return rows
+
+
 def merge_collections(
     parts: Iterable[Mapping[str, Sequence[dict[str, Any]]]],
 ) -> dict[str, list[dict[str, Any]]]:
@@ -397,6 +427,7 @@ def main(argv: list[str] | None = None) -> int:
         for row in similarity_rows([result], names, short, competition_id=league_id)
     ]
     parts.append({"similar": similar, "similar_other_leagues": other})
+    parts.append({"sources": source_rows(store, leagues)})
     out = open_result_store(args.backend, results_root=args.results, tenant=args.tenant)
     collections = merge_collections(parts)
     for name, rows in collections.items():

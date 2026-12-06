@@ -26,6 +26,7 @@ from nf_pipelines.build_profiles import (
     other_league_results,
     replacement_rows,
     similarity_rows,
+    source_rows,
     team_rows,
 )
 from nf_storage.canonical import CanonicalParquetStore
@@ -331,3 +332,27 @@ def test_other_league_results_pool_all_leagues_row_per_played_league(
 def test_other_league_results_empty_for_single_league() -> None:
     leagues = {"en": [_skeleton("m1", "en", {"x": "en1", "z": "en2"})]}
     assert other_league_results(leagues, list(PhaseGroup)) == []
+
+
+def test_source_rows_keep_processed_leagues_and_flag_untagged(tmp_path: Path) -> None:
+    from nf_core import DataLicense, DatasetRecord
+
+    lic = DataLicense(
+        license_id="CC-BY-4.0", name="CC BY", commercial_use=True, redistribution=True
+    )
+    store = _league_store(tmp_path)
+    store.write(
+        "datasets",
+        "p1",
+        [
+            DatasetRecord.of(lic, dataset_id="w:c1", source="w", competition_id="c:1"),
+            DatasetRecord.of(lic, dataset_id="w:c3", source="w", competition_id="c:3"),
+        ],
+    )
+    rows = source_rows(store, ["c:1", "c:2"])
+    assert [r["dataset_id"] for r in rows] == ["w:c1", "unknown:c:2"]
+    assert rows[0]["license_id"] == "CC-BY-4.0"
+    # etiketsiz lig serbest sayılmaz
+    assert rows[1]["license_id"] == "unknown"
+    assert rows[1]["commercial_use"] is False
+    assert rows[1]["competition_id"] == "c:2"
