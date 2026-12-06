@@ -18,3 +18,23 @@ jobs:
       - run: uv run mypy
       - run: uv run lint-imports
       - run: uv run pytest
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: uv python install
+      - run: uv sync --all-packages --locked
+      - run: pnpm install --frozen-lockfile
+      # API şeması ve üretilen TS tipleri depodakiyle aynı olmalı (API değişip gen:api unutulmasın)
+      - run: uv run python -m nf_api.openapi_export
+      - run: pnpm gen:api
+      - run: git diff --exit-code -- js-packages/api-client
+      - run: pnpm test
+      - run: pnpm typecheck
+      - run: pnpm build
