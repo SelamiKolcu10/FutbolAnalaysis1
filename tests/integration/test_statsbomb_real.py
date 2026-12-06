@@ -115,3 +115,20 @@ def test_frame_anchors_carry_identity(q: Query) -> None:
     # sağlayıcı nadiren iki satırı aktör işaretler: kare başına tam bir çapa
     assert frames > 50_000 and anchored == frames and wrong == 0
     assert keeper_ok / keepers > 0.99
+
+
+def test_cover_network_engagements_and_rates() -> None:
+    """Faz 6f: kimliksiz örtme — çıkış sayısı ve örtme oranı makul aralıkta; stoper son hat
+    olduğundan orta sahadan daha az örtülür."""
+    from nf_graph.builders import build
+
+    store = CanonicalParquetStore(CANONICAL, tenant_id=TENANT)
+    matches = [md for md in store.read_all_match_data() if md.freeze_frames]
+    leverkusen = "statsbomb:904"
+    g = build("cover_network", matches, team_id=leverkusen)
+    attrs = {n.node_id: n.attrs for n in g.nodes if n.kind == "player"}
+    total = sum(int(a["engagements"]) for a in attrs.values())  # type: ignore[arg-type]
+    covered = sum(int(a["covered"]) for a in attrs.values())  # type: ignore[arg-type]
+    assert total > 1000 and 0.4 < covered / total < 0.75
+    tah, xhaka = "statsbomb:8221", "statsbomb:3500"
+    assert attrs[tah]["cover_rate"] < attrs[xhaka]["cover_rate"]  # type: ignore[operator]

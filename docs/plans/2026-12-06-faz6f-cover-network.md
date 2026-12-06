@@ -38,11 +38,39 @@ oyuncu (savunma aksiyonunun aktörü, çapa) bilinir, örtme anonim takım arkad
 
 ## İlerleme
 
-- [ ] 1
-- [ ] 2
-- [ ] 3
-- [ ] 4
+- [x] 1: `nf_graph.builders.cover_network` + `cover_engagements`; 5 sentetik test.
+- [x] 2: `nf_validation.cover` (yarı-yarı ρ, karar, üçte bir betimlemesi); 4 test.
+- [x] 3: `nf_pipelines.validate_cover` (+ 2 test); gerçek veri koşusu; gerçek veri testi.
+- [x] 4: pytest, real_data, ruff, mypy, lint-imports; CLAUDE.md; `main`'e ff-merge + push.
 
 ## Sonuçlar ve bulgular
 
-(faz sonunda)
+Gerçek veri (31 kareli maç, iki takımın tüm çıkışları; odak Leverkusen):
+
+| küme | çıkış | örtme | savunma 1/3 | orta 1/3 | hücum 1/3 |
+|---|---|---|---|---|---|
+| tümü | 2780 | 0,58 | 0,59 (1296) | 0,59 (1112) | 0,53 (372) |
+| Leverkusen | 1199 | 0,56 | 0,55 | 0,57 | 0,56 |
+| rakipler | 1581 | 0,59 | 0,61 | 0,60 | 0,50 |
+
+- **Kural geçti:** her yarıda ≥ 15 çıkışı olan 13 oyuncu, `cover_rate` yarı-yarı ρ = **0,85** →
+  `stable`.
+- **Önemli karıştırıcı (yorum):** oran büyük ölçüde **hat derinliğini** ölçüyor. Stoperler son hat
+  olduğu için az örtülüyor (Tah 0,30, Tapsoba 0,38, Kossonou 0,43, Hincapié 0,45, Stanišić 0,33),
+  orta saha ve hücumcular çok (Xhaka 0,73, Palacios 0,71, Wirtz 0,76, Hofmann 0,80). Kural
+  kararlılığı sınıyor, "mevkiden öte oyuncuya özgü" olup olmadığını değil (kural tasarımı eksikti).
+- **Sonradan teşhis (karar değişmez):** kaba mevki (DF/MD) ortalaması her yarıda çıkarıldıktan sonra
+  ρ = 0,74 (13 oyuncu: 7 DF, 6 MD). Ama kaba DF stoper ile kanat bekini (Grimaldo 0,62, Frimpong
+  0,59) birlikte tutuyor, yani artığın bir kısmı hâlâ rol derinliği.
+- Hücum üçte birinde örtme rakiplerde düşük (0,50; önde çıkan oyuncunun arkası daha az kapalı),
+  Leverkusen'de düşmüyor (0,56): önde baskıda arkası daha sık kapalı — takım düzeyinde tek ilginç fark,
+  ama tek takımla genellenemez.
+
+Açık kararlar / sonraki dilim:
+- **API/panel yayını yok:** StatsBomb lisansı (ticari ✗) ve karıştırıcı nedeniyle. Kulübün kendi
+  360/takip verisi gelirse aynı kurucu çalışır.
+- **Önerilen sonraki deney (önceden kayıtlı):** "beklenene göre örtme" (cover over expected): çıkış
+  konumu + ince mevki (merkez/kenar, Faz 4b) için beklenen oran; artığın yarı-yarı ρ'su ≥ 0,30 ve
+  ince mevki başına ≥ 3 oyuncu. Ancak tek takım-sezonla oyuncu sayısı küçük (13) → asıl sınır veri.
+- MarkingBipartite takip verisi ister (360'ta rakip kimliği de yok) → pilot kulübün sağlayıcısına
+  bağlı.
