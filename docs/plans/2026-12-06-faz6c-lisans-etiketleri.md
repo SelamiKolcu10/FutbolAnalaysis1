@@ -44,3 +44,28 @@ hakkı, atıf zorunluluğu) vardır, sonuç girdilerinin kısıtlarını miras a
 
 ## İlerleme
 
+- [x] 1–2: `nf_core.DataLicense/DatasetRecord/LicenseSummary/combine_licenses`; adaptör etiketleri
+  (`nf_adapters.wyscout.license`, `nf_adapters.transfermarkt.license`).
+- [x] 3: kanonik `datasets` tablosu; `load_wyscout_open` (`dataset_record`) ve `load_transfermarkt`
+  kayıt yazar.
+- [x] 4: `build_profiles` → `sources` koleksiyonu (`source_rows`, etiketsiz lig → `unknown`, uyarı).
+- [x] 5: `nf_services.sources.SourceService`, API 0.9.0 `GET /v1/sources`, OpenAPI + TS tipleri.
+- [x] 6: `api.sources()`, `@nf/domain` `useSources` + saf `sourceNotice`; altbilgi oturumda kiracı
+  atfını ve ticari kısıt uyarısını gösterir, oturumsuz genel açık veri atfı.
+- [x] 7: Gerçek veri: kanonik `datasets` yeniden yükleme yerine yükleyicilerin yazacağı kayıtlarla
+  geri dolduruldu (3 Wyscout parçası + transfermarkt). `sources` (3 satır) Parquet ve Atlas'a
+  yazıldı (diğer koleksiyonlar değişmedi). Canlı API: anahtarsız 401, anahtarlı 200; özet
+  CC-BY-4.0, ticari ✓, atıf Pappalardo vd. (2019). Geçici anahtar dosyası silindi.
+- [x] 8: pytest 336 + real_data 13, ruff, mypy (115), lint-imports 10/10, pnpm test (84)/typecheck/
+  build geçti.
+
+Açık kararlar:
+- Transfermarkt etiketi ihtiyatlı (ticari ✗). Şu an sonuçlar Transfermarkt'ı kullanmadığından
+  panel özeti etkilenmiyor; transfer/öneri çıktıları yayına girerse kısıt miras kalır. Hukukçu
+  onayıyla `nf_adapters/transfermarkt/license.py` güncellenir.
+- Wyscout açık verisi CC BY 4.0 → ticari kullanım lisans metnine göre serbest, atıf zorunlu;
+  mimarinin "Açık sorular"ı (hukukçu) yine geçerli.
+- Etiket şu an sonuç kümesi düzeyinde (kiracının tüm sonuçları); satır düzeyinde köken (hangi
+  sonuç hangi veri setinden) gerekirse `provenance`'a veri seti kimlikleri eklenebilir.
+- Ticari sağlayıcı adaptörü geldiğinde kendi `LICENSE` sabitini (sözleşmeye göre, ticari ✓,
+  dağıtım ✗) bildirir; kiracı izolasyonu zaten var.
