@@ -4,7 +4,7 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import { createContext, useContext, type ReactNode } from "react";
-import { ApiError, type ApiClient } from "@nf/api-client";
+import { ApiError, type ApiClient, type PhaseGroup } from "@nf/api-client";
 
 const ApiContext = createContext<ApiClient | null>(null);
 
@@ -24,7 +24,8 @@ export const queryKeys = {
   sources: ["sources"] as const,
   teamProfiles: (teamId: string) => ["teams", teamId, "profiles"] as const,
   playerProfiles: (playerId: string) => ["players", playerId, "profiles"] as const,
-  teamImpact: (teamId: string) => ["teams", teamId, "impact"] as const,
+  teamImpact: (teamId: string, phaseGroup: PhaseGroup = "in_possession") =>
+    ["teams", teamId, "impact", phaseGroup] as const,
   playerSimilar: (playerId: string) => ["players", playerId, "similar"] as const,
   playerSimilarOtherLeagues: (playerId: string) => ["players", playerId, "similar", "other-leagues"] as const,
 };
@@ -60,11 +61,11 @@ export function useTeamProfiles(teamId: string | undefined) {
 }
 
 /** 404 = bu takım için senaryo sonucu yayınlanmamış; yeniden denemek anlamsız. */
-export function useTeamImpact(teamId: string | undefined) {
+export function useTeamImpact(teamId: string | undefined, phaseGroup: PhaseGroup = "in_possession") {
   const api = useApi();
   return useQuery({
-    queryKey: queryKeys.teamImpact(teamId ?? ""),
-    queryFn: () => api.teamImpact(teamId!),
+    queryKey: queryKeys.teamImpact(teamId ?? "", phaseGroup),
+    queryFn: () => api.teamImpact(teamId!, phaseGroup === "in_possession" ? undefined : phaseGroup),
     enabled: Boolean(teamId),
     staleTime: RESULT_STALE_MS,
     retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 2,

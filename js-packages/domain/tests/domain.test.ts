@@ -7,7 +7,12 @@ import {
   changeDomain,
   centroid,
   formatChange,
+  defaultImpactMetric,
+  impactMetric,
   impactMetrics,
+  impactViewParam,
+  impactViewPhase,
+  parseImpactView,
   isImpactMetric,
   observedSummary,
   rankImpacts,
@@ -181,6 +186,7 @@ describe("senaryo etkisi", () => {
     return {
       team_id: "t",
       phase_group: "in_possession",
+      network: "pass_network",
       metrics: ["pass_volume", "global_efficiency", "clustering", "algebraic_connectivity"],
       baseline: { pass_volume: 500, global_efficiency: 0.5, clustering: 0.4, algebraic_connectivity: 2 },
       players: [
@@ -225,6 +231,27 @@ describe("senaryo etkisi", () => {
     const half = barGeometry(0.05, { lo: 0, hi: 0.1 });
     expect([half.zero, half.start, half.clipped]).toEqual([0, 0, false]);
     expect(half.end).toBeCloseTo(0.5);
+  });
+
+  it("savunma görünümü: pres zinciri etiketi, tek metrik ve kendi varsayılanı", () => {
+    const defence = impact({ phase_group: "out_of_possession", network: "defensive_chain", metrics: ["pass_volume"] });
+    const [def] = impactMetrics(defence);
+    expect(def?.key).toBe("pass_volume");
+    expect(def?.label).toBe("Pres zinciri");
+    expect(impactMetric("pass_volume").label).toBe("Pas hacmi");
+    expect(impactMetric("pass_volume", "defensive_chain").label).toBe("Pres zinciri");
+    expect(defaultImpactMetric("defensive_chain")).toBe("pass_volume");
+    expect(defaultImpactMetric("pass_network")).toBe(DEFAULT_IMPACT_METRIC);
+  });
+
+  it("görünüm URL parametresi ve faz grubu", () => {
+    expect(parseImpactView("savunma")).toBe("defence");
+    expect(parseImpactView(null)).toBe("attack");
+    expect(parseImpactView("x")).toBe("attack");
+    expect(impactViewParam("defence")).toBe("savunma");
+    expect(impactViewParam("attack")).toBeNull();
+    expect(impactViewPhase("defence")).toBe("out_of_possession");
+    expect(impactViewPhase("attack")).toBe("in_possession");
   });
 
   it("düşüşü işaretli yüzde olarak yazar", () => {

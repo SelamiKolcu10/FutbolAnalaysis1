@@ -1,10 +1,12 @@
-import type { ObservedImpact, PlayerImpactOut, TeamImpactOut } from "@nf/api-client";
+import type { ObservedImpact, PhaseGroup, PlayerImpactOut, TeamImpactOut } from "@nf/api-client";
 
 /**
  * "Giderse ne olur?" Değerler göreli düşüştür: 0.12 = oyuncu yokken takım metriği %12 düşer.
  * Simüle etki yapısaldır (oyuncu sezon pas ağından çıkarılır, yerine kimse gelmez); gözlenen etki
  * oyuncunun gerçekten oynamadığı maçlardandır. Faz 3'te ikisinin uyumu zayıf (Spearman ≈ +0.16),
  * bu yüzden ikisi her zaman yan yana gösterilir, tek skora indirgenmez.
+ *
+ * İki görünüm: hücum (pas ağı) ve savunma (pres zinciri, Faz 6g: yalnız hacim, Spearman ≈ +0.15).
  */
 export type ImpactMetricKey = "pass_volume" | "global_efficiency" | "clustering" | "algebraic_connectivity";
 
@@ -37,8 +39,47 @@ const DEFS: Record<ImpactMetricKey, ImpactMetricDef> = {
   },
 };
 
+/** Savunma ağı (pres zinciri) metrik tanımları; yalnız doğrulamayı geçen hacim gösterilir. */
+const DEFENSIVE_DEFS: Partial<Record<ImpactMetricKey, ImpactMetricDef>> = {
+  pass_volume: {
+    key: "pass_volume",
+    label: "Pres zinciri",
+    help: "Takımın pres zinciri sayısı: bir oyuncu baskı yaptıktan sonra 5 saniye içinde takım arkadaşının topu kazanması. Simüle düşüş, oyuncunun baskı yapan ya da topu kazanan olarak katıldığı zincirlerin payıdır.",
+  },
+};
+
+const DEFENSIVE_NETWORK = "defensive_chain";
+
 /** Yapısal metrik; pas hacmi yalnızca oyuncunun pas payını ölçtüğü için varsayılan değil. */
 export const DEFAULT_IMPACT_METRIC: ImpactMetricKey = "global_efficiency";
+
+/** Ağa göre varsayılan metrik: savunmada tek metrik pres zinciri hacmidir. */
+export function defaultImpactMetric(network?: string | null): ImpactMetricKey {
+  return network === DEFENSIVE_NETWORK ? "pass_volume" : DEFAULT_IMPACT_METRIC;
+}
+
+export type ImpactView = "attack" | "defence";
+export const IMPACT_VIEWS: readonly ImpactView[] = ["attack", "defence"];
+
+const VIEW_LABEL: Record<ImpactView, string> = { attack: "Hücum", defence: "Savunma" };
+const VIEW_HELP: Record<ImpactView, string> = {
+  attack: "Pas ağı: oyuncu çıkarılınca topun takım içinde dolaşımı ne kadar bozulur.",
+  defence: "Pres zinciri: oyuncu çıkarılınca baskı sonrası top kazanma yapısı ne kadar zayıflar.",
+};
+
+/** URL `?faz=savunma` → savunma; diğer her şey hücum. */
+export function parseImpactView(value: string | null | undefined): ImpactView {
+  return value === "savunma" ? "defence" : "attack";
+}
+
+/** Görünümün URL değeri; hücum varsayılan olduğu için parametre yazılmaz. */
+export const impactViewParam = (view: ImpactView): string | null => (view === "defence" ? "savunma" : null);
+
+export const impactViewPhase = (view: ImpactView): PhaseGroup =>
+  view === "defence" ? "out_of_possession" : "in_possession";
+
+export const impactViewLabel = (view: ImpactView): string => VIEW_LABEL[view];
+export const impactViewHelp = (view: ImpactView): string => VIEW_HELP[view];
 
 /** Gözlenen etki için gereken en az yok/var maçı (motorun `min_matches` varsayılanı). */
 export const MIN_OBSERVED_MATCHES = 3;
@@ -47,12 +88,13 @@ export function isImpactMetric(key: string | null | undefined): key is ImpactMet
   return key != null && key in DEFS;
 }
 
-/** Sonuçtaki metrikler, motorun sırasıyla. */
-export function impactMetrics(impact: Pick<TeamImpactOut, "metrics">): ImpactMetricDef[] {
-  return impact.metrics.filter(isImpactMetric).map((k) => DEFS[k]);
+/** Sonuçtaki metrikler, motorun sırasıyla; etiketler ağa göre (pas ağı / pres zinciri). */
+export function impactMetrics(impact: Pick<TeamImpactOut, "metrics"> & { network?: string | null }): ImpactMetricDef[] {
+  return impact.metrics.filter(isImpactMetric).map((k) => impactMetric(k, impact.network));
 }
 
-export const impactMetric = (key: ImpactMetricKey): ImpactMetricDef => DEFS[key];
+export const impactMetric = (key: ImpactMetricKey, network?: string | null): ImpactMetricDef =>
+  (network === DEFENSIVE_NETWORK ? DEFENSIVE_DEFS[key] : undefined) ?? DEFS[key];
 
 export interface RankedImpact {
   rank: number; // 1 = en büyük düşüş; eşit değerler aynı sırayı paylaşır

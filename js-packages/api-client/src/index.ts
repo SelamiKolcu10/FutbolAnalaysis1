@@ -97,8 +97,10 @@ export function createApiClient({ baseUrl, getApiKey, fetch: fetchImpl }: ApiCli
     teamProfiles: (teamId: string, phaseGroup?: PhaseGroup) =>
       get<RoleProfileOut[]>(`/v1/teams/${seg(teamId)}/profiles`, { phase_group: phaseGroup }),
     playerProfiles: (playerId: string) => get<RoleProfileOut[]>(`/v1/players/${seg(playerId)}/profiles`),
-    /** "Giderse ne olur?": düzenli oyuncuların simüle ve gözlenen etkisi (yoksa 404). */
-    teamImpact: (teamId: string) => get<TeamImpactOut>(`/v1/teams/${seg(teamId)}/impact`),
+    /** "Giderse ne olur?": düzenli oyuncuların simüle ve gözlenen etkisi (yoksa 404). Faz grubu:
+     * `in_possession` (varsayılan, pas ağı) | `out_of_possession` (pres zinciri). */
+    teamImpact: (teamId: string, phaseGroup?: PhaseGroup) =>
+      get<TeamImpactOut>(`/v1/teams/${seg(teamId)}/impact`, { phase_group: phaseGroup }),
     /** Benzer roller (kendi liginde, faz grubu başına); uygun olmayan oyuncu için boş liste. */
     playerSimilar: (playerId: string) => get<SimilarOut[]>(`/v1/players/${seg(playerId)}/similar`),
     /** Diğer liglerde benzer roller (birleşik havuz, kendi ligi dışı; `competition_id` = görüntülenen lig). */

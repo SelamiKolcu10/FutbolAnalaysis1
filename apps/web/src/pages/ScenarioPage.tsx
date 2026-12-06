@@ -1,16 +1,19 @@
 import { ApiError, type PlayerImpactOut, type RoleProfileOut } from "@nf/api-client";
 import {
-  DEFAULT_IMPACT_METRIC,
   buildNetwork,
   changeDomain,
+  defaultImpactMetric,
   formatChange,
   formatMinutes,
   geometry,
   impactMetric,
   impactMetrics,
+  impactViewParam,
+  impactViewPhase,
   isImpactMetric,
   labelName,
   observedSummary,
+  parseImpactView,
   positionLabel,
   rankImpacts,
   splitEdges,
@@ -26,26 +29,36 @@ import { useId, useMemo } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { ChangeBar } from "../components/ChangeBar";
 import { Crumbs } from "../components/Crumbs";
+import { ImpactViewTabs } from "../components/ImpactViewTabs";
 import { PassNetworkChart } from "../components/PassNetworkChart";
 import { ReplacementPanel } from "../components/ReplacementPanel";
 import { EmptyState, ErrorState, PageSkeleton } from "../components/States";
 import { useDocumentTitle, useMediaQuery } from "../platform/hooks";
 import { playerHref, teamHref, teamsHref } from "../app/links";
 
-const PHASE = "in_possession" as const; // etki sonuçları yalnızca hücum fazında (Faz 3 doğrulaması)
+// Pas ağı, rol profilleri ve yedek paneli hücum fazındadır; savunma görünümü (pres zinciri, Faz 6g)
+// yalnız etki değerlerini değiştirir, figür oyuncunun konum bağlamı olarak kalır.
+const PHASE = "in_possession" as const;
 const STARTERS = 11;
 
 export function ScenarioPage() {
   const { teamId = "" } = useParams();
   const [params, setParams] = useSearchParams();
+  const view = parseImpactView(params.get("faz"));
+  const defence = view === "defence";
   const metricParam = params.get("metrik");
-  const metric: ImpactMetricKey = isImpactMetric(metricParam) ? metricParam : DEFAULT_IMPACT_METRIC;
   const selectId = useId();
+  const contentId = useId();
 
   const meta = useMeta();
   const teams = useTeams();
   const profiles = useTeamProfiles(teamId);
-  const impact = useTeamImpact(teamId);
+  const impact = useTeamImpact(teamId, impactViewPhase(view));
+  const metrics = useMemo(() => (impact.data ? impactMetrics(impact.data) : []), [impact.data]);
+  const metric: ImpactMetricKey =
+    isImpactMetric(metricParam) && metrics.some((m) => m.key === metricParam)
+      ? metricParam
+      : defaultImpactMetric(impact.data?.network);
   const team = teams.data?.find((t) => t.team_id === teamId);
   const name = team?.name ?? teamId;
   useDocumentTitle(team ? `${team.name} · Giderse ne olur?` : undefined);
@@ -119,8 +132,7 @@ export function ScenarioPage() {
   }
   if (!g || !network || !impact.data) return <PageSkeleton />;
 
-  const metrics = impactMetrics(impact.data);
-  const def = impactMetric(metric);
+  const def = impactMetric(metric, impact.data.network);
   const domain = changeDomain(ranked.map((r) => r.value));
   const cut = selected ? splitEdges(network, selected.player_id).cut : [];
   const selectedLabel = selected ? labelName(selected) : "";
@@ -131,7 +143,7 @@ export function ScenarioPage() {
       <div className="page-head">
         <div>
           <p className="eyebrow">
-            <span lang="en">{name}</span> · Hücum fazı
+            <span lang="en">{name}</span> · {defence ? "Savunma" : "Hücum"} fazı
           </p>
           <h1 className="display">Giderse ne olur?</h1>
           <div className="page-head__meta meta">
@@ -151,26 +163,39 @@ export function ScenarioPage() {
           <p className="metric-pick__help">{def.help}</p>
         </div>
       </div>
+      <ImpactViewTabs
+        value={view}
+        onChange={(v) => update({ faz: impactViewParam(v), metrik: null })}
+        controls={contentId}
+      />
 
       {ranked.length === 0 ? (
         <EmptyState title="Düzenli oyuncu yok">
           <p>Sezonun en az yarısında oynayıp 900 dakikayı geçen oyuncu bulunamadı.</p>
         </EmptyState>
       ) : (
-        <div className="split">
+        <div className="split" id={contentId}>
           <section className="panel figure" aria-labelledby="scenario-net-title">
             <div className="figure__head">
               <h2 className="section-title" id="scenario-net-title">
-                Pas ağı · <span lang="en">{selectedLabel}</span> olmadan
+                {defence ? "Pas ağındaki yeri · " : "Pas ağı · "}
+                <span lang="en">{selectedLabel}</span>
+                {defence ? "" : " olmadan"}
               </h2>
-              <span className="meta num">{cut.length} bağlantı kopar</span>
+              <span className="meta num">
+                {defence ? "Pres zinciri ağı çizilmez" : `${cut.length} bağlantı kopar`}
+              </span>
             </div>
             <PassNetworkChart
               network={network}
               g={g}
               orientation={wide ? "horizontal" : "vertical"}
-              label={`${name} hücum pas ağı, ${selected?.player_name ?? ""} çıkarılmış; ${cut.length} bağlantı kopuyor`}
-              removedId={selected?.player_id}
+              label={
+                defence
+                  ? `${name} hücum pas ağı, ${selected?.player_name ?? ""} vurgulu (konum bağlamı)`
+                  : `${name} hücum pas ağı, ${selected?.player_name ?? ""} çıkarılmış; ${cut.length} bağlantı kopuyor`
+              }
+              removedId={defence ? undefined : selected?.player_id}
               onSelect={(id) => {
                 if (ranked.some((r) => r.player.player_id === id)) update({ oyuncu: id });
               }}
@@ -180,12 +205,14 @@ export function ScenarioPage() {
                 {wide ? <ArrowRight size={14} aria-hidden="true" /> : <ArrowUp size={14} aria-hidden="true" />}
                 Hücum yönü
               </span>
-              <span className="legend__item">
-                <svg className="legend__swatch" width="28" height="14" aria-hidden="true">
-                  <line x1="2" y1="7" x2="26" y2="7" strokeDasharray="2 6" strokeLinecap="round" style={{ stroke: "var(--color-highlight)", strokeWidth: 3 }} />
-                </svg>
-                Kopan bağlantı
-              </span>
+              {!defence && (
+                <span className="legend__item">
+                  <svg className="legend__swatch" width="28" height="14" aria-hidden="true">
+                    <line x1="2" y1="7" x2="26" y2="7" strokeDasharray="2 6" strokeLinecap="round" style={{ stroke: "var(--color-highlight)", strokeWidth: 3 }} />
+                  </svg>
+                  Kopan bağlantı
+                </span>
+              )}
               <span className="legend__item">Konum: ortalama temas konumu</span>
               <span className="legend__item">Yalnızca düzenli oyuncular seçilebilir</span>
             </div>

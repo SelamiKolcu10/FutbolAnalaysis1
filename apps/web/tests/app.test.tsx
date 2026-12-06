@@ -144,12 +144,36 @@ const fake: ApiClient = {
             provenance_key: "k",
           },
         ],
-  teamImpact: async (teamId: string) => {
+  teamImpact: async (teamId: string, phaseGroup?: string): ReturnType<ApiClient["teamImpact"]> => {
     if (teamId !== "t1") throw new ApiError(404, `takım etki sonucu bulunamadı: ${teamId}`);
+    if (phaseGroup === "out_of_possession") {
+      const chain = (v: number) => ({
+        player_name: "",
+        player_short_name: null,
+        simulated: { pass_volume: v },
+        observed: null,
+        replacement: null,
+      });
+      return {
+        team_id: "t1",
+        phase_group: "out_of_possession",
+        network: "defensive_chain",
+        metrics: ["pass_volume"],
+        baseline: { pass_volume: 40 },
+        players: [
+          { ...chain(0.1), player_id: "p2", player_name: "Jordan Henderson", player_short_name: "J. Henderson" },
+          { ...chain(0.4), player_id: "p1", player_name: "Mohamed Salah", player_short_name: "M. Salah" },
+        ],
+        data_version: "d",
+        algorithm_version: "1.1.0",
+        replacement_algorithm_version: null,
+      };
+    }
     const drop = (ge: number) => ({ pass_volume: 0.3, global_efficiency: ge, clustering: 0.01, algebraic_connectivity: 0.05 });
     return {
       team_id: "t1",
       phase_group: "in_possession",
+      network: "pass_network",
       metrics: ["pass_volume", "global_efficiency", "clustering", "algebraic_connectivity"],
       baseline: { pass_volume: 500, global_efficiency: 0.5, clustering: 0.4, algebraic_connectivity: 2 },
       players: [
@@ -359,6 +383,23 @@ describe("web paneli", () => {
     expect(router.search()).toContain("oyuncu=p1");
     const salah = await screen.findByRole("region", { name: /Mohamed Salah giderse/ });
     expect(within(salah).queryByRole("region", { name: "Yerine kim oynar?" })).toBeNull();
+  });
+
+  it("senaryo: savunma görünümü pres zinciriyle; URL'ye yazılır, kopan bağlantı vurgusu yok", async () => {
+    const router = renderAt("/teams/t1/scenario?metrik=global_efficiency");
+    fireEvent.click(await screen.findByRole("tab", { name: "Savunma" }));
+    expect(router.search()).toContain("faz=savunma");
+    expect(router.search()).not.toContain("metrik=");
+    const items = await waitFor(() => {
+      const list = within(document.querySelector("ol.roster") as HTMLElement).getAllByRole("listitem");
+      expect(list[0]?.textContent).toContain("Mohamed Salah");
+      return list;
+    });
+    expect(items[0]?.textContent).toContain("−%40");
+    const select = screen.getByLabelText("Ölçüt") as HTMLSelectElement;
+    expect(select.options[0]?.textContent).toBe("Pres zinciri");
+    expect(screen.getByRole("tab", { name: "Savunma" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByText(/bağlantı kopar/)).toBeNull();
   });
 
   it("senaryo sonucu olmayan takım için boş durum", async () => {

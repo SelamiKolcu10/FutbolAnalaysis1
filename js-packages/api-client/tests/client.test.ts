@@ -47,6 +47,7 @@ describe("createApiClient", () => {
     await api.teamProfiles("wyscout:1612");
     await api.playerProfiles("wyscout:120353");
     await api.teamImpact("wyscout:1612");
+    await api.teamImpact("wyscout:1612", "out_of_possession");
     await api.playerSimilar("wyscout:120353");
     await api.playerSimilarOtherLeagues("wyscout:120353");
     await api.sources();
@@ -55,6 +56,7 @@ describe("createApiClient", () => {
       "/v1/teams/wyscout%3A1612/profiles",
       "/v1/players/wyscout%3A120353/profiles",
       "/v1/teams/wyscout%3A1612/impact",
+      "/v1/teams/wyscout%3A1612/impact?phase_group=out_of_possession",
       "/v1/players/wyscout%3A120353/similar",
       "/v1/players/wyscout%3A120353/similar/other-leagues",
       "/v1/sources",
