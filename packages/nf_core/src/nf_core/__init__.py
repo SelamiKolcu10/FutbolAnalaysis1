@@ -13,6 +13,9 @@ from nf_core.models import (
     BodyPart,
     CanonicalModel,
     Competition,
+    DataLicense,
+    DatasetRecord,
+    LicenseSummary,
     MarketValue,
     Match,
     MatchData,
@@ -21,6 +24,7 @@ from nf_core.models import (
     Season,
     Team,
     Transfer,
+    combine_licenses,
 )
 from nf_core.pitch import DEFAULT_GRID, PitchGrid
 from nf_core.provenance import Provenance
@@ -38,6 +42,9 @@ __all__ = [
     "CanonicalModel",
     "Capability",
     "Competition",
+    "DataLicense",
+    "DatasetRecord",
+    "LicenseSummary",
     "MarketValue",
     "Match",
     "MatchData",
@@ -52,5 +59,6 @@ __all__ = [
     "Team",
     "Transfer",
     "__version__",
+    "combine_licenses",
     "missing_capabilities",
 ]

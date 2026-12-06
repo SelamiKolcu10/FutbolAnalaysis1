@@ -7,6 +7,7 @@ from nf_core.models.action import (
     BodyPart,
 )
 from nf_core.models.base import CanonicalModel
+from nf_core.models.dataset import DataLicense, DatasetRecord, LicenseSummary, combine_licenses
 from nf_core.models.entities import Competition, Match, Player, Season, Team
 from nf_core.models.lineup import Appearance
 from nf_core.models.market import MarketValue, Transfer
@@ -23,6 +24,9 @@ __all__ = [
     "BodyPart",
     "CanonicalModel",
     "Competition",
+    "DataLicense",
+    "DatasetRecord",
+    "LicenseSummary",
     "MarketValue",
     "Match",
     "MatchData",
@@ -31,4 +35,5 @@ __all__ = [
     "Season",
     "Team",
     "Transfer",
+    "combine_licenses",
 ]
