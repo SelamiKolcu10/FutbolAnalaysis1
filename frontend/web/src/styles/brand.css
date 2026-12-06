@@ -819,3 +819,20 @@ body {
   background: var(--color-danger);
   color: var(--color-page);
 }
+
+/* Telefonda maç satırı: tarih üstte küçük, rakip geniş, skor sağda. */
+@media (max-width: 599px) {
+  .match-list__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "date score"
+      "opp score"
+      "opp flags";
+    row-gap: var(--space-1);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .match-list__date {
+    font-size: var(--text-xs);
+  }
+}

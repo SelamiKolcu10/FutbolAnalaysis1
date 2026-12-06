@@ -66,7 +66,6 @@ function PitchLines({ g, p }: { g: PitchGeometry; p: Projection }) {
   const spots = [p.point(11, cy), p.point(L - 11, cy), [ccx, ccy] as [number, number]];
   return (
     <g aria-hidden="true">
-      <path className="pitch-turf" d={rect(0, 0, L, W)} />
       <path className="pitch-line" d={d} />
       <circle className="pitch-line" cx={ccx} cy={ccy} r={9.15 * p.scale} />
       {spots.map(([x, y], i) => (
@@ -74,6 +73,12 @@ function PitchLines({ g, p }: { g: PitchGeometry; p: Projection }) {
       ))}
     </g>
   );
+}
+
+/** Saha zemini: her zaman en altta (ısı haritası hücreleri ve işaretler üstte kalır). */
+function PitchTurf({ g, p }: { g: PitchGeometry; p: Projection }) {
+  const corners = [p.point(0, 0), p.point(g.length, 0), p.point(g.length, g.width), p.point(0, g.width)];
+  return <path className="pitch-turf" aria-hidden="true" d={`M${corners.map(([x, y]) => `${x},${y}`).join("L")}Z`} />;
 }
 
 interface PitchProps {
@@ -95,6 +100,7 @@ export function Pitch({ g, orientation, label, interactive, linesOnTop, children
     <div ref={ref} className={`pitch pitch--${orientation}`} style={{ aspectRatio: aspect(g, orientation) }}>
       {p && (
         <svg width={p.width} height={p.height} role={interactive ? "group" : "img"} aria-label={label}>
+          <PitchTurf g={g} p={p} />
           {!linesOnTop && <PitchLines g={g} p={p} />}
           {children?.(p)}
           {linesOnTop && <PitchLines g={g} p={p} />}
