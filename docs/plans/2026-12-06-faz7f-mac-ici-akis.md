@@ -27,13 +27,13 @@ betimsel dilim: maç sonrası raporuna dönem dönem akış — hangi bölümde 
 - [x] 2: satır, servis (`WindowOut`; eski satırda alan yoksa boş liste), API 0.13.0, şema + istemci.
 - [x] 3: `flowRows` / `windowLabel` (+ test), "Maç içi akış" tablosu (+ web testi); tablo yalnız
   `windows` doluysa görünür.
-- [ ] 4: **yeniden üretim bekliyor** — `build_profiles` koşusu sistem belleği azaldığı için Claude Code
-  tarafından durduruldu (komut hatası değil; sonuç dosyaları bozulmadı, önceki üretim duruyor).
-  Kod `main`'e birleştirildi (geriye uyumlu). Yapılacak:
-  `PYTHONIOENCODING=utf-8 uv run python -m nf_pipelines.build_profiles` →
-  `uv run python -m nf_pipelines.publish_results --collection match_reports`.
+- [x] 4: Tam `build_profiles` koşusu bellek darlığında Claude Code tarafından durdurulmuştu (sonuç
+  dosyaları bozulmadı). Hafif yol eklendi: `build_match_reports` (yalnız `match_reports`, lig lig;
+  rol/benzerlik yok) — bellek ölçüldü (5,3 GB boş), ön planda 2 dk 36 sn: 2 132 satır, her biri 7
+  dönem; Atlas'a 2 132 belge. Edge 1280 / 390 px: taşma 0. Doğrulama + `main`'e ff-merge + push.
 
 ## Sonuçlar ve bulgular
 
-- Kod tamam ve testli; panelde akış tablosu yeniden üretimden sonra görünecek.
+- Örnek (Liverpool 4–0 Brighton): Liverpool 15–45 arası baskın (xT 1,10 ve 1,04), Brighton'ın en
+  yüksek dönemi 30–45 (0,15).
 - Not: birinci yarı uzatması 45–60 dönemine düşer (genişletilmiş dakika); sayfada yazılı.
