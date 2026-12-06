@@ -201,3 +201,44 @@ def test_match_without_frames_has_no_freeze_frame_capability(tmp_path: Path) -> 
     store = CanonicalParquetStore(tmp_path, tenant_id="public")
     store.write_match_data("p", [_match_data("wyscout:1000")])
     assert Capability.FREEZE_FRAMES not in store.read_match_data("wyscout:1000").capabilities
+
+
+def _with_tracking(md: MatchData) -> MatchData:
+    from nf_core import TrackingPoint
+
+    pid = md.appearances[0].player_id
+    team = md.appearances[0].team_id
+    points = tuple(
+        TrackingPoint(
+            match_id=md.match.match_id,
+            frame=f,
+            period_id=1,
+            time_seconds=f / 10,
+            player_id=player,
+            team_id=team if player else None,
+            x=50.0,
+            y=30.0,
+            detected=True,
+            possession_team_id=team,
+        )
+        for f in (10, 20)
+        for player in (pid, None)
+    )
+    return md.model_copy(
+        update={"capabilities": md.capabilities | {Capability.TRACKING}, "tracking": points}
+    )
+
+
+def test_tracking_round_trip_and_opt_in_bulk_read(tmp_path: Path) -> None:
+    store = CanonicalParquetStore(tmp_path, tenant_id="skillcorner_open")
+    original = _with_tracking(_match_data("sc:1"))
+    store.write_match_data("p", [original])
+
+    assert store.read_match_data("sc:1") == original
+    assert Capability.TRACKING in store.read_match_data("sc:1").capabilities
+    (bulk,) = store.read_all_match_data()
+    assert bulk.tracking == () and Capability.TRACKING not in bulk.capabilities
+    (full,) = store.read_all_match_data(with_tracking=True)
+    assert full == original
+    no_track = store.read_match_data("sc:1", with_tracking=False)
+    assert no_track.tracking == ()

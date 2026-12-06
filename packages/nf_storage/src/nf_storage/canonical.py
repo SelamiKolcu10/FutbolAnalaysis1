@@ -30,6 +30,7 @@ from nf_core import (
     Player,
     Season,
     Team,
+    TrackingPoint,
     Transfer,
 )
 from nf_storage.arrow_schema import arrow_schema, from_table, to_table
@@ -43,6 +44,7 @@ TABLES: dict[str, type[CanonicalModel]] = {
     "appearances": Appearance,
     "actions": Action,
     "freeze_frames": FreezeFramePlayer,
+    "tracking": TrackingPoint,
     "transfers": Transfer,
     "market_values": MarketValue,
     "datasets": DatasetRecord,
@@ -61,6 +63,7 @@ def _assemble(
     appearances: list[Appearance],
     actions: list[Action],
     frames: list[FreezeFramePlayer] | None = None,
+    tracking: list[TrackingPoint] | None = None,
 ) -> MatchData:
     """Okunan satırlardan MatchData. Yetenekler saklanmaz; içerikten türetilir."""
     frames = frames or []
@@ -69,12 +72,16 @@ def _assemble(
         caps.add(Capability.LINEUPS)
     if frames:
         caps.add(Capability.FREEZE_FRAMES)
+    tracking = tracking or []
+    if tracking:
+        caps.add(Capability.TRACKING)
     return MatchData(
         match=match,
         capabilities=frozenset(caps),
         appearances=tuple(appearances),
         actions=tuple(sorted(actions, key=lambda a: a.action_id)),
         freeze_frames=tuple(sorted(frames, key=lambda f: f.action_id)),
+        tracking=tuple(tracking),
     )
 
 
@@ -112,6 +119,7 @@ class CanonicalParquetStore:
         self.write("appearances", part, [a for md in items for a in md.appearances])
         self.write("actions", part, [a for md in items for a in md.actions])
         self.write("freeze_frames", part, [f for md in items for f in md.freeze_frames])
+        self.write("tracking", part, [t for md in items for t in md.tracking])
 
     def _read[M: BaseModel](
         self, table: str, model: type[M], where: tuple[str, Any] | None
@@ -127,7 +135,7 @@ class CanonicalParquetStore:
         """Tablonun kayıtları; `where=(sütun, değer)` eşitlik filtresi."""
         return list(self._read(table, self._model(table), where))
 
-    def read_match_data(self, match_id: str) -> MatchData:
+    def read_match_data(self, match_id: str, *, with_tracking: bool = True) -> MatchData:
         key = ("match_id", match_id)
         matches = self._read("matches", Match, key)
         if not matches:
@@ -135,16 +143,22 @@ class CanonicalParquetStore:
         appearances = self._read("appearances", Appearance, key)
         actions = self._read("actions", Action, key)
         frames = self._read("freeze_frames", FreezeFramePlayer, key)
-        return _assemble(matches[0], appearances, actions, frames)
+        tracking = self._read("tracking", TrackingPoint, key) if with_tracking else []
+        return _assemble(matches[0], appearances, actions, frames, tracking)
 
     def read_all_match_data(
-        self, competition_id: str | None = None, *, before: datetime | None = None
+        self,
+        competition_id: str | None = None,
+        *,
+        before: datetime | None = None,
+        with_tracking: bool = False,
     ) -> list[MatchData]:
         """Tüm maçlar (isteğe bağlı yarışma filtresi), tabloları bir kez okuyarak.
 
         Lig ölçeğinde graf kurmak için; maç maç `read_match_data` çağırmaktan çok daha hızlı.
         `before`: backtest kesmesi. Yalnızca başlama saati kesmeden önce olan maçlar okunur;
         başlama saati bilinmeyen maç, sızıntı olmadığı kanıtlanamadığı için dışarıda kalır.
+        `with_tracking`: takip verisi maç başına ~10⁵ satırdır; toplu okumada yalnız istenirse.
         """
         where = ("competition_id", competition_id) if competition_id else None
         matches = self._read("matches", Match, where)
@@ -163,8 +177,19 @@ class CanonicalParquetStore:
         for f in self._read("freeze_frames", FreezeFramePlayer, None):
             if f.match_id in ids:
                 frames.setdefault(f.match_id, []).append(f)
+        tracks: dict[str, list[TrackingPoint]] = {}
+        if with_tracking:
+            for t in self._read("tracking", TrackingPoint, None):
+                if t.match_id in ids:
+                    tracks.setdefault(t.match_id, []).append(t)
         return [
-            _assemble(m, apps.get(m.match_id, []), acts.get(m.match_id, []), frames.get(m.match_id))
+            _assemble(
+                m,
+                apps.get(m.match_id, []),
+                acts.get(m.match_id, []),
+                frames.get(m.match_id),
+                tracks.get(m.match_id),
+            )
             for m in sorted(matches, key=lambda m: (m.kickoff is None, m.kickoff, m.match_id))
         ]
 
