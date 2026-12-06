@@ -158,6 +158,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/teams/{team_id}/matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Team Matches
+         * @description Takımın maç sonrası raporu olan maçları, yeniden eskiye (rapor yoksa boş liste).
+         */
+        get: operations["team_matches_v1_teams__team_id__matches_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/matches/{match_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Match Report
+         * @description Maç sonrası raporu: iki takımın göstergeleri, kendi sezon tabanlarına göre sapma.
+         */
+        get: operations["match_report_v1_matches__match_id__report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/players/{player_id}/profiles": {
         parameters: {
             query?: never;
@@ -263,6 +303,21 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** IndicatorOut */
+        IndicatorOut: {
+            /** Key */
+            key: string;
+            /** Value */
+            value: number;
+            /** Season Mean */
+            season_mean: number | null;
+            /** Season Sd */
+            season_sd: number | null;
+            /** Z */
+            z: number | null;
+            /** N Matches */
+            n_matches: number;
+        };
         /**
          * LicenseSummary
          * @description Bir sonucun miras aldığı birleşik kısıtlar: en kısıtlayıcı izin kazanır.
@@ -283,6 +338,40 @@ export interface components {
             player_id: string;
             /** Weight */
             weight: number;
+        };
+        /** MatchReportOut */
+        MatchReportOut: {
+            /** Match Id */
+            match_id: string;
+            /** Competition Id */
+            competition_id: string;
+            /** Kickoff */
+            kickoff: string | null;
+            home: components["schemas"]["TeamMatchReportOut"];
+            away: components["schemas"]["TeamMatchReportOut"];
+            /** Data Version */
+            data_version: string;
+            /** Algorithm Version */
+            algorithm_version: string;
+        };
+        /** MatchSummaryOut */
+        MatchSummaryOut: {
+            /** Match Id */
+            match_id: string;
+            /** Kickoff */
+            kickoff: string | null;
+            /** Opponent Id */
+            opponent_id: string;
+            /** Opponent Name */
+            opponent_name: string;
+            /** Home */
+            home: boolean;
+            /** Goals For */
+            goals_for: number | null;
+            /** Goals Against */
+            goals_against: number | null;
+            /** Notable Count */
+            notable_count: number;
         };
         /**
          * MetaOut
@@ -508,6 +597,19 @@ export interface components {
             datasets: components["schemas"]["DatasetRecord"][];
             summary: components["schemas"]["LicenseSummary"];
         };
+        /** StandoutOut */
+        StandoutOut: {
+            /** Player Id */
+            player_id: string;
+            /** Player Name */
+            player_name: string;
+            /** Player Short Name */
+            player_short_name?: string | null;
+            /** Xt */
+            xt: number;
+            /** Passes */
+            passes: number;
+        };
         /** TeamImpactOut */
         TeamImpactOut: {
             /** Team Id */
@@ -532,6 +634,29 @@ export interface components {
             algorithm_version: string;
             /** Replacement Algorithm Version */
             replacement_algorithm_version?: string | null;
+        };
+        /** TeamMatchReportOut */
+        TeamMatchReportOut: {
+            /** Team Id */
+            team_id: string;
+            /** Team Name */
+            team_name: string;
+            /** Home */
+            home: boolean;
+            /** Goals For */
+            goals_for: number | null;
+            /** Goals Against */
+            goals_against: number | null;
+            /** Indicators */
+            indicators: components["schemas"]["IndicatorOut"][];
+            /** Notable */
+            notable: string[];
+            /** Standouts */
+            standouts: components["schemas"]["StandoutOut"][];
+            /** Hub Player Id */
+            hub_player_id: string | null;
+            /** Hub Player Name */
+            hub_player_name: string | null;
         };
         /** TeamOut */
         TeamOut: {
@@ -791,6 +916,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TeamReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    team_matches_v1_teams__team_id__matches_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchSummaryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    match_report_v1_matches__match_id__report_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                match_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchReportOut"];
                 };
             };
             /** @description Validation Error */

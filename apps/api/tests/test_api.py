@@ -395,3 +395,48 @@ def test_team_report_and_404(client: TestClient, tmp_path: Path) -> None:
     assert body["key_link"] is None
     assert client.get("/v1/teams/wyscout:99/report", headers=A).status_code == 404
     assert client.get("/v1/teams/wyscout:10/report", headers=B).status_code == 404
+
+
+def test_team_matches_and_match_report(client: TestClient, tmp_path: Path) -> None:
+    def row(team: str, opp: str, home: bool) -> dict[str, object]:
+        return {
+            "match_id": "wyscout:5",
+            "competition_id": "c",
+            "kickoff": "2018-05-13T14:00:00+00:00",
+            "team_id": team,
+            "team_name": team,
+            "opponent_id": opp,
+            "opponent_name": opp,
+            "home": home,
+            "goals_for": 1,
+            "goals_against": 0,
+            "indicators": [
+                {
+                    "key": "passes",
+                    "value": 500.0,
+                    "season_mean": 450.0,
+                    "season_sd": 50.0,
+                    "z": 1.0,
+                    "n_matches": 37,
+                }
+            ],
+            "notable": [],
+            "standouts": [],
+            "hub_player_id": None,
+            "hub_player_name": None,
+            "data_version": "dv",
+            "algorithm_version": "1.0.0",
+            "provenance_key": "k",
+        }
+
+    store = ResultParquetStore(tmp_path, tenant_id="club_a")
+    store.write(
+        "match_reports",
+        [row("wyscout:10", "wyscout:11", True), row("wyscout:11", "wyscout:10", False)],
+    )
+    listing = client.get("/v1/teams/wyscout:10/matches", headers=A).json()
+    assert [m["match_id"] for m in listing] == ["wyscout:5"] and listing[0]["home"] is True
+    body = client.get("/v1/matches/wyscout:5/report", headers=A).json()
+    assert body["home"]["team_id"] == "wyscout:10" and body["away"]["team_id"] == "wyscout:11"
+    assert client.get("/v1/matches/wyscout:6/report", headers=A).status_code == 404
+    assert client.get("/v1/teams/wyscout:10/matches", headers=B).json() == []

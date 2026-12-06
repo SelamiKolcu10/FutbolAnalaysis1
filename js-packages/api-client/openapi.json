@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "netfootball API",
-    "version": "0.11.0"
+    "version": "0.12.0"
   },
   "paths": {
     "/v1/health": {
@@ -289,6 +289,100 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TeamReportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/teams/{team_id}/matches": {
+      "get": {
+        "summary": "Team Matches",
+        "description": "Takımın maç sonrası raporu olan maçları, yeniden eskiye (rapor yoksa boş liste).",
+        "operationId": "team_matches_v1_teams__team_id__matches_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MatchSummaryOut"
+                  },
+                  "title": "Response Team Matches V1 Teams  Team Id  Matches Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/matches/{match_id}/report": {
+      "get": {
+        "summary": "Match Report",
+        "description": "Maç sonrası raporu: iki takımın göstergeleri, kendi sezon tabanlarına göre sapma.",
+        "operationId": "match_report_v1_matches__match_id__report_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "match_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Match Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchReportOut"
                 }
               }
             }
@@ -596,6 +690,65 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "IndicatorOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "season_mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Season Mean"
+          },
+          "season_sd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Season Sd"
+          },
+          "z": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Z"
+          },
+          "n_matches": {
+            "type": "integer",
+            "title": "N Matches"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "value",
+          "season_mean",
+          "season_sd",
+          "z",
+          "n_matches"
+        ],
+        "title": "IndicatorOut"
+      },
       "LicenseSummary": {
         "properties": {
           "commercial_use": {
@@ -649,6 +802,123 @@
           "weight"
         ],
         "title": "Link"
+      },
+      "MatchReportOut": {
+        "properties": {
+          "match_id": {
+            "type": "string",
+            "title": "Match Id"
+          },
+          "competition_id": {
+            "type": "string",
+            "title": "Competition Id"
+          },
+          "kickoff": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kickoff"
+          },
+          "home": {
+            "$ref": "#/components/schemas/TeamMatchReportOut"
+          },
+          "away": {
+            "$ref": "#/components/schemas/TeamMatchReportOut"
+          },
+          "data_version": {
+            "type": "string",
+            "title": "Data Version"
+          },
+          "algorithm_version": {
+            "type": "string",
+            "title": "Algorithm Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "match_id",
+          "competition_id",
+          "kickoff",
+          "home",
+          "away",
+          "data_version",
+          "algorithm_version"
+        ],
+        "title": "MatchReportOut"
+      },
+      "MatchSummaryOut": {
+        "properties": {
+          "match_id": {
+            "type": "string",
+            "title": "Match Id"
+          },
+          "kickoff": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kickoff"
+          },
+          "opponent_id": {
+            "type": "string",
+            "title": "Opponent Id"
+          },
+          "opponent_name": {
+            "type": "string",
+            "title": "Opponent Name"
+          },
+          "home": {
+            "type": "boolean",
+            "title": "Home"
+          },
+          "goals_for": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goals For"
+          },
+          "goals_against": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goals Against"
+          },
+          "notable_count": {
+            "type": "integer",
+            "title": "Notable Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "match_id",
+          "kickoff",
+          "opponent_id",
+          "opponent_name",
+          "home",
+          "goals_for",
+          "goals_against",
+          "notable_count"
+        ],
+        "title": "MatchSummaryOut"
       },
       "MetaOut": {
         "properties": {
@@ -1341,6 +1611,45 @@
         ],
         "title": "SourcesOut"
       },
+      "StandoutOut": {
+        "properties": {
+          "player_id": {
+            "type": "string",
+            "title": "Player Id"
+          },
+          "player_name": {
+            "type": "string",
+            "title": "Player Name"
+          },
+          "player_short_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Player Short Name"
+          },
+          "xt": {
+            "type": "number",
+            "title": "Xt"
+          },
+          "passes": {
+            "type": "integer",
+            "title": "Passes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player_id",
+          "player_name",
+          "xt",
+          "passes"
+        ],
+        "title": "StandoutOut"
+      },
       "TeamImpactOut": {
         "properties": {
           "team_id": {
@@ -1407,6 +1716,101 @@
           "algorithm_version"
         ],
         "title": "TeamImpactOut"
+      },
+      "TeamMatchReportOut": {
+        "properties": {
+          "team_id": {
+            "type": "string",
+            "title": "Team Id"
+          },
+          "team_name": {
+            "type": "string",
+            "title": "Team Name"
+          },
+          "home": {
+            "type": "boolean",
+            "title": "Home"
+          },
+          "goals_for": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goals For"
+          },
+          "goals_against": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goals Against"
+          },
+          "indicators": {
+            "items": {
+              "$ref": "#/components/schemas/IndicatorOut"
+            },
+            "type": "array",
+            "title": "Indicators"
+          },
+          "notable": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notable"
+          },
+          "standouts": {
+            "items": {
+              "$ref": "#/components/schemas/StandoutOut"
+            },
+            "type": "array",
+            "title": "Standouts"
+          },
+          "hub_player_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hub Player Id"
+          },
+          "hub_player_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hub Player Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "team_id",
+          "team_name",
+          "home",
+          "goals_for",
+          "goals_against",
+          "indicators",
+          "notable",
+          "standouts",
+          "hub_player_id",
+          "hub_player_name"
+        ],
+        "title": "TeamMatchReportOut"
       },
       "TeamOut": {
         "properties": {

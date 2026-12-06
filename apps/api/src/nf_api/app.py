@@ -14,6 +14,9 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from nf_engines import PhaseGroup
 from nf_services import (
     ImpactService,
+    MatchReportOut,
+    MatchService,
+    MatchSummaryOut,
     MetaOut,
     ProfileService,
     ReportService,
@@ -43,7 +46,7 @@ def create_app(
     ping: Callable[[], bool] | None = None,
     cors_origins: Sequence[str] = (),
 ) -> FastAPI:
-    app = FastAPI(title="netfootball API", version="0.11.0")
+    app = FastAPI(title="netfootball API", version="0.12.0")
     if cors_origins:
         app.add_middleware(
             CORSMiddleware,
@@ -134,6 +137,19 @@ def create_app(
         found = ReportService(store).team_report(team_id)
         if found is None:
             raise HTTPException(404, f"takım raporu bulunamadı: {team_id}")
+        return found
+
+    @app.get("/v1/teams/{team_id}/matches")
+    def team_matches(team_id: str, store: Store) -> list[MatchSummaryOut]:
+        """Takımın maç sonrası raporu olan maçları, yeniden eskiye (rapor yoksa boş liste)."""
+        return MatchService(store).team_matches(team_id)
+
+    @app.get("/v1/matches/{match_id}/report")
+    def match_report(match_id: str, store: Store) -> MatchReportOut:
+        """Maç sonrası raporu: iki takımın göstergeleri, kendi sezon tabanlarına göre sapma."""
+        found = MatchService(store).match_report(match_id)
+        if found is None:
+            raise HTTPException(404, f"maç raporu bulunamadı: {match_id}")
         return found
 
     @app.get("/v1/players/{player_id}/profiles")

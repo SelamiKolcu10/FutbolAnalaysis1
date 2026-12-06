@@ -10,6 +10,7 @@ from nf_services.impacts import (
     ReplacementOut,
     TeamImpactOut,
 )
+from nf_services.matches import MatchReportOut, MatchService, MatchSummaryOut
 from nf_services.profiles import ProfileService, RoleProfileOut
 from nf_services.report import ReportLink, ReportPlayer, ReportSection, ReportService, TeamReportOut
 from nf_services.similar import SimilarityService, SimilarOut, SimilarPlayerOut
@@ -20,6 +21,9 @@ __all__ = [
     "AuthService",
     "ImpactService",
     "IssuedKey",
+    "MatchReportOut",
+    "MatchService",
+    "MatchSummaryOut",
     "MetaOut",
     "ObservedReplacementOut",
     "PlayerImpactOut",
