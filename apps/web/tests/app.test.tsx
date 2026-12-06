@@ -80,6 +80,20 @@ const fake: ApiClient = {
     grid: { columns: 6, rows: 4 },
     phase_groups: ["in_possession", "out_of_possession", "set_piece"],
   }),
+  sources: async () => ({
+    datasets: [
+      { dataset_id: "w:1", source: "wyscout_open", license_id: "CC-BY-4.0", license_name: "CC BY",
+        commercial_use: true, redistribution: true, attribution: "Wyscout açık veri seti — Pappalardo vd. (2019)" },
+      { dataset_id: "unknown:g", source: "unknown", license_id: "unknown", license_name: "Lisans etiketi yok",
+        commercial_use: false, redistribution: false },
+    ],
+    summary: {
+      commercial_use: false,
+      redistribution: false,
+      license_ids: ["CC-BY-4.0", "unknown"],
+      attributions: ["Wyscout açık veri seti — Pappalardo vd. (2019)"],
+    },
+  }),
   teams: async () => [
     team("t1", "Liverpool"),
     team("t2", "Manchester City"),
@@ -193,6 +207,19 @@ function renderAt(path: string, { session = SESSION as Session | null, client = 
   );
   return { search: () => current.location?.search ?? "", store };
 }
+
+describe("veri kaynakları", () => {
+  it("oturumda altbilgi kiracının kaynak atfını ve ticari kısıtı gösterir", async () => {
+    renderAt("/");
+    expect(await screen.findByText(/Pappalardo vd\. \(2019\)/)).toBeTruthy();
+    expect(screen.getByText(/lisans etiketi eksik/)).toBeTruthy();
+  });
+
+  it("oturum yokken genel açık veri atfı", () => {
+    renderAt("/", { session: null });
+    expect(screen.getByText(/CC BY 4\.0/)).toBeTruthy();
+  });
+});
 
 describe("giriş", () => {
   it("oturum yokken giriş ekranı; yanlış anahtar hata verir, doğrusu derin bağlantıyı açar", async () => {

@@ -21,6 +21,7 @@ export function useApi(): ApiClient {
 export const queryKeys = {
   meta: ["meta"] as const,
   teams: ["teams"] as const,
+  sources: ["sources"] as const,
   teamProfiles: (teamId: string) => ["teams", teamId, "profiles"] as const,
   playerProfiles: (playerId: string) => ["players", playerId, "profiles"] as const,
   teamImpact: (teamId: string) => ["teams", teamId, "impact"] as const,
@@ -39,6 +40,12 @@ export function useMeta() {
 export function useTeams() {
   const api = useApi();
   return useQuery({ queryKey: queryKeys.teams, queryFn: api.teams, staleTime: RESULT_STALE_MS });
+}
+
+/** Veri kaynakları ve lisanslar (altbilgi atfı); sonuçlarla birlikte üretilir. */
+export function useSources() {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.sources, queryFn: api.sources, staleTime: RESULT_STALE_MS });
 }
 
 /** Tüm faz grupları tek istekte gelir; sekme değişimi ağ isteği gerektirmez. */

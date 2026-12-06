@@ -1,4 +1,4 @@
-import { useSession } from "@nf/domain";
+import { sourceNotice, useSession, useSources } from "@nf/domain";
 import { LogOut } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
@@ -12,6 +12,30 @@ function Mark() {
       <circle cx="11" cy="5" r="2.6" fill="var(--color-ink)" />
       <circle cx="17" cy="16" r="2.6" fill="var(--color-ink)" />
     </svg>
+  );
+}
+
+const DERIVED = "Pas ağları, bölge payları ve rol profilleri netfootball tarafından bu veriden türetilmiştir.";
+
+/** Oturum açıkken kiracının veri kaynaklarından (`/v1/sources`) atıf; yoksa genel açık veri atfı. */
+function SourceFooter() {
+  const notice = sourceNotice(useSources().data);
+  if (!notice) return <StaticFooter />;
+  return (
+    <>
+      <p>
+        Veri: {notice.attributions.length > 0 ? notice.attributions.join("; ") : "kiracı veri setleri"}. {DERIVED}
+      </p>
+      {notice.restriction && <p className="footer__restriction">{notice.restriction}</p>}
+    </>
+  );
+}
+
+function StaticFooter() {
+  return (
+    <p>
+      Veri: Wyscout açık olay verisi, 2017/18 (Pappalardo ve ark., 2019, CC BY 4.0). {DERIVED}
+    </p>
   );
 }
 
@@ -68,10 +92,7 @@ export function AppShell() {
       </main>
       <footer className="footer">
         <div className="footer__inner">
-          <p>
-            Veri: Wyscout açık olay verisi, 2017/18 (Pappalardo ve ark., 2019, CC BY 4.0). Pas ağları, bölge
-            payları ve rol profilleri netfootball tarafından bu veriden türetilmiştir.
-          </p>
+          {session ? <SourceFooter /> : <StaticFooter />}
         </div>
       </footer>
     </div>

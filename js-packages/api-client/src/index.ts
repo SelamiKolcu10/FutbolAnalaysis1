@@ -20,6 +20,9 @@ export type ObservedReplacementOut = Schemas["ObservedReplacementOut"];
 export type SimilarOut = Schemas["SimilarOut"];
 export type SimilarPlayerOut = Schemas["SimilarPlayerOut"];
 export type SessionOut = Schemas["SessionOut"];
+export type SourcesOut = Schemas["SourcesOut"];
+export type DatasetRecord = Schemas["DatasetRecord"];
+export type LicenseSummary = Schemas["LicenseSummary"];
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -89,6 +92,8 @@ export function createApiClient({ baseUrl, getApiKey, fetch: fetchImpl }: ApiCli
     me: (apiKey?: string) => get<SessionOut>("/v1/me", undefined, apiKey ?? getApiKey()),
     meta: () => get<MetaOut>("/v1/meta"),
     teams: () => get<TeamOut[]>("/v1/teams"),
+    /** Sonuçları üreten veri setleri, lisansları ve sonuçların miras aldığı birleşik kısıtlar. */
+    sources: () => get<SourcesOut>("/v1/sources"),
     teamProfiles: (teamId: string, phaseGroup?: PhaseGroup) =>
       get<RoleProfileOut[]>(`/v1/teams/${seg(teamId)}/profiles`, { phase_group: phaseGroup }),
     playerProfiles: (playerId: string) => get<RoleProfileOut[]>(`/v1/players/${seg(playerId)}/profiles`),

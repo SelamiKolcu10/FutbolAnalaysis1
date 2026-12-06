@@ -154,6 +154,14 @@
   color: var(--color-ink-muted);
 }
 
+.footer p + p {
+  margin-top: var(--space-2);
+}
+
+.footer__restriction {
+  font-weight: 600;
+}
+
 /* ---------- Sayfa başlığı ---------- */
 .crumbs {
   display: flex;
