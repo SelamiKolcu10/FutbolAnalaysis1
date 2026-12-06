@@ -33,22 +33,32 @@ olay verisindeki pres zinciriyle (`defensive_chain`, Faz 1b) üç Wyscout ligind
 
 - [x] 1: `IrreplaceabilityRequest.network` (+ 3 test; API şeması değişmedi).
 - [x] 2: `validate_irreplaceability` genişletildi (+ 2 test).
-- [ ] 3: **yarıda kaldı** — üç lig koşusu sistem belleği azaldığı için Claude Code tarafından
-  durduruldu (komut hatası değil). Yalnız İngiltere bitti. Yeniden koşmak için:
-  `PYTHONIOENCODING=utf-8 uv run python -m nf_pipelines.validate_irreplaceability --network
-  defensive_chain --phase-group out_of_possession --competition all --skip-replacement`
-  (bellek dar ise ligleri tek tek koşmak birleşik satırı üretmez; birleşik için `all` gerekir).
-- [ ] 4
+- [x] 3: İlk `--competition all` koşusu, sistem belleği azaldığı için Claude Code tarafından
+  durduruldu (yalnız İngiltere yazılmıştı; komut hatası değil). Bellek ölçüldü (6,1 GB boş), ligler
+  tek tek ön planda koşuldu (lig başına ~22 sn), birleşik sonuç kayıtlı dosyalardan
+  (`--pool-from-files`, yeni seçenek) hesaplandı.
+- [x] 4: pytest, real_data, ruff, mypy, lint-imports; CLAUDE.md; `main`'e ff-merge + push.
 
 ## Sonuçlar ve bulgular
 
-Kısmi (yalnız İngiltere, 211 oyuncu; kural birleşik üç lige bağlı, henüz karar yok):
+Pres zinciri (savunma fazları), simüle ↔ gözlenen yokluk etkisi, Spearman [%95 bootstrap]:
 
-| metrik | Spearman | %95 aralık |
-|---|---|---|
-| pass_volume (pres zinciri sayısı) | +0,175 | [+0,037, +0,306] |
-| global_efficiency | +0,002 | [−0,142, +0,141] |
-| clustering | +0,055 | [−0,069, +0,182] |
-| algebraic_connectivity | +0,076 | [−0,063, +0,212] |
+| lig | oyuncu | pass_volume (zincir sayısı) | global_efficiency | clustering | algebraic_conn. |
+|---|---|---|---|---|---|
+| İngiltere | 211 | +0,175 [+0,037, +0,306] | +0,002 | +0,055 | +0,076 |
+| Almanya | 201 | +0,124 [−0,011, +0,254] | +0,052 | 0,000 | −0,002 |
+| İspanya | 232 | +0,145 [+0,012, +0,268] | +0,140 [+0,007, +0,271] | +0,053 | +0,062 |
+| **birleşik** | 644 | **+0,148 [+0,072, +0,221]** | +0,064 [−0,016, +0,139] | +0,045 | +0,045 |
 
-Hacim metriği Faz 3 hücum sonucuyla aynı büyüklükte (+0,17); yapı metrikleri savunmada sinyalsiz.
+- **Kural geçti:** birleşik `pass_volume` alt sınırı +0,072 > 0 → savunma vazgeçilmezliği (pres
+  zinciri hacmi) sinyal taşıyor. Büyüklük Faz 3 hücum sonucuyla aynı (+0,16): zayıf ama gerçek.
+- Yapı metrikleri (verim, kümelenme, cebirsel bağlantı) savunmada sinyalsiz: pres zinciri seyrek ve
+  çoğunlukla ağaç biçimli (Almanya'da kümelenme her takımda 0 → korelasyon tanımsız, 0 yazıldı).
+- Sınırlama (önceden yazılmıştı): gözlenen etki de maç başı pres zinciri sayısı; "takım daha çok gol
+  yedi" değil "pres yapısı zayıfladı" etkisi.
+
+Açık kararlar / sonraki dilim:
+- **Önerilen:** senaryo ekranına ("Giderse ne olur?") savunma bloğu — `impacts` koleksiyonuna
+  `network=defensive_chain` sonuçları, yalnız `pass_volume` (kural geçen tek metrik) gösterilir.
+  API şeması değişir (sürüm artışı) → ayrı dilim.
+- Sonuç metriği olarak rakibe yaratılan tehlike (xT) ile ayrı, önceden kayıtlı deney.
