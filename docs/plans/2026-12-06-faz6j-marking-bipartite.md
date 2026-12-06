@@ -34,11 +34,30 @@ rakip oyuncular; kim kimi tutuyor, el değiştirme nerede"; gerekir: tracking) i
 
 ## İlerleme
 
-- [ ] 1
-- [ ] 2
-- [ ] 3
-- [ ] 4
+- [x] 1: `nf_graph.builders.marking` (`marking_assignments`, `handovers`, kurucu); 3 test.
+- [x] 2: `nf_validation.marking` (mevki payları, kural, kalıcılık); 3 test.
+- [x] 3: `nf_pipelines.validate_marking` (maç maç, 24 sn / 20 maç) + 2 test; gerçek veri testi.
+- [x] 4: pytest, real_data, ruff, mypy, lint-imports; CLAUDE.md; `main`'e ff-merge + push.
 
 ## Sonuçlar ve bulgular
 
-(faz sonunda)
+Gerçek veri (SkillCorner A-League, 20 maç × 2 takım, 1 fps). Tutma süresi payları (satır = savunan):
+
+| konumlar | DF→DF | DF→MD | DF→FW | MD→MD | FW→DF | kalıcılık (taban) |
+|---|---|---|---|---|---|---|
+| tümü (393 805 kare) | 0,12 | 0,14 | **0,73** | 0,56 | **0,71** | 0,91 (0,16) |
+| yalnız algılanan (291 257) | 0,15 | 0,16 | **0,68** | 0,53 | **0,54** | 0,84 (0,20) |
+
+- **Kural geçti (iki durumda da):** DF en çok → FW (oran DF→FW / DF→DF 5,9; algılananla 4,4),
+  FW en çok → DF. Yapı "ters köşegen": DF↔FW, MD↔MD.
+- En çok tutma çiftleri stoper → santrfor (Kaltak → Memeti 1806 sn; Sainsbury ve Boli → Caputo).
+  En çok el veren: Verstraete, Hall, Paull (~440).
+- **Sınırlama:** yüz geçerliliği testi; sonucun bir kısmı mekanik (savunmacılar rakip forvetlerin
+  derinliğinde durur). Bölge savunması ile adam adama ayrımını kanıtlamaz; tahmini konumlar (%43)
+  FW→DF payını şişiriyor (0,71 → 0,54 yalnız algılananla) → ürün sürümünde varsayılan
+  `detected_only` düşünülmeli.
+
+Açık kararlar / sonraki dilim:
+- MarkingBipartite ürüne (API/panel) A-League verisiyle anlamsız; pilot kulübün takip verisi gelince
+  aynı kurucu çalışır. Faz 6 çıkış koşulu "açık takip verisinde pilot analiz" bu fazla karşılandı.
+- "Uyum skoru savunmayı içeriyor" koşulu açık: pres zinciri seyrek ve transfer olayları az (Faz 6g/h).

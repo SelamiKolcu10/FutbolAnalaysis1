@@ -66,3 +66,14 @@ def test_every_tracked_player_in_lineup_and_possession_mostly_known(q: Query) ->
     )
     assert orphans == 0
     assert known > 0.6
+
+
+def test_marking_plausibility_on_sample_matches() -> None:
+    """Faz 6j: savunan DF'ler en çok rakip FW'yi, FW'ler rakip DF'yi tutar; eşleşmeler kalıcı."""
+    from nf_pipelines.validate_marking import evaluate
+
+    store = CanonicalParquetStore(CANONICAL, tenant_id=TENANT)
+    ids = [md.match.match_id for md in store.read_all_match_data()][:3]
+    r = evaluate(store.read_match_data(i) for i in ids)
+    assert r["passed"] is True
+    assert r["all"]["persistence"] > 3 * r["all"]["persistence_baseline"]
