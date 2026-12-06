@@ -5,6 +5,9 @@ Simüle etki yapısal bağımlılıktır (oyuncu sezon pas ağından çıkarıl�
 gözlenen etki oyuncunun gerçekten yok olduğu maçlardan, maç sayısıyla birlikte okunmalıdır
 (Faz 3: ikisi arasında Spearman ≈ +0.16). İkisi tek skora indirgenmez.
 
+Faz grupları: `in_possession` = pas ağı (Faz 3), `out_of_possession` = pres zinciri hacmi (savunma
+vazgeçilmezliği, Faz 6g; Spearman ≈ +0,15). `network` hangi ağın kullanıldığını söyler.
+
 Her oyuncuya `replacements` koleksiyonundan (replacement motoru) "yerine kim oynar?" eklenir:
 kurala göre olası yedek ve gözlenen gerçek yedek. Satır yoksa `None`.
 """
@@ -51,6 +54,7 @@ class PlayerImpactOut(PlayerImpact):
 class TeamImpactOut(BaseModel):
     team_id: str
     phase_group: PhaseGroup
+    network: str = "pass_network"  # pass_network | defensive_chain
     metrics: list[str]  # motorun TEAM_METRICS sırası
     baseline: dict[str, float]  # takımın sezon ağında metrik değerleri
     players: list[PlayerImpactOut]  # düzenli oyuncular, ada göre (sıralama istemcide, metriğe göre)
@@ -70,7 +74,7 @@ class ImpactService:
         if not rows:
             return None
         first = rows[0]
-        baseline: dict[str, float] = dict(first["baseline"])
+        baseline: dict[str, float] = _present(first["baseline"])
         replacements = {
             r["player_id"]: r for r in self.store.read(REPLACEMENTS, {"team_id": team_id})
         }
@@ -89,6 +93,7 @@ class ImpactService:
         return TeamImpactOut(
             team_id=team_id,
             phase_group=phase_group,
+            network=first.get("network") or "pass_network",
             metrics=[m for m in TEAM_METRICS if m in baseline],
             baseline=baseline,
             players=players,
@@ -100,9 +105,21 @@ class ImpactService:
         )
 
 
+def _present(values: dict[str, Any] | None) -> dict[str, Any]:
+    """Parquet, faz grupları arasında farklı metrik kümelerini ortak yapıya birleştirir; olmayan
+    metrik None gelir ve atılır."""
+    return {k: v for k, v in (values or {}).items() if v is not None}
+
+
 def _player_fields(row: dict[str, Any]) -> dict[str, Any]:
-    keys = ("player_id", "player_name", "player_short_name", "simulated", "observed")
-    return {k: row.get(k) for k in keys}
+    keys = ("player_id", "player_name", "player_short_name")
+    fields = {k: row.get(k) for k in keys}
+    fields["simulated"] = _present(row.get("simulated"))
+    observed = row.get("observed")
+    fields["observed"] = (
+        None if observed is None else {**observed, "effect": _present(observed.get("effect"))}
+    )
+    return fields
 
 
 def _replacement_fields(row: dict[str, Any] | None) -> dict[str, Any] | None:

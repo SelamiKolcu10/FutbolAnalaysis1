@@ -48,6 +48,7 @@ def test_team_impact_round_trips_nested_rows(tmp_path: Path) -> None:
     assert impact.players[0].observed.n_absent == 4
     assert impact.players[1].observed is None
     assert impact.data_version == "dv" and impact.algorithm_version == "1.0.0"
+    assert impact.network == "pass_network"  # eski satırlarda alan yok → pas ağı
 
 
 def test_team_impact_none_when_missing(tmp_path: Path) -> None:
@@ -99,3 +100,21 @@ def test_team_impact_without_replacements_collection(tmp_path: Path) -> None:
     assert impact is not None
     assert impact.players[0].replacement is None
     assert impact.replacement_algorithm_version is None
+
+
+def test_defensive_rows_served_by_phase_group_with_network(tmp_path: Path) -> None:
+    store = ResultParquetStore(tmp_path, tenant_id="club_a")
+    defensive = _row("a", "t1", None) | {
+        "phase_group": "out_of_possession",
+        "network": "defensive_chain",
+        "simulated": {"pass_volume": 0.3},
+        "baseline": {"pass_volume": 50.0},
+    }
+    attack_row = _row("a", "t1", None) | {"network": "pass_network"}
+    store.write("impacts", [attack_row, defensive])
+    attack = ImpactService(store).team_impact("t1")
+    defence = ImpactService(store).team_impact("t1", PhaseGroup.OUT_OF_POSSESSION)
+    assert attack is not None and defence is not None
+    assert attack.network == "pass_network"
+    assert (defence.network, defence.metrics) == ("defensive_chain", ["pass_volume"])
+    assert defence.players[0].simulated == {"pass_volume": 0.3}

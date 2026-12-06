@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "netfootball API",
-    "version": "0.9.0"
+    "version": "0.10.0"
   },
   "paths": {
     "/v1/health": {
@@ -210,7 +210,7 @@
     "/v1/teams/{team_id}/impact": {
       "get": {
         "summary": "Team Impact",
-        "description": "Giderse ne olur: düzenli oyuncuların simüle (yapısal) ve gözlenen (yokken) etkisi.",
+        "description": "Giderse ne olur: düzenli oyuncuların simüle (yapısal) ve gözlenen (yokken) etkisi.\n`in_possession`: pas ağı; `out_of_possession`: pres zinciri (savunma vazgeçilmezliği).",
         "operationId": "team_impact_v1_teams__team_id__impact_get",
         "security": [
           {
@@ -225,6 +225,15 @@
             "schema": {
               "type": "string",
               "title": "Team Id"
+            }
+          },
+          {
+            "name": "phase_group",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/PhaseGroup",
+              "default": "in_possession"
             }
           }
         ],
@@ -1158,6 +1167,11 @@
           },
           "phase_group": {
             "$ref": "#/components/schemas/PhaseGroup"
+          },
+          "network": {
+            "type": "string",
+            "title": "Network",
+            "default": "pass_network"
           },
           "metrics": {
             "items": {

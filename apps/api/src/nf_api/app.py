@@ -41,7 +41,7 @@ def create_app(
     ping: Callable[[], bool] | None = None,
     cors_origins: Sequence[str] = (),
 ) -> FastAPI:
-    app = FastAPI(title="netfootball API", version="0.9.0")
+    app = FastAPI(title="netfootball API", version="0.10.0")
     if cors_origins:
         app.add_middleware(
             CORSMiddleware,
@@ -113,9 +113,14 @@ def create_app(
         return service.team_profiles(team_id, phase_group)
 
     @app.get("/v1/teams/{team_id}/impact")
-    def team_impact(team_id: str, store: Store) -> TeamImpactOut:
-        """Giderse ne olur: düzenli oyuncuların simüle (yapısal) ve gözlenen (yokken) etkisi."""
-        found = ImpactService(store).team_impact(team_id)
+    def team_impact(
+        team_id: str,
+        store: Store,
+        phase_group: Annotated[PhaseGroup, Query()] = PhaseGroup.IN_POSSESSION,
+    ) -> TeamImpactOut:
+        """Giderse ne olur: düzenli oyuncuların simüle (yapısal) ve gözlenen (yokken) etkisi.
+        `in_possession`: pas ağı; `out_of_possession`: pres zinciri (savunma vazgeçilmezliği)."""
+        found = ImpactService(store).team_impact(team_id, phase_group)
         if found is None:
             raise HTTPException(404, f"takım etki sonucu bulunamadı: {team_id}")
         return found

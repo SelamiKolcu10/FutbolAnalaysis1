@@ -126,6 +126,7 @@ export interface paths {
         /**
          * Team Impact
          * @description Giderse ne olur: düzenli oyuncuların simüle (yapısal) ve gözlenen (yokken) etkisi.
+         *     `in_possession`: pas ağı; `out_of_possession`: pres zinciri (savunma vazgeçilmezliği).
          */
         get: operations["team_impact_v1_teams__team_id__impact_get"];
         put?: never;
@@ -450,6 +451,11 @@ export interface components {
             /** Team Id */
             team_id: string;
             phase_group: components["schemas"]["PhaseGroup"];
+            /**
+             * Network
+             * @default pass_network
+             */
+            network: string;
             /** Metrics */
             metrics: string[];
             /** Baseline */
@@ -662,7 +668,9 @@ export interface operations {
     };
     team_impact_v1_teams__team_id__impact_get: {
         parameters: {
-            query?: never;
+            query?: {
+                phase_group?: components["schemas"]["PhaseGroup"];
+            };
             header?: never;
             path: {
                 team_id: string;

@@ -188,6 +188,10 @@ def test_team_impact_and_404(client: TestClient, tmp_path: Path) -> None:
     assert client.get("/v1/teams/wyscout:99/impact", headers=A).status_code == 404
     # başka kiracı aynı takımı görmez
     assert client.get("/v1/teams/wyscout:10/impact", headers=B).status_code == 404
+    # savunma (pres zinciri) satırı yok → 404; yanlış faz grubu → 422
+    url = "/v1/teams/wyscout:10/impact?phase_group="
+    assert client.get(url + "out_of_possession", headers=A).status_code == 404
+    assert client.get(url + "nope", headers=A).status_code == 422
 
 
 def test_team_impact_includes_replacement(client: TestClient, tmp_path: Path) -> None:
