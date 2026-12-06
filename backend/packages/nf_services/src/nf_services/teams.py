@@ -21,6 +21,10 @@ class TeamOut(BaseModel):
     country: str | None = None  # kanonik `Competition.country` (örn. "Germany"); Faz 5g öncesi yok
     season: str
     players: int  # profili olan farklı oyuncu sayısı
+    # Görsel kimlik (Faz 9): kısa kod + kulüp renkleri "#rrggbb"; Faz 9 öncesi satırlarda yok.
+    code: str | None = None
+    primary_color: str | None = None
+    secondary_color: str | None = None
 
 
 class TeamService:

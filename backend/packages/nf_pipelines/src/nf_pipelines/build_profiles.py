@@ -28,6 +28,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from nf_adapters.wyscout.team_identity import identity_for
 from nf_core import (
     Competition,
     DataLicense,
@@ -91,7 +92,8 @@ def team_rows(
     league: Mapping[str, str | None],
 ) -> list[dict[str, Any]]:
     """Profili olan takımlar (`teams` koleksiyonu): ad, lig (`competition_id`,
-    `competition_name`, `country`, `season`) ve farklı oyuncu sayısı."""
+    `competition_name`, `country`, `season`), farklı oyuncu sayısı ve görsel kimlik (`code`,
+    `primary_color`, `secondary_color`; Faz 9)."""
     players: dict[str, set[str]] = {}
     for p in profiles:
         players.setdefault(p["team_id"], set()).add(p["player_id"])
@@ -101,6 +103,7 @@ def team_rows(
             "name": names.get(team, team),
             **league,
             "players": len(members),
+            **identity_for(team, names.get(team, team)).model_dump(),
         }
         for team, members in sorted(players.items())
     ]

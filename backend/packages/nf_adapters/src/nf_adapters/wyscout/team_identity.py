@@ -39,7 +39,9 @@ def _fallback(name: str) -> TeamIdentity:
     hue = int.from_bytes(digest[:2], "big") / 65535
     r, g, b = colorsys.hls_to_rgb(hue, 0.42, 0.55)
     color = "#" + "".join(f"{round(v * 255):02x}" for v in (r, g, b))
-    return TeamIdentity(code=_ascii_letters(name)[:3] or "---", primary_color=color, secondary_color="#ffffff")
+    return TeamIdentity(
+        code=_ascii_letters(name)[:3] or "---", primary_color=color, secondary_color="#ffffff"
+    )
 
 
 def identity_for(team_id: str, name: str) -> TeamIdentity:

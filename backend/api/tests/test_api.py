@@ -153,7 +153,10 @@ def test_teams_list_is_tenant_scoped(client: TestClient, tmp_path: Path) -> None
             }
         ],
     )
-    assert [t["name"] for t in client.get("/v1/teams", headers=A).json()] == ["Ten FC"]
+    teams = client.get("/v1/teams", headers=A).json()
+    assert [t["name"] for t in teams] == ["Ten FC"]
+    # Faz 9 öncesi satır: kimlik alanları boş döner
+    assert teams[0]["code"] is None and teams[0]["primary_color"] is None
     assert client.get("/v1/teams", headers=B).json() == []
 
 

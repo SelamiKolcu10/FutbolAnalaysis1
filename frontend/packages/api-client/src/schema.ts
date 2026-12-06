@@ -679,6 +679,12 @@ export interface components {
             season: string;
             /** Players */
             players: number;
+            /** Code */
+            code?: string | null;
+            /** Primary Color */
+            primary_color?: string | null;
+            /** Secondary Color */
+            secondary_color?: string | null;
         };
         /** TeamReportOut */
         TeamReportOut: {

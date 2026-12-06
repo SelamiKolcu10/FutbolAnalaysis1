@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from nf_adapters.wyscout.team_identity import identity_for
 from nf_core import Appearance, Capability, Competition, Match, MatchData, Provenance, Season
 from nf_engines import PhaseGroup
 from nf_engines.irreplaceability import IrreplaceabilityResult
@@ -96,11 +97,14 @@ def test_team_rows_counts_distinct_players_and_names() -> None:
     ]
     league = {"competition_id": "c", "competition_name": "Lig", "season": "2017/2018"}
     rows = team_rows(profiles, {"wyscout:1": "Arsenal"}, league)
+    ars = identity_for("wyscout:1", "Arsenal").model_dump()
+    unknown = identity_for("wyscout:9", "wyscout:9").model_dump()
     assert rows == [
-        {"team_id": "wyscout:1", "name": "Arsenal", **league, "players": 2},
+        {"team_id": "wyscout:1", "name": "Arsenal", **league, "players": 2, **ars},
         # ad bilinmiyorsa kimlik görünür
-        {"team_id": "wyscout:9", "name": "wyscout:9", **league, "players": 1},
+        {"team_id": "wyscout:9", "name": "wyscout:9", **league, "players": 1, **unknown},
     ]
+    assert rows[0]["code"] and rows[0]["primary_color"].startswith("#")
 
 
 def test_replacement_rows_name_candidates_and_observed() -> None:
