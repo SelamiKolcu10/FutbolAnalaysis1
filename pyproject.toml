@@ -37,7 +37,7 @@ dev = [
     "mypy>=1.13",
     "import-linter>=2.1",
     "pandas-stubs>=2.2,<3",
-    "pyarrow-stubs>=17,<21",
+    "pyarrow-stubs>=20,<21",
     "types-networkx>=3.3",
     "mongomock>=4.3",
     "httpx>=0.27",
@@ -216,3 +216,7 @@ type = "forbidden"
 source_modules = ["nf_api"]
 forbidden_modules = ["nf_adapters", "nf_enrich", "nf_graph", "nf_validation", "nf_pipelines"]
 allow_indirect_imports = true  # motorlar grafı kullanır; API doğrudan kullanmaz
+
+[tool.uv]
+# socceraction 1.5.3 lxml<5 sabitliyor (yalnız Opta/StatsBomb XML yükleyicileri); lxml<6.1 XXE açığı
+override-dependencies = ["lxml>=6.1.0"]
