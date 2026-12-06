@@ -31,11 +31,24 @@ olay verisindeki pres zinciriyle (`defensive_chain`, Faz 1b) üç Wyscout ligind
 
 ## İlerleme
 
-- [ ] 1
-- [ ] 2
-- [ ] 3
+- [x] 1: `IrreplaceabilityRequest.network` (+ 3 test; API şeması değişmedi).
+- [x] 2: `validate_irreplaceability` genişletildi (+ 2 test).
+- [ ] 3: **yarıda kaldı** — üç lig koşusu sistem belleği azaldığı için Claude Code tarafından
+  durduruldu (komut hatası değil). Yalnız İngiltere bitti. Yeniden koşmak için:
+  `PYTHONIOENCODING=utf-8 uv run python -m nf_pipelines.validate_irreplaceability --network
+  defensive_chain --phase-group out_of_possession --competition all --skip-replacement`
+  (bellek dar ise ligleri tek tek koşmak birleşik satırı üretmez; birleşik için `all` gerekir).
 - [ ] 4
 
 ## Sonuçlar ve bulgular
 
-(faz sonunda)
+Kısmi (yalnız İngiltere, 211 oyuncu; kural birleşik üç lige bağlı, henüz karar yok):
+
+| metrik | Spearman | %95 aralık |
+|---|---|---|
+| pass_volume (pres zinciri sayısı) | +0,175 | [+0,037, +0,306] |
+| global_efficiency | +0,002 | [−0,142, +0,141] |
+| clustering | +0,055 | [−0,069, +0,182] |
+| algebraic_connectivity | +0,076 | [−0,063, +0,212] |
+
+Hacim metriği Faz 3 hücum sonucuyla aynı büyüklükte (+0,17); yapı metrikleri savunmada sinyalsiz.
