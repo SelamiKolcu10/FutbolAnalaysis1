@@ -368,3 +368,66 @@ def test_source_rows_keep_processed_leagues_and_flag_untagged(tmp_path: Path) ->
     assert rows[1]["license_id"] == "unknown"
     assert rows[1]["commercial_use"] is False
     assert rows[1]["competition_id"] == "c:2"
+
+
+def test_match_report_rows_flatten_with_names_and_kickoff() -> None:
+    from datetime import UTC, datetime
+
+    from nf_core import Match
+    from nf_engines.match_report import MatchReport, StandoutPlayer, TeamIndicator
+    from nf_pipelines.build_profiles import match_report_rows
+
+    report = MatchReport(
+        match_id="m1",
+        team_id="t1",
+        opponent_id="t2",
+        home=True,
+        goals_for=2,
+        goals_against=1,
+        indicators=(
+            TeamIndicator(
+                key="passes", value=500.0, season_mean=450.0, season_sd=50.0, z=1.0, n_matches=37
+            ),
+        ),
+        notable=(),
+        standouts=(StandoutPlayer(player_id="p1", xt=0.3, passes=40),),
+        hub_player_id="p1",
+        provenance=Provenance(
+            data_version="dv", algorithm="match_report", algorithm_version="1.0.0", params={}
+        ),
+    )
+    match = Match(
+        match_id="m1",
+        competition_id="c",
+        season_id="s",
+        home_team_id="t1",
+        away_team_id="t2",
+        kickoff=datetime(2018, 5, 13, 14, 0, tzinfo=UTC),
+    )
+    (row,) = match_report_rows(
+        [report],
+        {"m1": match},
+        {"p1": "Mo Salah"},
+        {"p1": "M. Salah"},
+        {"t1": "Liverpool", "t2": "Brighton"},
+    )
+    assert row["team_name"] == "Liverpool" and row["opponent_name"] == "Brighton"
+    assert row["kickoff"] == "2018-05-13T14:00:00+00:00" and row["competition_id"] == "c"
+    assert row["indicators"][0] == {
+        "key": "passes",
+        "value": 500.0,
+        "season_mean": 450.0,
+        "season_sd": 50.0,
+        "z": 1.0,
+        "n_matches": 37,
+    }
+    assert row["standouts"] == [
+        {
+            "player_id": "p1",
+            "player_name": "Mo Salah",
+            "player_short_name": "M. Salah",
+            "xt": 0.3,
+            "passes": 40,
+        }
+    ]
+    assert row["hub_player_name"] == "Mo Salah" and row["notable"] == []

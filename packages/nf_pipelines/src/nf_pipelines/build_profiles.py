@@ -7,8 +7,8 @@ Kullanım:
 `--competition` tekrarlanabilir; verilmezse kanonik depodaki tüm ligler. Her lig ayrı hesaplanır,
 koleksiyonlar tek seferde yazılır (yazmak koleksiyonu yeniler: yalnız verilen ligler kalır).
 
-Çıktı: `--backend parquet` →
-`<results>/<kiracı>/{role_profiles,teams,impacts,replacements}.parquet` (git'e girmez);
+Çıktı: `--backend parquet` → `<results>/<kiracı>/<koleksiyon>.parquet`
+(role_profiles, teams, impacts, replacements, match_reports…; git'e girmez);
 `--backend mongo` → MongoDB `results_<koleksiyon>` (`.env`). Bölge payları
 `nf_core.DEFAULT_GRID.zones()` sırasıyladır. `impacts`: vazgeçilmezlik (simüle +
 gözlenen etki, düzenli oyuncular) — hücum: pas ağı; savunma: pres zinciri hacmi (Faz 6g).
@@ -28,13 +28,23 @@ from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from nf_core import Competition, DataLicense, DatasetRecord, MatchData, Player, Season, Team
+from nf_core import (
+    Competition,
+    DataLicense,
+    DatasetRecord,
+    Match,
+    MatchData,
+    Player,
+    Season,
+    Team,
+)
 from nf_engines import PhaseGroup
 from nf_engines.irreplaceability import (
     IrreplaceabilityRequest,
     IrreplaceabilityResult,
     irreplaceability,
 )
+from nf_engines.match_report import MatchReport, match_reports
 from nf_engines.replacement import ReplacementRequest, ReplacementResult, replacement
 from nf_engines.role import RoleRequest, role_profiles
 from nf_engines.similarity import SimilarityRequest, SimilarityResult, similar_players_many
@@ -363,6 +373,54 @@ def source_rows(store: CanonicalParquetStore, leagues: Sequence[str]) -> list[di
     return rows
 
 
+def match_report_rows(
+    reports: Sequence[MatchReport],
+    matches: Mapping[str, Match],
+    names: Mapping[str, str],
+    short_names: Mapping[str, str],
+    team_names: Mapping[str, str],
+) -> list[dict[str, Any]]:
+    """`match_reports` koleksiyonu: maç × takım; göstergeler, öne çıkanlar adlarıyla (Faz 7c)."""
+    rows = []
+    for r in reports:
+        m = matches[r.match_id]
+        prov = r.provenance
+        rows.append(
+            {
+                "match_id": r.match_id,
+                "competition_id": m.competition_id,
+                "kickoff": m.kickoff.isoformat() if m.kickoff else None,
+                "team_id": r.team_id,
+                "team_name": team_names.get(r.team_id, r.team_id),
+                "opponent_id": r.opponent_id,
+                "opponent_name": team_names.get(r.opponent_id, r.opponent_id),
+                "home": r.home,
+                "goals_for": r.goals_for,
+                "goals_against": r.goals_against,
+                "indicators": [i.model_dump(mode="json") for i in r.indicators],
+                "notable": list(r.notable),
+                "standouts": [
+                    {
+                        "player_id": s.player_id,
+                        "player_name": names.get(s.player_id, s.player_id),
+                        "player_short_name": short_names.get(s.player_id),
+                        "xt": s.xt,
+                        "passes": s.passes,
+                    }
+                    for s in r.standouts
+                ],
+                "hub_player_id": r.hub_player_id,
+                "hub_player_name": names.get(r.hub_player_id, r.hub_player_id)
+                if r.hub_player_id
+                else None,
+                "data_version": prov.data_version,
+                "algorithm_version": prov.algorithm_version,
+                "provenance_key": prov.cache_key(),
+            }
+        )
+    return rows
+
+
 def merge_collections(
     parts: Iterable[Mapping[str, Sequence[dict[str, Any]]]],
 ) -> dict[str, list[dict[str, Any]]]:
@@ -383,13 +441,20 @@ def league_collections(
     team_names: Mapping[str, str],
     min_minutes: float = 0.0,
 ) -> dict[str, list[dict[str, Any]]]:
-    """Tek ligin dört koleksiyonu; motorlar yalnız bu ligin maçlarını görür."""
+    """Tek ligin koleksiyonları; motorlar yalnız bu ligin maçlarını görür."""
     rows = profile_rows(league, list(PhaseGroup), dict(names), min_minutes, short)
     return {
         "role_profiles": rows,
         "teams": team_rows(rows, team_names, league_label(store, competition_id)),
         "impacts": impact_rows(team_impacts(league), names, short),
         "replacements": replacement_rows(team_replacements(league), names, short),
+        "match_reports": match_report_rows(
+            match_reports(league),
+            {md.match.match_id: md.match for md in league},
+            names,
+            short,
+            team_names,
+        ),
     }
 
 
