@@ -84,8 +84,9 @@ export function MatchReportPage() {
       </div>
       <p className="provenance">
         Betimseldir: z, bu maçtaki değerin takımın aynı ligdeki diğer maçlarına göre kaç standart sapma
-        uzakta olduğunu gösterir. Altı göstergede rastlantıyla da dikkat çeken değer görülebilir; neden
-        göstermez. xT yalnız başarılı hareketlerden.
+        uzakta olduğunu gösterir. Dikkat çeken değer sık görülür (bu veride takım-maçların yaklaşık
+        yarısında en az biri); tek başına olağanüstülük ya da neden göstermez. xT yalnız başarılı
+        hareketlerden.
         <br />
         Maç raporu algoritması {data.algorithm_version} · veri sürümü {data.data_version}
       </p>

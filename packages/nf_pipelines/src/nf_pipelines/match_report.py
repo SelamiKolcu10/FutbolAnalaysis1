@@ -79,8 +79,8 @@ def match_markdown(md: MatchData, reports: Sequence[MatchReport], names: Mapping
         f"{names.get(m.away_team_id, m.away_team_id)} · {date}",
         "",
         f"Sezon tabanı: takımın aynı ligdeki diğer maçları. |z| ≥ {NOTABLE_Z} dikkat çeken "
-        "sayılır; altı göstergede rastlantıyla da (~%13) görülebilir. Betimseldir, neden "
-        "göstermez.",
+        "sayılır; sık görülür (bu veride takım-maçların %45'inde en az biri). Betimseldir, "
+        "neden göstermez.",
         "",
     ]
     return "\n".join(header + [team_section(r, names) + "\n" for r in reports])

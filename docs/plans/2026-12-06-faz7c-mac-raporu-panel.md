@@ -27,12 +27,13 @@ hesaplanıp sonuç koleksiyonuna yazılır.
 
 ## İlerleme
 
-- [ ] 1
-- [ ] 2
-- [ ] 3
-- [ ] 4
-- [ ] 5
+- [x] 1–5: toplu `match_reports` (tekli ile eşdeğerlik testi), `build_profiles` → `match_reports`
+  (2 132 satır = 1 066 maç × 2), API 0.12.0 (`/v1/teams/{id}/matches`, `/v1/matches/{id}/report`),
+  web `/teams/:id/matches` + `/matches/:id`; Parquet + Atlas (2 132 belge); Edge 1280/390 px taşma 0.
 
 ## Sonuçlar ve bulgular
 
-(faz sonunda)
+- **Bulgu:** takım-maç raporlarının %45'inde en az bir gösterge |z| ≥ 1,5 (bağımsızlık varsayımıyla
+  beklenen ~%13 değil; göstergeler ilişkili, kalın kuyruklu). Eşik değiştirilmedi (sonuca göre ayar
+  olurdu); motor, CLI ve sayfa metinleri gerçek taban oranıyla düzeltildi.
+- Açık: eşik/gösterge seçimi ürün kararı; haftalık otomatik üretim pilot veri akışına bağlı.

@@ -2,7 +2,7 @@ import type { IndicatorOut, MatchSummaryOut } from "@nf/api-client";
 
 /**
  * Maç sonrası raporu: göstergeler takımın kendi sezon tabanına göre (z). |z| ≥ 1,5 "dikkat çeken";
- * betimseldir — altı göstergede rastlantıyla da görülebilir, neden göstermez.
+ * betimseldir — sık görülür (Wyscout 3 ligde takım-maçların %45'inde en az biri), neden göstermez.
  */
 export const NOTABLE_Z = 1.5;
 

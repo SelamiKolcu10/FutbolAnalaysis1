@@ -2,7 +2,9 @@
 
 Betimseldir, tahmin değildir. Sezon tabanı aynı takımın verilen kümedeki **diğer** maçlarıdır
 (ortalama, örneklem standart sapması); en az `MIN_BASELINE` maç yoksa z tanımsız. |z| ≥
-`NOTABLE_Z` "dikkat çeken" sayılır (6 göstergede rastlantıyla ~%13 olasılıkla en az biri).
+`NOTABLE_Z` "dikkat çeken" sayılır. Sık görülür: 3 Wyscout liginde takım-maçların %45'inde en
+az bir gösterge işaretli (göstergeler ilişkili, dağılımlar kalın kuyruklu) — olağanüstülük
+kanıtı değil.
 docs/plans/2026-12-06-faz7b-mac-sonrasi-rapor.md
 """
 
