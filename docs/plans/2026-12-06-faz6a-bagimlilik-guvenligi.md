@@ -30,3 +30,18 @@ lxml yüksek (socceraction üzerinden), vitest / @vitest/mocker orta ×3, pnpm (
 4. Belgeler; `main`'e ff-birleştirme + gönderme; Dependabot uyarılarının kapandığını doğrula.
 
 ## İlerleme
+
+- [x] 1: pyarrow 20.0.0 → 23.0.1, lxml 4.9.4 → 6.2.1 (`[tool.uv] override-dependencies`),
+  pyarrow-stubs 20.0.0.20260819 kaldı. pytest 323 geçti, `-m real_data` 13 geçti (wyscout dönüşümü
+  lxml 6 ile çalışıyor), ruff, mypy (111 dosya), lint-imports 10/10.
+- [x] 2: vitest 3.2.7 → 4.1.12, @vitest/mocker 4.1.12; tinypool kilitten tamamen kalktı. JS testleri
+  (design-tokens 10, api-client 8, domain 41, web 20), tip denetimi, derleme; yapılandırma değişmedi.
+- [x] 3: pnpm 10.34.9 (`packageManager`, kök devDependency, CLAUDE.md). Kilit biçimi v9 aynı.
+  pnpm 10 esbuild kurulum betiğini engelledi → `pnpm.onlyBuiltDependencies: ["esbuild"]` (pnpm 9
+  davranışı). Test/tip/derleme geçti, `gen:api` şemada fark üretmedi, `dev` 200 döndü.
+  Not: komutsuz ortamda (TTY yok) `node_modules` yeniden kurulumu `CI=true … install` ister.
+- [x] 4: `main`'e birleştirildi ve gönderildi.
+
+Açık kararlar: pnpm 11/12 ve vitest 5'e geçiş (şimdilik en küçük yamalı ana sürümler seçildi);
+socceraction'ın `lxml<5` sabitlemesi zorlanıyor → socceraction yükseltmesi/yerine geçmesi ileride;
+Dependabot'un açtığı iki PR dalı (pnpm, pyarrow) bu birleştirmeyle gereksizleşti.
