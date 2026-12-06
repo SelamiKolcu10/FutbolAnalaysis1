@@ -8,6 +8,7 @@ from nf_core.capabilities import Capability
 from nf_core.models.action import Action
 from nf_core.models.base import CanonicalModel
 from nf_core.models.entities import Match
+from nf_core.models.freeze_frame import FreezeFramePlayer
 from nf_core.models.lineup import Appearance
 
 
@@ -16,6 +17,7 @@ class MatchData(CanonicalModel):
     capabilities: frozenset[Capability]
     appearances: tuple[Appearance, ...] = ()
     actions: tuple[Action, ...] = ()
+    freeze_frames: tuple[FreezeFramePlayer, ...] = ()
 
     @model_validator(mode="after")
     def _consistent(self) -> Self:
@@ -23,6 +25,8 @@ class MatchData(CanonicalModel):
             raise ValueError("aksiyon var ama 'events' yeteneği beyan edilmemiş")
         if self.appearances and Capability.LINEUPS not in self.capabilities:
             raise ValueError("kadro var ama 'lineups' yeteneği beyan edilmemiş")
+        if self.freeze_frames and Capability.FREEZE_FRAMES not in self.capabilities:
+            raise ValueError("donmuş kare var ama 'freeze_frames' yeteneği beyan edilmemiş")
 
         # (match_id, team_id) çiftleri: aksiyonlar ve kadro aynı kurallara tabi
         keys = [(a.match_id, a.team_id) for a in self.actions]
@@ -37,4 +41,10 @@ class MatchData(CanonicalModel):
         ids = [a.action_id for a in self.actions]
         if any(b <= a for a, b in zip(ids, ids[1:], strict=False)):
             raise ValueError("action_id'ler kesin artan sırada olmalı")
+
+        if any(f.match_id != self.match.match_id for f in self.freeze_frames):
+            raise ValueError("tüm kayıtlar aynı maça ait olmalı")
+        known = set(ids)
+        if any(f.action_id not in known for f in self.freeze_frames):
+            raise ValueError("donmuş kare var olmayan bir aksiyona bağlı")
         return self

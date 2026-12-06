@@ -9,6 +9,7 @@ from nf_core.models.action import (
 from nf_core.models.base import CanonicalModel
 from nf_core.models.dataset import DataLicense, DatasetRecord, LicenseSummary, combine_licenses
 from nf_core.models.entities import Competition, Match, Player, Season, Team
+from nf_core.models.freeze_frame import FreezeFramePlayer
 from nf_core.models.lineup import Appearance
 from nf_core.models.market import MarketValue, Transfer
 from nf_core.models.match_data import MatchData
@@ -26,6 +27,7 @@ __all__ = [
     "Competition",
     "DataLicense",
     "DatasetRecord",
+    "FreezeFramePlayer",
     "LicenseSummary",
     "MarketValue",
     "Match",
