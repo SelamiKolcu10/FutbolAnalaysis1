@@ -7,6 +7,7 @@ from nf_engines import (  # noqa: F401  (kayıt yan etkisi)
     fit,
     irreplaceability,
     market,
+    match_report,
     recommendation,
     replacement,
     role,
