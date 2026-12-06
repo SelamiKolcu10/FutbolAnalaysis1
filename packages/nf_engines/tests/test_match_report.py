@@ -100,6 +100,17 @@ def test_standouts_and_hub(season: list[MatchData]) -> None:
     assert r.hub_player_id in {"p1", "p2"}
 
 
+def test_xt_counts_successful_moves_only(season: list[MatchData]) -> None:
+    md = season[-1]
+    failed = md.actions[0].model_copy(
+        update={"action_id": len(md.actions), "result": "fail", "xt": -0.5}
+    )
+    season[-1] = md.model_copy(update={"actions": (*md.actions, failed)})
+    r = match_report(season, MatchReportRequest(match_id="m6", team_id="t1"))
+    xt = next(i for i in r.indicators if i.key == "xt")
+    assert xt.value == pytest.approx(15 * 0.05 + 15 * 0.001)
+
+
 def test_too_few_other_matches_leaves_z_undefined(season: list[MatchData]) -> None:
     r = match_report(season[2:], MatchReportRequest(match_id="m6", team_id="t1"))
     assert all(i.z is None for i in r.indicators) and r.notable == ()

@@ -12,7 +12,15 @@ from collections.abc import Callable, Sequence
 
 from pydantic import Field
 
-from nf_core import ActionResult, ActionType, CanonicalModel, Capability, MatchData, Provenance
+from nf_core import (
+    Action,
+    ActionResult,
+    ActionType,
+    CanonicalModel,
+    Capability,
+    MatchData,
+    Provenance,
+)
 from nf_engines.common import data_version_of, engines, team_matches
 from nf_graph.builders import PASS_TYPES_PUBLIC, build
 from nf_graph.metrics import compute
@@ -75,8 +83,14 @@ def _action_share(md: MatchData, team: str) -> float:
     return sum(a.team_id == team for a in real) / len(real) if real else 0.0
 
 
+def _successful_xt(a: Action) -> float:
+    """Standart xT: yalnız başarılı hareketler (rol profilindeki `xt_per90` ile aynı tanım;
+    ham `Action.xt` başarısız hareketin cezasını da içerir)."""
+    return a.xt if a.xt is not None and a.result is ActionResult.SUCCESS else 0.0
+
+
 def _xt(md: MatchData, team: str) -> float:
-    return float(sum(a.xt for a in md.actions if a.team_id == team and a.xt is not None))
+    return float(sum(_successful_xt(a) for a in md.actions if a.team_id == team))
 
 
 def _shots(md: MatchData, team: str) -> float:
@@ -141,7 +155,7 @@ def match_report(matches: Sequence[MatchData], request: MatchReportRequest) -> M
     for a in target.actions:
         if a.team_id != team or a.player_id is None:
             continue
-        if a.xt is not None:
+        if a.xt is not None and a.result is ActionResult.SUCCESS:
             xt[a.player_id] += a.xt
         if a.action_type in PASS_TYPES_PUBLIC and a.result is ActionResult.SUCCESS:
             passes[a.player_id] += 1

@@ -30,10 +30,29 @@ maç yüklendiği anda koşar.
 
 ## İlerleme
 
-- [ ] 1
-- [ ] 2
-- [ ] 3
+- [x] 1: `nf_engines.match_report` (6 gösterge, z, dikkat çeken, öne çıkanlar, pas ağı merkezi);
+  5 test.
+- [x] 2: `nf_pipelines.match_report` (`--match` / `--team --last N`, markdown) + test; gerçek
+  örnek (~20 sn, lig okuma dahil).
+- [x] 3: pytest, ruff, mypy, lint-imports; CLAUDE.md; `main`'e ff-merge + push.
 
 ## Sonuçlar ve bulgular
 
-(faz sonunda)
+Örnek — Liverpool 4–0 Brighton (2018-05-13), `data/out/match_reports/wyscout_2500092.md`:
+Liverpool xT 3,31 (sezon ort. 1,99, z +2,1 **dikkat**), başarılı pas 679 (540, +1,1); öne çıkanlar
+Alexander-Arnold, Henderson, Salah; pas ağının merkezi Henderson. Brighton: pas 218 (331, −1,6),
+aksiyon payı %33 (%45, −1,7), şut 2 (10, −2,1) — üçü de dikkat çeken.
+
+- **Hata yakalandı:** ilk sürüm ham `Action.xt`'yi topluyordu (başarısız hareketin cezası dahil, net
+  değer) → Liverpool sezon ortalaması −0,20 çıktı. Rol profillerindeki standart xT ile aynı tanım
+  (yalnız başarılı hareketler) kullanılıyor; test eklendi.
+- "Dikkat çeken" oranı (~%13) göstergeler bağımsız ve normal dağılımlı varsayımıyla; göstergeler
+  ilişkili (pas–aksiyon payı–ağ verimi) olduğu için gerçek oran farklıdır — raporda betimsel olduğu
+  yazılı.
+
+Açık kararlar / sonraki dilim:
+- Panel/API: maç listesi uç noktası (`/v1/teams/{id}/matches`) ve maç raporu sayfası; sonuçların
+  önceden hesaplanıp yayınlanması (1140 maç × 2 takım) ya da istek anında hesap (API kanonik veriye
+  erişmez → önceden hesap gerekir).
+- Haftalık otomatik koşu: yeni maç yüklendiğinde rapor üretimi (zamanlayıcı/iş kuyruğu) pilot veri
+  akışına bağlı.
