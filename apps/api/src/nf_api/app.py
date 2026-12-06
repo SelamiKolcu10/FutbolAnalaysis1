@@ -20,6 +20,8 @@ from nf_services import (
     SessionOut,
     SimilarityService,
     SimilarOut,
+    SourceService,
+    SourcesOut,
     TeamImpactOut,
     TeamOut,
     TeamService,
@@ -39,7 +41,7 @@ def create_app(
     ping: Callable[[], bool] | None = None,
     cors_origins: Sequence[str] = (),
 ) -> FastAPI:
-    app = FastAPI(title="netfootball API", version="0.8.0")
+    app = FastAPI(title="netfootball API", version="0.9.0")
     if cors_origins:
         app.add_middleware(
             CORSMiddleware,
@@ -91,6 +93,12 @@ def create_app(
     def me(current: Session) -> SessionOut:
         """Anahtarın bağlı olduğu kiracı ve etiket (istemci girişte anahtarı bununla doğrular)."""
         return current
+
+    @app.get("/v1/sources")
+    def sources(store: Store) -> SourcesOut:
+        """Kiracının sonuçlarını üreten veri setleri ve lisansları; `summary` sonuçların miras
+        aldığı birleşik kısıtlardır (en kısıtlayıcı izin kazanır, atıflar birleşir)."""
+        return SourceService(store).sources()
 
     @app.get("/v1/teams")
     def teams(store: Store) -> list[TeamOut]:

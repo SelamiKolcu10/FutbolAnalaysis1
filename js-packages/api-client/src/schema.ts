@@ -61,6 +61,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sources
+         * @description Kiracının sonuçlarını üreten veri setleri ve lisansları; `summary` sonuçların miras
+         *     aldığı birleşik kısıtlardır (en kısıtlayıcı izin kazanır, atıflar birleşir).
+         */
+        get: operations["sources_v1_sources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/teams": {
         parameters: {
             query?: never;
@@ -178,6 +199,36 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * DatasetRecord
+         * @description Kanonik depoya yüklenmiş bir veri parçasının etiketi (Parquet için düz alanlar).
+         */
+        DatasetRecord: {
+            /** Dataset Id */
+            dataset_id: string;
+            /** Source */
+            source: string;
+            /** Description */
+            description?: string | null;
+            /** Competition Id */
+            competition_id?: string | null;
+            /** Season Id */
+            season_id?: string | null;
+            /** License Id */
+            license_id: string;
+            /** License Name */
+            license_name: string;
+            /** License Url */
+            license_url?: string | null;
+            /** Commercial Use */
+            commercial_use: boolean;
+            /** Redistribution */
+            redistribution: boolean;
+            /** Attribution */
+            attribution?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
         /** GridOut */
         GridOut: {
             /** Columns */
@@ -189,6 +240,20 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * LicenseSummary
+         * @description Bir sonucun miras aldığı birleşik kısıtlar: en kısıtlayıcı izin kazanır.
+         */
+        LicenseSummary: {
+            /** Commercial Use */
+            commercial_use: boolean;
+            /** Redistribution */
+            redistribution: boolean;
+            /** License Ids */
+            license_ids: string[];
+            /** Attributions */
+            attributions: string[];
         };
         /** Link */
         Link: {
@@ -374,6 +439,12 @@ export interface components {
             /** Score */
             score: number;
         };
+        /** SourcesOut */
+        SourcesOut: {
+            /** Datasets */
+            datasets: components["schemas"]["DatasetRecord"][];
+            summary: components["schemas"]["LicenseSummary"];
+        };
         /** TeamImpactOut */
         TeamImpactOut: {
             /** Team Id */
@@ -512,6 +583,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+        };
+    };
+    sources_v1_sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcesOut"];
                 };
             };
         };

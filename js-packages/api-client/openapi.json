@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "netfootball API",
-    "version": "0.8.0"
+    "version": "0.9.0"
   },
   "paths": {
     "/v1/health": {
@@ -80,6 +80,30 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/sources": {
+      "get": {
+        "summary": "Sources",
+        "description": "Kiracının sonuçlarını üreten veri setleri ve lisansları; `summary` sonuçların miras\naldığı birleşik kısıtlardır (en kısıtlayıcı izin kazanır, atıflar birleşir).",
+        "operationId": "sources_v1_sources_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcesOut"
                 }
               }
             }
@@ -377,6 +401,116 @@
   },
   "components": {
     "schemas": {
+      "DatasetRecord": {
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Dataset Id"
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Source"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "competition_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Competition Id"
+          },
+          "season_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Season Id"
+          },
+          "license_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "License Id"
+          },
+          "license_name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "License Name"
+          },
+          "license_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License Url"
+          },
+          "commercial_use": {
+            "type": "boolean",
+            "title": "Commercial Use"
+          },
+          "redistribution": {
+            "type": "boolean",
+            "title": "Redistribution"
+          },
+          "attribution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attribution"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dataset_id",
+          "source",
+          "license_id",
+          "license_name",
+          "commercial_use",
+          "redistribution"
+        ],
+        "title": "DatasetRecord",
+        "description": "Kanonik depoya yüklenmiş bir veri parçasının etiketi (Parquet için düz alanlar)."
+      },
       "GridOut": {
         "properties": {
           "columns": {
@@ -407,6 +541,41 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "LicenseSummary": {
+        "properties": {
+          "commercial_use": {
+            "type": "boolean",
+            "title": "Commercial Use"
+          },
+          "redistribution": {
+            "type": "boolean",
+            "title": "Redistribution"
+          },
+          "license_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "License Ids"
+          },
+          "attributions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Attributions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "commercial_use",
+          "redistribution",
+          "license_ids",
+          "attributions"
+        ],
+        "title": "LicenseSummary",
+        "description": "Bir sonucun miras aldığı birleşik kısıtlar: en kısıtlayıcı izin kazanır."
       },
       "Link": {
         "properties": {
@@ -960,6 +1129,26 @@
           "score"
         ],
         "title": "SimilarPlayerOut"
+      },
+      "SourcesOut": {
+        "properties": {
+          "datasets": {
+            "items": {
+              "$ref": "#/components/schemas/DatasetRecord"
+            },
+            "type": "array",
+            "title": "Datasets"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/LicenseSummary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "datasets",
+          "summary"
+        ],
+        "title": "SourcesOut"
       },
       "TeamImpactOut": {
         "properties": {

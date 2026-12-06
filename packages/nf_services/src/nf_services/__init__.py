@@ -12,6 +12,7 @@ from nf_services.impacts import (
 )
 from nf_services.profiles import ProfileService, RoleProfileOut
 from nf_services.similar import SimilarityService, SimilarOut, SimilarPlayerOut
+from nf_services.sources import SourceService, SourcesOut
 from nf_services.teams import MetaOut, TeamOut, TeamService, meta
 
 __all__ = [
@@ -29,6 +30,8 @@ __all__ = [
     "SimilarOut",
     "SimilarPlayerOut",
     "SimilarityService",
+    "SourceService",
+    "SourcesOut",
     "TeamImpactOut",
     "TeamOut",
     "TeamService",

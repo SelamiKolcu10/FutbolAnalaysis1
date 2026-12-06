@@ -325,3 +325,28 @@ def test_player_similar_other_leagues(client: TestClient, tmp_path: Path) -> Non
     assert client.get("/v1/players/p9/similar/other-leagues", headers=A).json() == []
     other = client.get("/v1/players/p1/similar/other-leagues", headers=B)
     assert other.json() == []
+
+
+def test_sources_are_tenant_scoped_and_summarised(client: TestClient, tmp_path: Path) -> None:
+    from nf_core import DataLicense, DatasetRecord
+
+    lic = DataLicense(
+        license_id="CC-BY-4.0",
+        name="CC BY",
+        commercial_use=True,
+        redistribution=True,
+        attribution="W",
+    )
+    ResultParquetStore(tmp_path, tenant_id="club_a").write(
+        "sources", [DatasetRecord.of(lic, dataset_id="w:1", source="w").model_dump(mode="json")]
+    )
+    assert client.get("/v1/sources").status_code == 401
+    body = client.get("/v1/sources", headers=A).json()
+    assert [d["dataset_id"] for d in body["datasets"]] == ["w:1"]
+    assert body["summary"] == {
+        "commercial_use": True,
+        "redistribution": True,
+        "license_ids": ["CC-BY-4.0"],
+        "attributions": ["W"],
+    }
+    assert client.get("/v1/sources", headers=B).json()["datasets"] == []
