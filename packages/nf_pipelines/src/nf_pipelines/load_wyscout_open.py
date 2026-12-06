@@ -22,8 +22,9 @@ from nf_adapters.wyscout.convert import (
     to_team,
 )
 from nf_adapters.wyscout.ids import wyscout_id
+from nf_adapters.wyscout.license import OPEN_DATA_LICENSE, SOURCE
 from nf_adapters.wyscout.raw import WyscoutOpenData
-from nf_core import MatchData
+from nf_core import DatasetRecord, MatchData
 from nf_enrich.phases import enrich_match
 from nf_enrich.xt import apply_xt, fit_xt
 from nf_storage.canonical import CanonicalParquetStore
@@ -37,6 +38,18 @@ class LoadSummary:
     actions: int = 0
     failures: list[tuple[int, str]] = field(default_factory=list)
     xt_model_path: Path | None = None
+
+
+def dataset_record(part: str, competition_id: str, season_id: str) -> DatasetRecord:
+    """Yüklenen lig-sezon parçasının lisans etiketi."""
+    return DatasetRecord.of(
+        OPEN_DATA_LICENSE,
+        dataset_id=f"{SOURCE}:{part}",
+        source=SOURCE,
+        description="Wyscout açık olay verisi",
+        competition_id=competition_id,
+        season_id=season_id,
+    )
 
 
 def load_area(
@@ -93,6 +106,9 @@ def load_area(
     store.write("teams", part, teams)
     store.write("players", part, players)
     store.write_match_data(part, converted)
+    store.write(
+        "datasets", part, [dataset_record(part, competition.competition_id, season.season_id)]
+    )
 
     summary.matches = len(converted)
     summary.appearances = sum(len(md.appearances) for md in converted)

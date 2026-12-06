@@ -24,7 +24,8 @@ from nf_adapters.transfermarkt import (
     match_teams,
     remap_transfers,
 )
-from nf_core import Player, Team
+from nf_adapters.transfermarkt.license import OPEN_DATA_LICENSE, SOURCE
+from nf_core import DatasetRecord, Player, Team
 from nf_storage.canonical import CanonicalParquetStore
 
 
@@ -67,6 +68,18 @@ def main(argv: list[str] | None = None) -> int:
     ]
     store.write("transfers", "transfermarkt", transfers)
     store.write("market_values", "transfermarkt", values)
+    store.write(
+        "datasets",
+        SOURCE,
+        [
+            DatasetRecord.of(
+                OPEN_DATA_LICENSE,
+                dataset_id=SOURCE,
+                source=SOURCE,
+                description="Transfermarkt transferleri ve piyasa değerleri",
+            )
+        ],
+    )
     print(
         f"oyuncu eşlendi: {len(player_map)}/{len(players)}, kulüp: {len(team_map)}/{len(teams)}; "
         f"transfer: {len(transfers)}, değer: {len(values)}"

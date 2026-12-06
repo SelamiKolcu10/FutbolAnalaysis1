@@ -53,3 +53,6 @@ def test_loads_and_maps_to_canonical_ids(tmp_path: Path) -> None:
     ]
     values = store.read("market_values")
     assert len(values) == 1 and values[0].player_id == "wyscout:1"  # type: ignore[attr-defined]
+    (dataset,) = store.read("datasets")
+    assert dataset.source == "transfermarkt"  # type: ignore[attr-defined]
+    assert dataset.commercial_use is False  # type: ignore[attr-defined]

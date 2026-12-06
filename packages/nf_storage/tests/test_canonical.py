@@ -151,3 +151,13 @@ def test_transfers_and_market_values_round_trip(tmp_path: Path) -> None:
     store.write("market_values", "tm", values)
     assert store.read("transfers") == transfers
     assert store.read("market_values") == values
+
+
+def test_datasets_round_trip(tmp_path: Path) -> None:
+    from nf_core import DataLicense, DatasetRecord
+
+    lic = DataLicense(license_id="CC0-1.0", name="CC0", commercial_use=True, redistribution=True)
+    rec = DatasetRecord.of(lic, dataset_id="x:p", source="x", competition_id="c1")
+    store = CanonicalParquetStore(tmp_path, tenant_id="public")
+    store.write("datasets", "p", [rec])
+    assert store.read("datasets") == [rec]

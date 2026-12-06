@@ -22,6 +22,7 @@ from nf_core import (
     CanonicalModel,
     Capability,
     Competition,
+    DatasetRecord,
     MarketValue,
     Match,
     MatchData,
@@ -42,6 +43,7 @@ TABLES: dict[str, type[CanonicalModel]] = {
     "actions": Action,
     "transfers": Transfer,
     "market_values": MarketValue,
+    "datasets": DatasetRecord,
 }
 
 _TENANT_RE = re.compile(r"^[A-Za-z0-9_-]+$")
