@@ -103,12 +103,15 @@ def test_frames_capability_follows_content() -> None:
 
 def test_frame_anchors_carry_identity(q: Query) -> None:
     """Faz 6e çapaları: aktör satırı aksiyonun oyuncusu, kaleci satırları sahadaki kaleci."""
-    ((actors, actor_ok, keepers, keeper_ok),) = q(
-        "select count(*) filter (where f.actor),"
-        " count(*) filter (where f.actor and f.player_id = a.player_id),"
+    ((frames, anchored, wrong, keepers, keeper_ok),) = q(
+        "select count(distinct (f.match_id, f.action_id)) filter (where f.actor),"
+        " count(*) filter (where f.actor and f.player_id is not null),"
+        " count(*) filter (where f.actor and f.player_id is distinct from a.player_id"
+        "   and f.player_id is not null),"
         " count(*) filter (where f.keeper and not f.actor),"
         " count(*) filter (where f.keeper and not f.actor and f.player_id is not null)"
         " from freeze_frames f join actions a using (match_id, action_id)"
     )
-    assert actors > 50_000 and actor_ok == actors
+    # sağlayıcı nadiren iki satırı aktör işaretler: kare başına tam bir çapa
+    assert frames > 50_000 and anchored == frames and wrong == 0
     assert keeper_ok / keepers > 0.99
