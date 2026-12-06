@@ -35,3 +35,8 @@ Gerçek veri (ligler tek tek yüklenip özetlendi, mevcut yayınla satır satır
 Benzerlik hesabı (3 lig) tepe belleği **1,53 GB**; önceki yolda yalnız üç ligin maç nesneleri
 ~3,7 GB kalıcı tutuluyordu. Faz 8a (okuma tepe belleği −%64) ile birlikte `build_profiles` artık
 tek ligin belleğiyle çalışır.
+
+Ek (Faz 8c): `build_profiles.main` için uçtan uca test (sentetik iki lig): tüm koleksiyonlar yazılır,
+özet yolundan gelen `similar` satırları doğrudan maç yoluyla birebir aynı. Gerçek verinin tam
+koşusu otomatik izin denetiminde engellendi (daha önce sistemce durdurulmuş işi yeniden başlatma);
+kullanıcı onayı bekliyor.
