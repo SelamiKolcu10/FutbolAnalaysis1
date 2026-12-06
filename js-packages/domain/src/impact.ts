@@ -44,7 +44,7 @@ const DEFENSIVE_DEFS: Partial<Record<ImpactMetricKey, ImpactMetricDef>> = {
   pass_volume: {
     key: "pass_volume",
     label: "Pres zinciri",
-    help: "Takımın pres zinciri sayısı: bir oyuncu baskı yaptıktan sonra 5 saniye içinde takım arkadaşının topu kazanması. Simüle düşüş, oyuncunun baskı yapan ya da topu kazanan olarak katıldığı zincirlerin payıdır.",
+    help: "Takımın pres zinciri sayısı: bir oyuncu baskı yaptıktan sonra 5 saniye içinde takım arkadaşının topu kazanması. Simüle düşüş, oyuncunun baskı yapan ya da topu kazanan olarak katıldığı zincirlerin payıdır. Olay verisinde seyrektir (takım başına sezonda birkaç düzine), bu yüzden tek oyuncunun payı büyük görünebilir.",
   },
 };
 

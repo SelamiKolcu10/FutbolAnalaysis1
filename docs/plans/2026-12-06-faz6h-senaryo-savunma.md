@@ -27,12 +27,31 @@ Kullanıcı yönergesi (2026-12-06): `/goal devam`. Faz 6g kuralı geçti (pres 
 
 ## İlerleme
 
-- [ ] 1
-- [ ] 2
-- [ ] 3
-- [ ] 4
-- [ ] 5
+- [x] 1: `team_impact_requests` (hücum + savunma), `impact_rows.network` (+ test).
+- [x] 2: `ImpactService` faz grubu + `network` (Parquet birleşik yapısında olmayan metrik `None`
+  gelir → atılır); API 0.10.0 `?phase_group=` (422 geçersiz); OpenAPI + `gen:api`.
+- [x] 3: `@nf/api-client` `teamImpact(teamId, phaseGroup)`, `@nf/domain` görünüm yardımcıları ve ağa
+  göre metrik etiketi, `ImpactViewTabs` (PhaseTabs deseni), `ScenarioPage` (`?faz=savunma`); 2 domain
+  + 1 web testi. Edge ile 1280 px açık / 390 px koyu: taşma 0.
+- [x] 4: `build_profiles` (4 dk, 3 lig): `impacts` 1648 satır (824 hücum + 824 savunma; diğer
+  koleksiyon sayıları değişmedi) → yalnız `impacts` Atlas'a yayınlandı (1648 belge); servis
+  katmanından Atlas okuması doğrulandı.
+- [x] 5: pytest, real_data, ruff, mypy, lint-imports, pnpm test/typecheck/build; `main`'e ff-merge +
+  push.
 
 ## Sonuçlar ve bulgular
 
-(faz sonunda)
+- Ekran: "Giderse ne olur?" sayfasında Hücum / Savunma sekmesi. Savunmada ölçüt "Pres zinciri",
+  başlıkta sezonun zincir sayısı, figür yalnız konum bağlamı (kopan bağlantı vurgusu ve lejantı
+  kapalı), alt not ağa göre (Spearman ≈ 0,15 / 0,16). Yedek paneli hücum fazında kalır.
+- **Bulgu — seyreklik:** pres zinciri tabanı takım başına sezonda 20–46 (medyan 33,5; pas ağında
+  ~10 000). Liverpool'da 27 zincir; Milner'ın simüle payı −%30, gözlenen −%58 (5 yokluk maçı).
+  Birleşik doğrulama geçti ama takım içi yüzdeler küçük sayımlara dayanıyor → yardım metnine ve
+  başlığa sayı eklendi. Wyscout SPADL'de ikili mücadelelerin çoğu `tackle` gelmediği için zincir az
+  (Faz 1b notu); ticari veri (pres olayları) ile zincir yoğunlaşır.
+
+Açık kararlar:
+- Savunma görünümünde figür pas ağı (konum bağlamı); pres zinciri ağının kendisini çizmek ayrı dilim
+  (seyrek: takım başına ~30 kenar).
+- Atlas'ta API anahtarı yok (pilot için kullanıcı üretmeli); canlı HTTP doğrulaması yerel Parquet
+  API ile yapıldı, Atlas verisi servis katmanından okundu.

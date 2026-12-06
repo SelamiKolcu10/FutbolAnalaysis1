@@ -5,6 +5,7 @@ import {
   defaultImpactMetric,
   formatChange,
   formatMinutes,
+  formatNumber,
   geometry,
   impactMetric,
   impactMetrics,
@@ -148,7 +149,11 @@ export function ScenarioPage() {
           <h1 className="display">Giderse ne olur?</h1>
           <div className="page-head__meta meta">
             <span className="num">{ranked.length} düzenli oyuncu</span>
-            <span>Yapısal ve gerçekleşen etki</span>
+            {defence && impact.data.baseline.pass_volume !== undefined ? (
+              <span className="num">Sezonda {formatNumber(impact.data.baseline.pass_volume, 0)} pres zinciri</span>
+            ) : (
+              <span>Yapısal ve gerçekleşen etki</span>
+            )}
           </div>
         </div>
         <div className="metric-pick">
@@ -280,9 +285,10 @@ export function ScenarioPage() {
       )}
 
       <p className="provenance">
-        Yapısal: oyuncu sezonun hücum pas ağından çıkarılır, yerine kimse konmaz; metriğin göreli
-        değişimi. Gerçekte: oyuncunun oynamadığı maçlarda takımın aynı metriği (iç saha ve rakip gücü
-        dengelenmiş). İkisi sık ayrışır: Faz 3 doğrulamasında uyum zayıftı (Spearman ≈ 0,16).
+        Yapısal: oyuncu sezonun {defence ? "pres zinciri ağından" : "hücum pas ağından"} çıkarılır, yerine
+        kimse konmaz; metriğin göreli değişimi. Gerçekte: oyuncunun oynamadığı maçlarda takımın aynı
+        metriği (iç saha ve rakip gücü dengelenmiş). İkisi sık ayrışır: doğrulamada uyum zayıftı
+        (Spearman ≈ {defence ? "0,15; pres zinciri, üç lig" : "0,16; pas ağı"}).
         Yapısal değer bir bağımlılık göstergesidir, kesin tahmin değildir.
         <br />
         Vazgeçilmezlik algoritması {impact.data.algorithm_version} · veri sürümü {impact.data.data_version}

@@ -400,6 +400,8 @@ describe("web paneli", () => {
     expect(select.options[0]?.textContent).toBe("Pres zinciri");
     expect(screen.getByRole("tab", { name: "Savunma" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.queryByText(/bağlantı kopar/)).toBeNull();
+    expect(screen.getByText("Sezonda 40 pres zinciri")).toBeTruthy();
+    expect(document.querySelector(".provenance")?.textContent).toContain("pres zinciri ağından");
   });
 
   it("senaryo sonucu olmayan takım için boş durum", async () => {
