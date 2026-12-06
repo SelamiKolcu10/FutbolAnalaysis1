@@ -129,3 +129,26 @@ def test_batch_equals_single_reports(season: list[MatchData]) -> None:
     for r in batch:
         single = match_report(season, MatchReportRequest(match_id=r.match_id, team_id=r.team_id))
         assert r == single
+
+
+def test_windows_split_xt_and_passes_by_15_minutes(season: list[MatchData]) -> None:
+    md = season[-1]
+    # m6: 30 pas, saniye 0..29 → hepsi ilk dönemde; bir pası 80. dakikaya taşı
+    moved = md.actions[0].model_copy(update={"time_seconds": 80 * 60.0})
+    season[-1] = md.model_copy(update={"actions": (*md.actions[1:], moved)})
+    season[-1] = season[-1].model_copy(
+        update={"actions": tuple(sorted(season[-1].actions, key=lambda a: a.action_id))}
+    )
+    r = match_report(season, MatchReportRequest(match_id="m6", team_id="t1"))
+    assert [(w.start, w.end) for w in r.windows] == [
+        (0, 15),
+        (15, 30),
+        (30, 45),
+        (45, 60),
+        (60, 75),
+        (75, 90),
+        (90, None),
+    ]
+    assert r.windows[0].passes == 29 and r.windows[5].passes == 1
+    assert r.windows[5].xt == pytest.approx(0.001)  # p1'in pası
+    assert sum(w.passes for w in r.windows) == 30

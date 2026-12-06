@@ -22,15 +22,18 @@ from nf_core import (
     Capability,
     MatchData,
     Provenance,
+    expanded_minutes,
 )
 from nf_engines.common import data_version_of, engines, team_matches
 from nf_graph.builders import PASS_TYPES_PUBLIC, build
 from nf_graph.metrics import compute
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 NAME = "match_report"
 MIN_BASELINE = 5
 NOTABLE_Z = 1.5
+WINDOW_MINUTES = 15
+WINDOW_STARTS = (0, 15, 30, 45, 60, 75, 90)  # son dönem 90+ (uzatmalar)
 SHOT_TYPES = frozenset({ActionType.SHOT, ActionType.SHOT_PENALTY, ActionType.SHOT_FREEKICK})
 
 
@@ -55,6 +58,16 @@ class StandoutPlayer(CanonicalModel):
     passes: int  # maçta başarılı pas
 
 
+class WindowStat(CanonicalModel):
+    """Maç içi akış: genişletilmiş dakika dönemi [start, end); end None = 90+ (uzatmalar).
+    Birinci yarı uzatması 45–60 dönemine düşer (dakika `nf_core.expanded_minutes`)."""
+
+    start: int
+    end: int | None
+    xt: float  # standart xT (yalnız başarılı hareketler)
+    passes: int  # başarılı pas
+
+
 class MatchReport(CanonicalModel):
     match_id: str
     team_id: str
@@ -66,6 +79,7 @@ class MatchReport(CanonicalModel):
     notable: tuple[str, ...]  # |z| ≥ NOTABLE_Z, gösterge sırasıyla
     standouts: tuple[StandoutPlayer, ...]  # maçta en çok xT
     hub_player_id: str | None  # maç pas ağında PageRank'i en yüksek
+    windows: tuple[WindowStat, ...] = ()  # 1.1.0: 15 dakikalık dönemler
     provenance: Provenance
 
 
@@ -135,6 +149,25 @@ def _indicator(key: str, value: float, baseline: Sequence[float]) -> TeamIndicat
     )
 
 
+def _windows(md: MatchData, team: str) -> tuple[WindowStat, ...]:
+    minutes = expanded_minutes(md.actions)
+    xt = [0.0] * len(WINDOW_STARTS)
+    passes = [0] * len(WINDOW_STARTS)
+    for a in md.actions:
+        if a.team_id != team or a.result is not ActionResult.SUCCESS:
+            continue
+        i = min(int(minutes[a.action_id] // WINDOW_MINUTES), len(WINDOW_STARTS) - 1)
+        if a.xt is not None:
+            xt[i] += a.xt
+        if a.action_type in PASS_TYPES_PUBLIC:
+            passes[i] += 1
+    ends: list[int | None] = [*WINDOW_STARTS[1:], None]
+    return tuple(
+        WindowStat(start=s, end=e, xt=x, passes=p)
+        for s, e, x, p in zip(WINDOW_STARTS, ends, xt, passes, strict=True)
+    )
+
+
 _Cache = dict[tuple[str, str], dict[str, float]]
 
 
@@ -168,6 +201,7 @@ def _report(
         if a.action_type in PASS_TYPES_PUBLIC and a.result is ActionResult.SUCCESS:
             passes[a.player_id] += 1
     ranked = sorted(xt, key=lambda p: (-xt[p], p))[:top_n]
+    windows = _windows(target, team)
     network = build("pass_network", [target], team_id=team)
     pagerank: dict[str, float] = compute("pagerank", network) if network.edges else {}
     hub = max(sorted(pagerank), key=lambda p: pagerank[p]) if pagerank else None
@@ -183,6 +217,7 @@ def _report(
         notable=notable,
         standouts=tuple(StandoutPlayer(player_id=p, xt=xt[p], passes=passes[p]) for p in ranked),
         hub_player_id=hub,
+        windows=windows,
         provenance=Provenance(
             data_version=data_version_of([target, *others]),
             algorithm=NAME,

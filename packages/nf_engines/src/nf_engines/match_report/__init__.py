@@ -7,6 +7,7 @@ from nf_engines.match_report.engine import (
     MatchReportRequest,
     StandoutPlayer,
     TeamIndicator,
+    WindowStat,
     match_report,
     match_reports,
 )
@@ -18,6 +19,7 @@ __all__ = [
     "MatchReportRequest",
     "StandoutPlayer",
     "TeamIndicator",
+    "WindowStat",
     "match_report",
     "match_reports",
 ]
