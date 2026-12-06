@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from nf_core import Action, Appearance, Capability, Match, MatchData, Player
+from nf_core import Action, Appearance, Capability, FreezeFramePlayer, Match, MatchData, Player
 from nf_storage.canonical import CanonicalParquetStore, StorageError
 
 
@@ -161,3 +161,42 @@ def test_datasets_round_trip(tmp_path: Path) -> None:
     store = CanonicalParquetStore(tmp_path, tenant_id="public")
     store.write("datasets", "p", [rec])
     assert store.read("datasets") == [rec]
+
+
+def _with_frames(md: MatchData) -> MatchData:
+    frames = tuple(
+        FreezeFramePlayer(
+            match_id=md.match.match_id,
+            action_id=a.action_id,
+            teammate=teammate,
+            actor=teammate,
+            keeper=False,
+            x=50.0 + a.action_id,
+            y=30.0,
+        )
+        for a in md.actions
+        for teammate in (True, False)
+    )
+    return md.model_copy(
+        update={
+            "capabilities": md.capabilities | {Capability.FREEZE_FRAMES},
+            "freeze_frames": frames,
+        }
+    )
+
+
+def test_freeze_frames_round_trip(tmp_path: Path) -> None:
+    store = CanonicalParquetStore(tmp_path, tenant_id="statsbomb_open")
+    originals = [_with_frames(_match_data("sb:1")), _with_frames(_match_data("sb:2", 4))]
+    store.write_match_data("p", originals)
+
+    assert store.read_match_data("sb:2") == originals[1]
+    got = sorted(store.read_all_match_data(), key=lambda m: m.match.match_id)
+    assert got == originals
+    assert Capability.FREEZE_FRAMES in got[0].capabilities
+
+
+def test_match_without_frames_has_no_freeze_frame_capability(tmp_path: Path) -> None:
+    store = CanonicalParquetStore(tmp_path, tenant_id="public")
+    store.write_match_data("p", [_match_data("wyscout:1000")])
+    assert Capability.FREEZE_FRAMES not in store.read_match_data("wyscout:1000").capabilities

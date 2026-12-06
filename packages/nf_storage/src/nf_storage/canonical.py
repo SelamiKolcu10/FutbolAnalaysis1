@@ -23,6 +23,7 @@ from nf_core import (
     Capability,
     Competition,
     DatasetRecord,
+    FreezeFramePlayer,
     MarketValue,
     Match,
     MatchData,
@@ -41,6 +42,7 @@ TABLES: dict[str, type[CanonicalModel]] = {
     "matches": Match,
     "appearances": Appearance,
     "actions": Action,
+    "freeze_frames": FreezeFramePlayer,
     "transfers": Transfer,
     "market_values": MarketValue,
     "datasets": DatasetRecord,
@@ -54,16 +56,25 @@ class StorageError(Exception):
     pass
 
 
-def _assemble(match: Match, appearances: list[Appearance], actions: list[Action]) -> MatchData:
+def _assemble(
+    match: Match,
+    appearances: list[Appearance],
+    actions: list[Action],
+    frames: list[FreezeFramePlayer] | None = None,
+) -> MatchData:
     """Okunan satırlardan MatchData. Yetenekler saklanmaz; içerikten türetilir."""
+    frames = frames or []
     caps = {Capability.EVENTS} if actions else set()
     if appearances:
         caps.add(Capability.LINEUPS)
+    if frames:
+        caps.add(Capability.FREEZE_FRAMES)
     return MatchData(
         match=match,
         capabilities=frozenset(caps),
         appearances=tuple(appearances),
         actions=tuple(sorted(actions, key=lambda a: a.action_id)),
+        freeze_frames=tuple(sorted(frames, key=lambda f: f.action_id)),
     )
 
 
@@ -100,6 +111,7 @@ class CanonicalParquetStore:
         self.write("matches", part, [md.match for md in items])
         self.write("appearances", part, [a for md in items for a in md.appearances])
         self.write("actions", part, [a for md in items for a in md.actions])
+        self.write("freeze_frames", part, [f for md in items for f in md.freeze_frames])
 
     def _read[M: BaseModel](
         self, table: str, model: type[M], where: tuple[str, Any] | None
@@ -122,7 +134,8 @@ class CanonicalParquetStore:
             raise StorageError(f"maç bulunamadı: {match_id} (kiracı {self.tenant_id})")
         appearances = self._read("appearances", Appearance, key)
         actions = self._read("actions", Action, key)
-        return _assemble(matches[0], appearances, actions)
+        frames = self._read("freeze_frames", FreezeFramePlayer, key)
+        return _assemble(matches[0], appearances, actions, frames)
 
     def read_all_match_data(
         self, competition_id: str | None = None, *, before: datetime | None = None
@@ -146,8 +159,12 @@ class CanonicalParquetStore:
         for x in self._read("actions", Action, None):
             if x.match_id in ids:
                 acts.setdefault(x.match_id, []).append(x)
+        frames: dict[str, list[FreezeFramePlayer]] = {}
+        for f in self._read("freeze_frames", FreezeFramePlayer, None):
+            if f.match_id in ids:
+                frames.setdefault(f.match_id, []).append(f)
         return [
-            _assemble(m, apps.get(m.match_id, []), acts.get(m.match_id, []))
+            _assemble(m, apps.get(m.match_id, []), acts.get(m.match_id, []), frames.get(m.match_id))
             for m in sorted(matches, key=lambda m: (m.kickoff is None, m.kickoff, m.match_id))
         ]
 
