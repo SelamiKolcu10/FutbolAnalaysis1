@@ -1572,3 +1572,16 @@
   font-size: var(--text-sm);
   font-weight: 600;
 }
+
+.match-flow {
+  margin-top: var(--space-5);
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.indicator-table td.is-lead {
+  font-weight: 700;
+  color: var(--color-accent-text);
+}

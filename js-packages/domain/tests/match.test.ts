@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatIndicator, formatZ, indicatorLabel, isNotable, resultLabel } from "../src";
+import { flowRows, formatIndicator, formatZ, indicatorLabel, isNotable, resultLabel, windowLabel } from "../src";
 
 describe("maç sonrası raporu", () => {
   it("gösterge etiketleri ve biçimleri", () => {
@@ -22,5 +22,24 @@ describe("maç sonrası raporu", () => {
     expect(resultLabel({ goals_for: 4, goals_against: 0 })).toBe("4–0 G");
     expect(resultLabel({ goals_for: 1, goals_against: 1 })).toBe("1–1 B");
     expect(resultLabel({ goals_for: 0, goals_against: 2 })).toBe("0–2 M");
+  });
+
+  it("maç içi akış: dönem etiketleri ve baskın taraf", () => {
+    expect(windowLabel({ start: 0, end: 15 })).toBe("0–15");
+    expect(windowLabel({ start: 90, end: null })).toBe("90+");
+    const rows = flowRows(
+      [
+        { start: 0, end: 15, xt: 0.4, passes: 60 },
+        { start: 15, end: 30, xt: 0.1, passes: 50 },
+      ],
+      [
+        { start: 0, end: 15, xt: 0.1, passes: 30 },
+        { start: 15, end: 30, xt: 0.1, passes: 40 },
+      ],
+    );
+    expect(rows.map((r) => [r.label, r.leader])).toEqual([
+      ["0–15", "home"],
+      ["15–30", null],
+    ]);
   });
 });

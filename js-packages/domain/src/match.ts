@@ -54,3 +54,40 @@ export function formatMatchDate(kickoff: string | null | undefined): string {
   if (!kickoff) return "tarih yok";
   return new Date(kickoff).toLocaleDateString("tr-TR", { day: "numeric", month: "short", year: "numeric" });
 }
+
+export interface FlowRow {
+  label: string; // "0–15", "90+"
+  homeXt: number;
+  awayXt: number;
+  homePasses: number;
+  awayPasses: number;
+  leader: "home" | "away" | null; // dönemde xT'si büyük olan
+}
+
+interface WindowLike {
+  start: number;
+  end?: number | null;
+  xt: number;
+  passes: number;
+}
+
+export function windowLabel(w: Pick<WindowLike, "start" | "end">): string {
+  return w.end == null ? `${w.start}+` : `${w.start}–${w.end}`;
+}
+
+/** İki takımın dönemlerini başlangıç dakikasına göre eşler (maç içi akış tablosu). */
+export function flowRows(home: readonly WindowLike[], away: readonly WindowLike[]): FlowRow[] {
+  const byStart = new Map(away.map((w) => [w.start, w]));
+  return home.map((h) => {
+    const a = byStart.get(h.start);
+    const awayXt = a?.xt ?? 0;
+    return {
+      label: windowLabel(h),
+      homeXt: h.xt,
+      awayXt,
+      homePasses: h.passes,
+      awayPasses: a?.passes ?? 0,
+      leader: h.xt > awayXt ? "home" : awayXt > h.xt ? "away" : null,
+    };
+  });
+}

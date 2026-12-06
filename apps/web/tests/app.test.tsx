@@ -162,6 +162,10 @@ const fake: ApiClient = {
       notable: home ? ["xt"] : ["passes", "xt"],
       standouts: [{ player_id: "p1", player_name: "Mohamed Salah", player_short_name: "M. Salah", xt: 0.32, passes: 15 }],
       hub_player_id: "p2", hub_player_name: "Jordan Henderson",
+      windows: [
+        { start: 0, end: 15, xt: home ? 0.6 : 0.1, passes: home ? 120 : 40 },
+        { start: 90, end: null, xt: 0.05, passes: 10 },
+      ],
     });
     return {
       match_id: "m9", competition_id: "c", kickoff: "2018-05-13T14:00:00+00:00",
@@ -495,6 +499,12 @@ describe("web paneli", () => {
     expect(home.textContent).toContain("M. Salah");
     expect(home.textContent).toContain("Pas ağının merkezi: Jordan Henderson");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("4–0");
+    const flow = screen.getByRole("region", { name: "Maç içi akış" });
+    const rows = within(flow).getAllByRole("row");
+    expect(rows[1]?.textContent).toContain("0–15");
+    expect(rows[1]?.querySelector(".is-lead")?.textContent).toBe("0,60");
+    expect(rows[2]?.textContent).toContain("90+");
+    expect(rows[2]?.textContent).toContain("10 / 10");
   });
 
   it("raporu olmayan maç için boş durum", async () => {

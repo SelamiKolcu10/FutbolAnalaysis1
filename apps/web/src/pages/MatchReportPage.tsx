@@ -1,6 +1,7 @@
 import { ApiError, type TeamMatchReportOut } from "@nf/api-client";
 import {
   NOTABLE_Z,
+  flowRows,
   formatIndicator,
   formatMatchDate,
   formatZ,
@@ -82,6 +83,7 @@ export function MatchReportPage() {
         <TeamSide side={data.home} />
         <TeamSide side={data.away} />
       </div>
+      {data.home.windows.length > 0 && <Flow home={data.home} away={data.away} />}
       <p className="provenance">
         Betimseldir: z, bu maçtaki değerin takımın aynı ligdeki diğer maçlarına göre kaç standart sapma
         uzakta olduğunu gösterir. Dikkat çeken değer sık görülür (bu veride takım-maçların yaklaşık
@@ -160,6 +162,55 @@ function TeamSide({ side }: { side: TeamMatchReportOut }) {
           Pas ağının merkezi: <span lang="en">{side.hub_player_name}</span>
         </p>
       )}
+    </section>
+  );
+}
+
+function Flow({ home, away }: { home: TeamMatchReportOut; away: TeamMatchReportOut }) {
+  const rows = flowRows(home.windows, away.windows);
+  return (
+    <section className="panel report-card match-flow" aria-labelledby="match-flow-title">
+      <div className="report-card__head">
+        <h2 className="section-title" id="match-flow-title">
+          Maç içi akış
+        </h2>
+        <span className="meta">15 dakikalık dönemler</span>
+      </div>
+      <p className="report-card__help">
+        Dönemin xT'si büyük olan taraf vurgulu. Birinci yarı uzatması 45–60 dönemine düşer.
+      </p>
+      <div className="table-scroll">
+        <table className="indicator-table">
+          <thead>
+            <tr>
+              <th scope="col">Dakika</th>
+              <th scope="col" className="num" lang="en">
+                {home.team_name} xT
+              </th>
+              <th scope="col" className="num" lang="en">
+                {away.team_name} xT
+              </th>
+              <th scope="col" className="num">
+                Pas (ev / dep.)
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.label}>
+                <th scope="row" className="num">
+                  {r.label}
+                </th>
+                <td className={`num${r.leader === "home" ? " is-lead" : ""}`}>{formatIndicator("xt", r.homeXt)}</td>
+                <td className={`num${r.leader === "away" ? " is-lead" : ""}`}>{formatIndicator("xt", r.awayXt)}</td>
+                <td className="num">
+                  {r.homePasses} / {r.awayPasses}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }
