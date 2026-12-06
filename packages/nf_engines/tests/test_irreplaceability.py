@@ -102,3 +102,44 @@ def test_observed_impact_detects_drop_when_hub_absent(season: list[MatchData]) -
 def test_unknown_metric_rejected() -> None:
     with pytest.raises(ValueError, match="bilinmeyen"):
         IrreplaceabilityRequest(team_id="t1", metrics=("nope",))
+
+
+def test_default_network_is_pass_network(season: list[MatchData]) -> None:
+    result = irreplaceability(season, IrreplaceabilityRequest(team_id="t1", min_minutes=0))
+    assert result.network == "pass_network"
+
+
+def test_defensive_chain_network_is_built_with_requested_phases(
+    season: list[MatchData], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import nf_engines.irreplaceability.engine as engine
+
+    calls: list[tuple[str, frozenset[object]]] = []
+    real_build = engine.build
+
+    def spy(name: str, matches: Any, **params: Any) -> Any:
+        calls.append((name, frozenset(params.get("phases", ()))))
+        return real_build(name, matches, **params)
+
+    monkeypatch.setattr(engine, "build", spy)
+    result = irreplaceability(
+        season,
+        IrreplaceabilityRequest(
+            team_id="t1",
+            network="defensive_chain",
+            phase_group=PhaseGroup.OUT_OF_POSSESSION,
+            min_minutes=0,
+        ),
+    )
+    from nf_engines.common import phases_of
+
+    assert {name for name, _ in calls} == {"defensive_chain"}
+    assert all(p == phases_of(PhaseGroup.OUT_OF_POSSESSION) for _, p in calls)
+    assert result.network == "defensive_chain"
+    # oyuncak sezonda savunma aksiyonu yok → zincir boş, simüle düşüş 0
+    assert all(p.simulated["pass_volume"] == 0.0 for p in result.players)
+
+
+def test_unknown_network_rejected() -> None:
+    with pytest.raises(ValueError):
+        IrreplaceabilityRequest(team_id="t1", network="nope")  # type: ignore[arg-type]

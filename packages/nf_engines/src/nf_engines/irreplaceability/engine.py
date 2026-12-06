@@ -1,6 +1,8 @@
 """Irreplaceability motoru: "Giderse ne bozulur?" — simüle ve gözlenen etki yan yana.
 
-- Simüle: oyuncu, takımın faz grubu pas ağından (sezon) çıkarılır; takım metriğinin göreli
+- Ağ: `pass_network` (varsayılan, hücum yapısı) veya `defensive_chain` (pres zinciri; savunma
+  vazgeçilmezliği, Faz 6g).
+- Simüle: oyuncu, takımın faz grubu ağından (sezon) çıkarılır; takım metriğinin göreli
   düşüşü (M(G) − M(G − oyuncu)) / M(G).
 - Gözlenen: takımın maç başı metriği için OLS `y = a + b·yok + c·iç_saha + d·rakip_gücü`;
   etki = −b / ortalama(y) (pozitif = oyuncu yokken düşüş). Rakip gücü = rakibin girdi
@@ -8,6 +10,7 @@
 """
 
 from collections.abc import Callable, Sequence
+from typing import Literal
 
 import numpy as np
 from pydantic import Field, field_validator
@@ -20,7 +23,7 @@ from nf_graph.graph import Graph
 from nf_graph.metrics import compute
 from nf_graph.transforms import remove_nodes
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 NAME = "irreplaceability"
 
 
@@ -43,8 +46,13 @@ TEAM_METRICS: dict[str, Callable[[Graph], float]] = {
 }
 
 
+# Yokluğu simüle edilen takım ağı. Pres zincirinde fazlar pres aksiyonuna uygulanır.
+Network = Literal["pass_network", "defensive_chain"]
+
+
 class IrreplaceabilityRequest(CanonicalModel):
     team_id: str
+    network: Network = "pass_network"
     phase_group: PhaseGroup = PhaseGroup.IN_POSSESSION
     metrics: tuple[str, ...] = tuple(TEAM_METRICS)
     min_share: float = Field(default=0.5, ge=0, le=1)  # düzenli oyuncu: maçların bu kadarı
@@ -75,6 +83,7 @@ class PlayerImpact(CanonicalModel):
 
 class IrreplaceabilityResult(CanonicalModel):
     team_id: str
+    network: Network = "pass_network"
     phase_group: PhaseGroup
     metrics: tuple[str, ...]
     baseline: dict[str, float]  # sezon ağında metrik değerleri
@@ -112,14 +121,14 @@ def irreplaceability(
     phases = phases_of(request.phase_group)
     fns = {name: TEAM_METRICS[name] for name in request.metrics}
 
-    season = build("pass_network", own, team_id=team, phases=phases)
+    season = build(request.network, own, team_id=team, phases=phases)
     baseline = {name: fn(season) for name, fn in fns.items()}
 
     strength = opponent_strength(matches)
     per_match: dict[str, dict[str, float]] = {}
     controls: dict[str, tuple[float, float]] = {}
     for md in own:
-        g = build("pass_network", [md], team_id=team, phases=phases)
+        g = build(request.network, [md], team_id=team, phases=phases)
         per_match[md.match.match_id] = {name: fn(g) for name, fn in fns.items()}
         home = md.match.home_team_id == team
         opponent = md.match.away_team_id if home else md.match.home_team_id
@@ -151,6 +160,7 @@ def irreplaceability(
 
     return IrreplaceabilityResult(
         team_id=team,
+        network=request.network,
         phase_group=request.phase_group,
         metrics=request.metrics,
         baseline=baseline,
