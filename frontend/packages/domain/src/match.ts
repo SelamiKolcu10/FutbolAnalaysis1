@@ -44,6 +44,16 @@ export function isNotable(indicator: Pick<IndicatorOut, "z">): boolean {
 }
 
 /** "2–1 G" / "0–0 B" / "1–3 M" (takımın bakışından). */
+export type Outcome = "G" | "B" | "M";
+
+/** Takımın bakışından sonuç (galibiyet / beraberlik / mağlubiyet); skor yoksa null. */
+export function matchOutcome(m: Pick<MatchSummaryOut, "goals_for" | "goals_against">): Outcome | null {
+  if (m.goals_for == null || m.goals_against == null) return null;
+  return m.goals_for > m.goals_against ? "G" : m.goals_for < m.goals_against ? "M" : "B";
+}
+
+export const OUTCOME_LABEL: Record<Outcome, string> = { G: "Galibiyet", B: "Beraberlik", M: "Mağlubiyet" };
+
 export function resultLabel(m: Pick<MatchSummaryOut, "goals_for" | "goals_against">): string {
   if (m.goals_for == null || m.goals_against == null) return "–";
   const outcome = m.goals_for > m.goals_against ? "G" : m.goals_for < m.goals_against ? "M" : "B";

@@ -756,3 +756,66 @@ body {
     padding-inline: var(--space-2);
   }
 }
+
+/* ---------- Rehber kutusu ölçüsü (başlık gövde boyunda) ---------- */
+.guide__title {
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+}
+
+.guide__says {
+  font-size: var(--text-md);
+}
+
+.guide__head .btn {
+  min-height: 36px;
+  margin: -6px -8px 0 0;
+}
+
+/* ---------- Maç listesi: rakip rozeti + sonuç rozeti ---------- */
+.match-list__opp {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.match-list__opp-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.match-list__score {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+}
+
+.outcome {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.outcome[data-outcome="G"] {
+  background: #1f9d55;
+  color: #ffffff;
+}
+
+.outcome[data-outcome="B"] {
+  background: var(--color-sunken);
+  color: var(--color-ink-secondary);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+.outcome[data-outcome="M"] {
+  background: var(--color-danger);
+  color: var(--color-page);
+}

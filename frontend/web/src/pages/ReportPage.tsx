@@ -10,6 +10,7 @@ import {
 } from "@nf/domain";
 import { Link, useParams } from "react-router";
 import { Crumbs } from "../components/Crumbs";
+import { StatTile, StatTiles } from "../components/StatTile";
 import { TeamHero } from "../components/TeamHero";
 import { EmptyState, ErrorState, PageSkeleton } from "../components/States";
 import { GuideBox } from "../components/GuideBox";
@@ -82,13 +83,31 @@ export function ReportPage() {
       </TeamHero>
       <GuideBox screen="report" teamId={teamId} />
 
-      {link && (
-        <p className="panel report-link">
-          En güçlü bağlantı: <strong lang="en">{link.source_name}</strong> ↔{" "}
-          <strong lang="en">{link.target_name}</strong>
-          <span className="meta num"> · sezonda {Math.round(link.passes).toLocaleString("tr-TR")} başarılı pas</span>
-        </p>
-      )}
+      <StatTiles label="Rapor özeti">
+        {sections.map((sec) => {
+          const def = reportSection(sec);
+          const top = sec.players[0];
+          if (!def || !top) return null;
+          return (
+            <StatTile
+              key={sec.key}
+              label={def.title}
+              value={labelName(top)}
+              lang="en"
+              tone={sec.key.startsWith("dependency") ? "accent" : "team"}
+              hint={`${def.format(top.value)} ${def.unit}`}
+            />
+          );
+        })}
+        {link && (
+          <StatTile
+            label="En güçlü bağlantı"
+            value={`${link.source_name} ↔ ${link.target_name}`}
+            lang="en"
+            hint={`sezonda ${Math.round(link.passes).toLocaleString("tr-TR")} başarılı pas`}
+          />
+        )}
+      </StatTiles>
 
       <div className="report-grid">
         {sections.map((s) => (

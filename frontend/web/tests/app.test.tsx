@@ -483,9 +483,9 @@ describe("web paneli", () => {
   it("maçlar: yeniden eskiye, sonuç etiketi, dikkat çeken sayısı; rapora bağlantı", async () => {
     renderAt("/teams/t1/matches");
     const rows = await screen.findAllByRole("link", { name: /Brighton|Chelsea/ });
-    expect(rows[0]?.textContent).toContain("4–0 G");
+    expect(rows[0]?.textContent).toMatch(/4–0.*Galibiyet/);
     expect(rows[0]?.textContent).toContain("1 dikkat çeken");
-    expect(rows[1]?.textContent).toContain("0–1 M");
+    expect(rows[1]?.textContent).toMatch(/0–1.*Mağlubiyet/);
     expect(rows[0]?.getAttribute("href")).toBe("/matches/m9?takim=t1");
   });
 

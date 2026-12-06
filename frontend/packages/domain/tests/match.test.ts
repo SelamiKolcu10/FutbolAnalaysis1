@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { flowRows, formatIndicator, formatZ, indicatorLabel, isNotable, resultLabel, windowLabel } from "../src";
+import {
+  flowRows,
+  formatIndicator,
+  formatZ,
+  indicatorLabel,
+  isNotable,
+  matchOutcome,
+  resultLabel,
+  windowLabel,
+} from "../src";
 
 describe("maç sonrası raporu", () => {
   it("gösterge etiketleri ve biçimleri", () => {
@@ -41,5 +50,14 @@ describe("maç sonrası raporu", () => {
       ["0–15", "home"],
       ["15–30", null],
     ]);
+  });
+});
+
+describe("matchOutcome", () => {
+  it("takımın bakışından sonuç", () => {
+    expect(matchOutcome({ goals_for: 2, goals_against: 1 })).toBe("G");
+    expect(matchOutcome({ goals_for: 1, goals_against: 1 })).toBe("B");
+    expect(matchOutcome({ goals_for: 0, goals_against: 3 })).toBe("M");
+    expect(matchOutcome({ goals_for: null, goals_against: 1 })).toBeNull();
   });
 });

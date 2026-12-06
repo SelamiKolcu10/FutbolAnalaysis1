@@ -1,6 +1,7 @@
-import { formatMatchDate, resultLabel, useTeamMatches, useTeams } from "@nf/domain";
+import { OUTCOME_LABEL, formatMatchDate, matchOutcome, useTeamMatches, useTeams } from "@nf/domain";
 import { Link, useParams } from "react-router";
 import { Crumbs } from "../components/Crumbs";
+import { TeamCrest } from "../components/TeamCrest";
 import { TeamHero } from "../components/TeamHero";
 import { EmptyState, ErrorState, PageSkeleton } from "../components/States";
 import { GuideBox } from "../components/GuideBox";
@@ -51,21 +52,36 @@ export function TeamMatchesPage() {
         </EmptyState>
       ) : (
         <ol className="panel match-list">
-          {matches.data.map((m) => (
+          {matches.data.map((m) => {
+            const opponent = teams.data?.find((t) => t.team_id === m.opponent_id);
+            const outcome = matchOutcome(m);
+            return (
             <li key={m.match_id}>
               <Link className="match-list__row" to={matchHref(m.match_id, teamId)}>
                 <span className="meta num match-list__date">{formatMatchDate(m.kickoff)}</span>
                 <span className="match-list__opp">
-                  <span className="meta">{m.home ? "İç saha" : "Deplasman"}</span>
-                  <span lang="en">{m.opponent_name}</span>
+                  {opponent && <TeamCrest team={opponent} size={28} decorative />}
+                  <span className="match-list__opp-text">
+                    <span className="meta">{m.home ? "İç saha" : "Deplasman"}</span>
+                    <span lang="en">{m.opponent_name}</span>
+                  </span>
                 </span>
-                <span className="num match-list__score">{resultLabel(m)}</span>
+                <span className="num match-list__score">
+                  {m.goals_for != null && m.goals_against != null ? `${m.goals_for}–${m.goals_against}` : "–"}
+                  {outcome && (
+                    <span className="outcome" data-outcome={outcome} title={OUTCOME_LABEL[outcome]}>
+                      <span aria-hidden="true">{outcome}</span>
+                      <span className="visually-hidden">{OUTCOME_LABEL[outcome]}</span>
+                    </span>
+                  )}
+                </span>
                 <span className="meta num match-list__flags">
                   {m.notable_count > 0 ? `${m.notable_count} dikkat çeken` : "—"}
                 </span>
               </Link>
             </li>
-          ))}
+            );
+          })}
         </ol>
       )}
     </>

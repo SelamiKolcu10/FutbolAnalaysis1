@@ -3,6 +3,7 @@ import {
   buildNetwork,
   formatMinutes,
   formatNumber,
+  labelName,
   geometry,
   phaseLabel,
   positionLabel,
@@ -21,6 +22,8 @@ import { PassNetworkChart } from "../components/PassNetworkChart";
 import { parsePhase, PhaseTabs } from "../components/PhaseTabs";
 import { EmptyState, ErrorState, PageSkeleton } from "../components/States";
 import { GuideBox } from "../components/GuideBox";
+import { StatTile, StatTiles } from "../components/StatTile";
+import { Term } from "../components/Term";
 import { useDocumentTitle, useMediaQuery } from "../platform/hooks";
 
 const STARTERS = 11;
@@ -112,6 +115,7 @@ export function TeamPage() {
           </div>
       </TeamHero>
       <GuideBox screen="team" teamId={teamId} />
+      {rows.length > 0 && <TeamTiles rows={rows} />}
 
       {rows.length === 0 ? (
         <EmptyState title={`${phaseLabel(phase)} fazında profil yok`}>
@@ -267,5 +271,40 @@ function Spotlight({
         </Link>
       </div>
     </div>
+  );
+}
+
+/** Fazın özeti: oyun kurucu, köprü, tehlike üreten (aynı profillerden; yeni hesap yok). */
+function TeamTiles({ rows }: { rows: RoleProfileOut[] }) {
+  const top = (key: "pagerank" | "betweenness" | "xt_per90") =>
+    rows.reduce((a, b) => ((b[key] ?? 0) > (a[key] ?? 0) ? b : a));
+  const playmaker = top("pagerank");
+  const bridge = top("betweenness");
+  const threat = top("xt_per90");
+  return (
+    <StatTiles label="Faz özeti">
+      <StatTile
+        label={<Term id="pagerank">Oyun kurucu</Term>}
+        value={labelName(playmaker)}
+        lang="en"
+        tone="team"
+        hint={`Ağdaki pay %${Math.round(playmaker.pagerank * 100)}`}
+      />
+      <StatTile
+        label={<Term id="betweenness">Köprü oyuncu</Term>}
+        value={labelName(bridge)}
+        lang="en"
+        tone="team"
+        hint="Hatları birbirine en çok bağlayan"
+      />
+      <StatTile
+        label={<Term id="xt">Tehlike üreten</Term>}
+        value={labelName(threat)}
+        lang="en"
+        tone="accent"
+        hint={`${formatNumber(threat.xt_per90 ?? 0, 2)} xT / 90 dk`}
+      />
+      <StatTile label="Profilli oyuncu" value={rows.length} hint="Bu fazda yeterli süre alan" />
+    </StatTiles>
   );
 }

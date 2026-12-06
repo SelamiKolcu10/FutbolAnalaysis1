@@ -1,4 +1,4 @@
-import { ApiError, type TeamMatchReportOut } from "@nf/api-client";
+import { ApiError, type MatchReportOut, type TeamMatchReportOut, type TeamOut } from "@nf/api-client";
 import {
   NOTABLE_Z,
   flowRows,
@@ -9,12 +9,16 @@ import {
   isNotable,
   labelName,
   useMatchReport,
+  teamTheme,
   useTeams,
 } from "@nf/domain";
+import type { CSSProperties } from "react";
 import { useParams, useSearchParams } from "react-router";
 import { Crumbs } from "../components/Crumbs";
 import { EmptyState, ErrorState, PageSkeleton } from "../components/States";
 import { GuideBox } from "../components/GuideBox";
+import { TeamCrest } from "../components/TeamCrest";
+import { usePalette } from "../platform/scheme";
 import { useDocumentTitle } from "../platform/hooks";
 import { teamHref, teamMatchesHref, teamsHref } from "../app/links";
 
@@ -67,19 +71,7 @@ export function MatchReportPage() {
   return (
     <>
       <Crumbs items={crumbs} />
-      <div className="page-head">
-        <div>
-          <p className="eyebrow">Maç sonrası raporu · {formatMatchDate(data.kickoff)}</p>
-          <h1 className="display">
-            <span lang="en">{data.home.team_name}</span> <span className="num">{score}</span>{" "}
-            <span lang="en">{data.away.team_name}</span>
-          </h1>
-          <div className="page-head__meta meta">
-            <span>Her takım kendi sezon ortalamasıyla karşılaştırılır</span>
-            <span>|z| ≥ {NOTABLE_Z.toLocaleString("tr-TR")} dikkat çeken</span>
-          </div>
-        </div>
-      </div>
+      <MatchHero data={data} score={score} teams={teams.data ?? []} />
       <GuideBox screen="match" teamId={teamId} />
       <div className="match-sides">
         <TeamSide side={data.home} />
@@ -214,5 +206,42 @@ function Flow({ home, away }: { home: TeamMatchReportOut; away: TeamMatchReportO
         </table>
       </div>
     </section>
+  );
+}
+
+/** İki kulüp renginin ortada buluştuğu maç başlığı. */
+function MatchHero({ data, score, teams }: { data: MatchReportOut; score: string; teams: TeamOut[] }) {
+  const p = usePalette();
+  const side = (s: MatchReportOut["home"]) => {
+    const t = teams.find((x) => x.team_id === s.team_id) ?? { name: s.team_name, code: null, primary_color: null, secondary_color: null };
+    return { t, theme: teamTheme(t, p.surface, p.ink) };
+  };
+  const home = side(data.home);
+  const away = side(data.away);
+  const style = { "--home-from": home.theme.heroFrom, "--away-from": away.theme.heroFrom } as CSSProperties;
+  return (
+    <header className="match-hero" style={style}>
+      <div className="match-hero__side">
+        <TeamCrest team={home.t} size={56} decorative />
+        <span className="match-hero__name" lang="en">
+          {data.home.team_name}
+        </span>
+        <span className="meta">İç saha</span>
+      </div>
+      <h1 className="match-hero__score num" aria-label={`${data.home.team_name} ${score} ${data.away.team_name}`}>
+        {score}
+      </h1>
+      <div className="match-hero__side">
+        <TeamCrest team={away.t} size={56} decorative />
+        <span className="match-hero__name" lang="en">
+          {data.away.team_name}
+        </span>
+        <span className="meta">Deplasman</span>
+      </div>
+      <p className="match-hero__meta meta">
+        Maç sonrası raporu · {formatMatchDate(data.kickoff)} · Her takım kendi sezon ortalamasıyla karşılaştırılır ·
+        |z| ≥ {NOTABLE_Z.toLocaleString("tr-TR")} dikkat çeken
+      </p>
+    </header>
   );
 }
