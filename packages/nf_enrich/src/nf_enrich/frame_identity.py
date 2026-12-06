@@ -4,9 +4,12 @@ Sağlayıcı karedeki oyuncuları anonim verir. Çapalar gözlenir: aktör satı
 `keeper` satırı o takımın sahadaki kalecisi. Diğer satırlar, her kare × takım için sahadaki
 adaylara Macar algoritmasıyla atanır; maliyet = oyuncunun maç içi konum öncülüne (aksiyon
 başlangıçlarının ortalaması, topa sahip / sahip değil ayrı) Öklid uzaklığı. `prior_shift` varyantı
-takımın ötelenmesini (top tarafına kayma) eşleşmiş çiftlerin ortalama kalıntısıyla izler.
+takımın ötelenmesini (top tarafına kayma) eşleşmiş çiftlerin ortalama kalıntısıyla izler. `track`
+buna nedensel zaman izlemeyi ekler: yakın geçmişte (≤ 3 sn) görülen oyuncunun beklenen konumu son
+konumuna doğru çekilir.
 """
 
+import math
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from enum import StrEnum
@@ -32,6 +35,8 @@ VERSION = "1.0.0"
 SHRINK_K = 3.0  # öncülün mevki ortalamasına büzülmesi: sahte gözlem sayısı
 LINEUP_TOLERANCE_MIN = 1.0  # kadro dakikaları tam sayıya yuvarlı → ±1 dk aday penceresi
 SHIFT_ITERATIONS = 3
+TRACK_WINDOW_S = 3.0  # bu süreden eski konum izlemede kullanılmaz
+TRACK_TAU_S = 2.0  # izleme ağırlığı w = exp(−Δt / τ)
 _REGULAR_PERIOD_MINUTES = (45.0, 45.0, 15.0, 15.0)
 _OUT_OF_POSSESSION = frozenset({Phase.DEFENCE, Phase.TRANSITION_TO_DEFENCE})
 _GOALKEEPER = "GK"
@@ -43,6 +48,11 @@ Vec = npt.NDArray[np.float64]
 class IdentityVariant(StrEnum):
     PRIOR = "prior"
     PRIOR_SHIFT = "prior_shift"
+    TRACK = "track"
+
+
+# oyuncu → (dönem, dönem içi sn, kendi takımının çerçevesinde konum)
+_Tracks = dict[str, tuple[int, float, Vec]]
 
 
 def expanded_minutes(actions: Iterable[Action]) -> dict[int, float]:
@@ -125,9 +135,16 @@ class _Priors:
         return self._cache[(player_id, in_possession)]
 
 
-def _assign(rows: Vec, priors: Vec, anchor_residuals: list[Vec], shift: bool) -> list[int | None]:
+def _assign(
+    rows: Vec,
+    priors: Vec,
+    anchor_residuals: list[Vec],
+    shift: bool,
+    track_xy: Vec | None = None,
+    track_w: Vec | None = None,
+) -> list[int | None]:
     """Satır → aday indeksi (Macar). `shift`: öteleme çapalardan başlar, eşleşmelerle
-    güncellenir."""
+    güncellenir. `track_*`: beklenen konum = w · son konum + (1 − w) · (öncül + öteleme)."""
     if len(rows) == 0 or len(priors) == 0:
         return [None] * len(rows)
     offset = np.mean(anchor_residuals, axis=0) if anchor_residuals else np.zeros(2)
@@ -135,6 +152,8 @@ def _assign(rows: Vec, priors: Vec, anchor_residuals: list[Vec], shift: bool) ->
     result: list[int | None] = [None] * len(rows)
     for _ in range(iterations):
         expected = priors + (offset if shift else 0.0)
+        if track_xy is not None and track_w is not None:
+            expected = track_w[:, None] * track_xy + (1 - track_w[:, None]) * expected
         cost = np.linalg.norm(rows[:, None, :] - expected[None, :, :], axis=2)
         r_idx, c_idx = linear_sum_assignment(cost)
         result = [None] * len(rows)
@@ -155,8 +174,10 @@ def _identify_frame(
     *,
     infer: bool,
     anchor_actor: bool,
+    tracks: _Tracks | None,
 ) -> list[str | None]:
     ids: list[str | None] = [None] * len(rows)
+    own_xy: list[Vec | None] = [None] * len(rows)
     actor_on_ball = _in_possession(action)
     for teammate, team in ((True, action.team_id), (False, other_team)):
         in_possession = actor_on_ball if teammate else not actor_on_ball
@@ -173,6 +194,7 @@ def _identify_frame(
                 if teammate
                 else np.array([PITCH_LENGTH - f.x, PITCH_WIDTH - f.y])
             )
+            own_xy[i] = xy
             if f.actor and anchor_actor and action.player_id is not None:
                 ids[i] = action.player_id
                 taken.add(action.player_id)
@@ -184,27 +206,51 @@ def _identify_frame(
                     taken.add(keepers[0])
             else:
                 free_rows.append(i)
-        if not infer or not free_rows:
+        if not infer or not free_rows or not (pool := _pool(candidates, taken)):
             continue
-        pool = [
-            p.player_id
-            for p in candidates
-            if p.position != _GOALKEEPER and p.player_id not in taken
-        ]
-        flip = not teammate
-        points = np.array(
-            [
-                [PITCH_LENGTH - rows[i].x, PITCH_WIDTH - rows[i].y]
-                if flip
-                else [rows[i].x, rows[i].y]
-                for i in free_rows
-            ]
+        points = np.array([own_xy[i] for i in free_rows])
+        expected = np.array([priors.mean(pid, in_possession) for pid in pool])
+        track_xy, track_w = (
+            _track_terms(tracks, pool, action, expected) if tracks is not None else (None, None)
         )
-        expected = np.array([priors.mean(pid, in_possession) for pid in pool]).reshape(-1, 2)
-        chosen = _assign(points, expected, anchor_residuals, variant is IdentityVariant.PRIOR_SHIFT)
+        chosen = _assign(
+            points,
+            expected,
+            anchor_residuals,
+            variant is not IdentityVariant.PRIOR,
+            track_xy,
+            track_w,
+        )
         for i, c in zip(free_rows, chosen, strict=True):
             ids[i] = pool[c] if c is not None else None
+    if tracks is not None:
+        for pid, pos in zip(ids, own_xy, strict=True):
+            if pid is not None and pos is not None:
+                tracks[pid] = (action.period_id, action.time_seconds, pos)
     return ids
+
+
+def _pool(candidates: list[Appearance], taken: set[str]) -> list[str]:
+    return [
+        p.player_id for p in candidates if p.position != _GOALKEEPER and p.player_id not in taken
+    ]
+
+
+def _track_terms(
+    tracks: _Tracks, pool: list[str], action: Action, fallback: Vec
+) -> tuple[Vec, Vec]:
+    """Aday başına son konum ve ağırlık; pencere dışı / farklı dönem → w = 0."""
+    xy = fallback.copy()
+    w = np.zeros(len(pool))
+    for k, pid in enumerate(pool):
+        seen = tracks.get(pid)
+        if seen is None or seen[0] != action.period_id:
+            continue
+        dt = action.time_seconds - seen[1]
+        if 0 <= dt <= TRACK_WINDOW_S:
+            xy[k] = seen[2]
+            w[k] = math.exp(-dt / TRACK_TAU_S)
+    return xy, w
 
 
 @enrichers.register(
@@ -232,8 +278,9 @@ def identify_frames(
     for f in md.freeze_frames:
         frames[f.action_id].append(f)
 
+    tracks: _Tracks | None = {} if variant is IdentityVariant.TRACK else None
     result: list[FreezeFramePlayer] = []
-    for action_id, rows in frames.items():
+    for action_id, rows in sorted(frames.items()):
         action = by_action[action_id]
         minute = minutes[action_id]
         on_pitch: dict[str, list[Appearance]] = defaultdict(list)
@@ -250,6 +297,7 @@ def identify_frames(
             variant,
             infer=infer,
             anchor_actor=anchor_actor,
+            tracks=tracks,
         )
         result.extend(
             f.model_copy(update={"player_id": pid}) for f, pid in zip(rows, ids, strict=True)

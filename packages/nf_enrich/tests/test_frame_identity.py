@@ -222,3 +222,15 @@ def test_expanded_minutes_add_previous_period_length() -> None:
     minutes = expanded_minutes(b.actions)
     assert minutes[0] == 47.0
     assert minutes[1] == 48.0
+
+
+def test_track_variant_follows_recent_position() -> None:
+    b = _Builder()
+    _priors(b)
+    first = b.act("b", H, 70.0, 30.0, t=500.0)  # b öncülünden ileride görüldü
+    b.frame(first, (True, True, False, 70.0, 30.0))
+    second = b.act("a", H, 20.0, 10.0, t=500.2)  # 0,2 sn sonra: satır hâlâ b
+    b.frame(second, (True, True, False, 20.0, 10.0), (True, False, False, 71.0, 30.0))
+    md = b.build()
+    assert _ids(identify_frames(md, IdentityVariant.PRIOR_SHIFT), second) == ["a", "e"]
+    assert _ids(identify_frames(md, IdentityVariant.TRACK), second) == ["a", "b"]
