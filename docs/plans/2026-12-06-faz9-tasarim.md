@@ -185,3 +185,33 @@ her sayfaya `<GuideBox screen=… />`; test `web/tests/app.test.tsx` güncelleni
 
 - [ ] Tüm doğrulama komutları + CI; sonuçlar bu dosyanın sonuna; `main`'e ff-merge + push
   (hafıza kuralı); Atlas'a `build_teams --backend mongo`.
+
+---
+
+## Sonuçlar (2026-12-06)
+
+Tüm görevler yapıldı (satır içi, Opus). Doğrulama: `uv run pytest` / `ruff` / `mypy` /
+`lint-imports` temiz (Görev 2 sonrası; sonra arka uç değişmedi); web 134 test (design-tokens 12,
+api-client 8, domain 76, web 38), `typecheck` ve `build` temiz. Görsel: Edge + playwright-core,
+390 px ve 1280 px, koyu ve açık; tüm ekranlarda yatay taşma 0.
+
+- **Kimlik:** 58 takımın kodu + kulüp renkleri `nf_adapters/wyscout/team_identity.json`;
+  `teams` koleksiyonu Parquet + Atlas'ta güncellendi (`build_teams`, saniyeler). API 0.14.0.
+- **Tema:** maç gecesi paleti (koyu `#070b16` + projektör sarısı `#f6c344`; açık eşi lacivert
+  mürekkep + koyu altın). `teamTheme` kulüp rengini kontrasta göre ayarlar (Tottenham koyu
+  zeminde açılır, Swansea beyazı kenar alır). Takım ekranlarında düğüm, çubuk ve başlık şeridi
+  kulüp renginde; seçili oyuncu turuncu-kırmızı parıltı.
+- **Yönlendirme:** `/` analiz yolları (Rakibi tanı, Oyuncu giderse, Maçı incele, Benzer oyuncu)
+  → takım seçimi; takım listesi `/takimlar`; her ekranda kapatılabilir rehber + sıradaki adım;
+  13 terimlik sözlük (`/sozluk`), metinde kesikli alt çizgili terimler.
+- **Ekranlar:** takım ve rakip raporunda özet kutucukları, maç listesinde rakip rozeti + G/B/M
+  rozeti, maç raporunda iki kulüp renkli başlık.
+
+Bulgular (görsel doğrulamayla): (1) çalışan uvicorn yeni `TeamOut` alanlarını düşürüyordu →
+model değişince API'yi yeniden başlat (bilinen tuzak); (2) saha zemini çizgi katmanındaydı, ısı
+haritasını örtüyordu → ayrı en alt katman; (3) `.team-row svg` kuralı rozeti 18 px'e indiriyordu;
+(4) 390 px'te üst çubuk 103 px taşıyordu → yazı işareti 520 px altında gizli.
+
+Açık kararlar: rozet renkleri elle (yeni lig = JSON'a satır; eksikse addan türetilen renk);
+rehber metinleri `@nf/domain/content` içinde, kulüp/analist geri bildirimiyle düzenlenmeli;
+gerçek armalar kapsam dışı (lisans).
