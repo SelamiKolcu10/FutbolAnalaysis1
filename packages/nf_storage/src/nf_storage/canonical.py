@@ -122,13 +122,23 @@ class CanonicalParquetStore:
         self.write("tracking", part, [t for md in items for t in md.tracking])
 
     def _read[M: BaseModel](
-        self, table: str, model: type[M], where: tuple[str, Any] | None
+        self,
+        table: str,
+        model: type[M],
+        where: tuple[str, Any] | None,
+        *,
+        match_ids: set[str] | None = None,
     ) -> list[M]:
+        """`where`: eşitlik; `match_ids`: küme süzgeci. İkisi de Arrow okumasında uygulanır
+        (diğer liglerin satırları nesneye çevrilmez — bellek)."""
         files = self._files(table)
-        if not files:
+        if not files or (match_ids is not None and not match_ids):
             return []
         dataset = ds.dataset([str(f) for f in files], schema=arrow_schema(model), format="parquet")
         expr = pc.field(where[0]) == where[1] if where else None
+        if match_ids is not None:
+            in_ids = pc.field("match_id").isin(sorted(match_ids))
+            expr = in_ids if expr is None else expr & in_ids
         return from_table(dataset.to_table(filter=expr), model)
 
     def read(self, table: str, *, where: tuple[str, Any] | None = None) -> list[CanonicalModel]:
@@ -166,22 +176,18 @@ class CanonicalParquetStore:
             matches = [m for m in matches if m.kickoff is not None and m.kickoff < before]
         ids = {m.match_id for m in matches}
         apps: dict[str, list[Appearance]] = {}
-        for a in self._read("appearances", Appearance, None):
-            if a.match_id in ids:
-                apps.setdefault(a.match_id, []).append(a)
+        for a in self._read("appearances", Appearance, None, match_ids=ids):
+            apps.setdefault(a.match_id, []).append(a)
         acts: dict[str, list[Action]] = {}
-        for x in self._read("actions", Action, None):
-            if x.match_id in ids:
-                acts.setdefault(x.match_id, []).append(x)
+        for x in self._read("actions", Action, None, match_ids=ids):
+            acts.setdefault(x.match_id, []).append(x)
         frames: dict[str, list[FreezeFramePlayer]] = {}
-        for f in self._read("freeze_frames", FreezeFramePlayer, None):
-            if f.match_id in ids:
-                frames.setdefault(f.match_id, []).append(f)
+        for f in self._read("freeze_frames", FreezeFramePlayer, None, match_ids=ids):
+            frames.setdefault(f.match_id, []).append(f)
         tracks: dict[str, list[TrackingPoint]] = {}
         if with_tracking:
-            for t in self._read("tracking", TrackingPoint, None):
-                if t.match_id in ids:
-                    tracks.setdefault(t.match_id, []).append(t)
+            for t in self._read("tracking", TrackingPoint, None, match_ids=ids):
+                tracks.setdefault(t.match_id, []).append(t)
         return [
             _assemble(
                 m,

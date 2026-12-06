@@ -57,12 +57,18 @@ def to_table(records: list[BaseModel], model: type[BaseModel]) -> pa.Table:
     return pa.Table.from_pylist([r.model_dump() for r in records], schema=schema)
 
 
+BATCH_ROWS = 50_000
+
+
 def from_table[M: BaseModel](table: pa.Table, model: type[M]) -> list[M]:
     """Arrow tablosu → model listesi. Arrow map sütunları (anahtar, değer) çiftleri döner."""
     map_columns = [f.name for f in table.schema if pa.types.is_map(f.type)]
-    rows = table.to_pylist()
-    for row in rows:
-        for col in map_columns:
-            if row[col] is not None:
-                row[col] = dict(row[col])
-    return [model.model_validate(row) for row in rows]
+    result: list[M] = []
+    # Parti parti: tüm tabloyu tek seferde sözlüğe çevirmek tepe belleği katlıyordu.
+    for batch in table.to_batches(max_chunksize=BATCH_ROWS):
+        for row in batch.to_pylist():
+            for col in map_columns:
+                if row[col] is not None:
+                    row[col] = dict(row[col])
+            result.append(model.model_validate(row))
+    return result

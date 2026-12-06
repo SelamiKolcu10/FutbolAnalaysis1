@@ -242,3 +242,14 @@ def test_tracking_round_trip_and_opt_in_bulk_read(tmp_path: Path) -> None:
     assert full == original
     no_track = store.read_match_data("sc:1", with_tracking=False)
     assert no_track.tracking == ()
+
+
+def test_bulk_read_of_one_competition_ignores_other_competitions_rows(tmp_path: Path) -> None:
+    store = CanonicalParquetStore(tmp_path, tenant_id="public")
+    a, b = _match_data("w:1"), _match_data("w:2", 4)
+    b = b.model_copy(update={"match": b.match.model_copy(update={"competition_id": "other"})})
+    store.write_match_data("p1", [a])
+    store.write_match_data("p2", [b])
+    (got,) = store.read_all_match_data(a.match.competition_id)
+    assert got == a
+    assert {m.match.match_id for m in store.read_all_match_data()} == {"w:1", "w:2"}
