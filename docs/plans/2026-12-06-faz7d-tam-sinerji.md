@@ -28,11 +28,29 @@ kenarlarını bu faza bırakmış. Sinerji iddiası "bu ikili birlikte iyi çal�
 
 ## İlerleme
 
-- [ ] 1
-- [ ] 2
-- [ ] 3
-- [ ] 4
+- [x] 1: `synergy` 1.1.0 savunma bileşeni (`press_per90`); 2 test.
+- [x] 2: `nf_validation.synergy_stability` (mevki çifti artığı, ρ, bootstrap); 3 test.
+- [x] 3: `validate_synergy` (+ test), gerçek veri (71 sn, 3 lig).
+- [x] 4: pytest, ruff, mypy, lint-imports; CLAUDE.md; `main`'e ff-merge + push.
 
 ## Sonuçlar ve bulgular
 
-(faz sonunda)
+| bileşen | ikili | ham ρ | artık ρ (kaba mevki) [%95] | karar |
+|---|---|---|---|---|
+| hücum (paslaşma) | 6 450 | +0,88 | **+0,80** [+0,78, +0,81] | ikiliye özgü kalıcı |
+| savunma (pres zinciri) | 120 | +0,60 | **+0,54** [+0,38, +0,67] | ikiliye özgü kalıcı |
+
+Lig lig de üçü geçiyor (savunmada İspanya sınırda: +0,39 [+0,05, +0,65]).
+
+- **Kural geçti, iki bileşende.** Mevki çifti çıkarıldıktan sonra da ikililerin etkileşim oranı
+  sezonun iki yarısında tutarlı.
+- **Sonradan teşhis (karar değişmez):** ince mevki (merkez/kenar) çifti çıkarıldığında hücum +0,75
+  [+0,73, +0,76], savunma +0,48 [+0,31, +0,63] — artığın çoğu kaba/ince rolden gelmiyor. Sol/sağ
+  kanat ayrımı yapılmadı (aynı kanattaki bek–kanat ikilileri hâlâ karışabilir).
+- **Sınırlama:** kalıcılık, ikilinin **ne kadar etkileştiğini** ölçer; "birlikte iyi oynuyor"
+  (etkinlik, sonuç) iddiası değildir. Savunma örneklemi küçük (120 ikili; pres zinciri seyrek).
+
+Açık kararlar / sonraki dilim:
+- Ürün: oyuncu/rol kartına "en güçlü ikilileri" (hücum + pres) eklemek; etkinlik iddiası için
+  ayrı, önceden kayıtlı deney (ikili birlikte sahadayken takım xT'si vs ayrıyken, dakika
+  dengelenmiş).
