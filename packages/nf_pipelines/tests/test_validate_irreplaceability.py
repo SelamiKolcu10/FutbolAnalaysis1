@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from nf_core import Provenance
 from nf_engines import PhaseGroup
 from nf_engines.irreplaceability import IrreplaceabilityResult
@@ -45,3 +47,19 @@ def test_pooled_reports_use_all_leagues() -> None:
     report = next(r for r in pooled if r.metric == "pass_volume")
     assert report.n == 8
     assert report.spearman == 1.0
+
+
+def test_pool_from_files_reads_saved_league_results(tmp_path: Path) -> None:
+    import json
+
+    from nf_pipelines.validate_irreplaceability import load_saved_results
+
+    name = output_name("defensive_chain", PhaseGroup.OUT_OF_POSSESSION)
+    for league, team in (("l_1", "a"), ("l_2", "b")):
+        out = tmp_path / league
+        out.mkdir()
+        result = _result(team, [(0.1, 0.2)])
+        payload = {"teams": [result.model_dump(mode="json")]}
+        (out / f"{name}.json").write_text(json.dumps(payload), encoding="utf-8")
+    loaded = load_saved_results(tmp_path, ["l:1", "l:2"], name)
+    assert [r.team_id for rs in loaded.values() for r in rs] == ["a", "b"]

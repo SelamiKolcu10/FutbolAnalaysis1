@@ -12,6 +12,7 @@ Kullanım:
 """
 
 import argparse
+import hashlib
 import json
 import sys
 from collections.abc import Mapping, Sequence
@@ -53,6 +54,25 @@ def pooled_reports(
     return [correlate(everything, m) for m in TEAM_METRICS]
 
 
+def load_saved_results(
+    out_root: Path, leagues: Sequence[str], name: str
+) -> dict[str, list[IrreplaceabilityResult]]:
+    """Daha önce lig lig yazılmış sonuçlar (bellek dar olduğunda ligler ayrı koşulur)."""
+    loaded: dict[str, list[IrreplaceabilityResult]] = {}
+    for competition in leagues:
+        path = out_root / competition.replace(":", "_") / f"{name}.json"
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        loaded[competition] = [IrreplaceabilityResult.model_validate(t) for t in payload["teams"]]
+    return loaded
+
+
+def _files_version(results: Mapping[str, Sequence[IrreplaceabilityResult]]) -> str:
+    """Kayıtlı sonuçlardan birleşimde veri sürümü: takım sonuçlarının sürümlerinin özeti."""
+    versions = sorted({r.provenance.data_version for rs in results.values() for r in rs})
+    digest = hashlib.sha256("|".join(versions).encode("utf-8")).hexdigest()[:12]
+    return f"files:{len(versions)}:{digest}"
+
+
 def _write(out: Path, name: str, payload: dict[str, Any], text: str) -> None:
     out.mkdir(parents=True, exist_ok=True)
     (out / f"{name}.json").write_text(
@@ -74,6 +94,11 @@ def main(argv: list[str] | None = None) -> int:
         "--phase-group", choices=[g.value for g in PhaseGroup], default="in_possession"
     )
     parser.add_argument("--skip-replacement", action="store_true")
+    parser.add_argument(
+        "--pool-from-files",
+        action="store_true",
+        help="ligleri yeniden koşmadan, kayıtlı lig sonuçlarından birleşik korelasyon",
+    )
     parser.add_argument("--out", type=Path, default=Path("data/out/validation"))
     parser.add_argument("--experiments", type=Path, default=Path("data/experiments"))
     parser.add_argument("--min-minutes", type=float, default=900.0)
@@ -90,7 +115,12 @@ def main(argv: list[str] | None = None) -> int:
     all_results: dict[str, list[IrreplaceabilityResult]] = {}
     all_matches = []
     metrics: dict[str, float | None] = {}
-    for competition in leagues:
+    if args.pool_from_files:
+        all_results = load_saved_results(args.out, leagues, name)
+        leagues_to_run: list[str] = []
+    else:
+        leagues_to_run = leagues
+    for competition in leagues_to_run:
         league = store.read_all_match_data(competition)
         all_matches += league
         teams = sorted({t for md in league for t in (md.match.home_team_id, md.match.away_team_id)})
@@ -163,7 +193,7 @@ def main(argv: list[str] | None = None) -> int:
 
     ExperimentLog(args.experiments, tenant_id=args.tenant).log(
         "irreplaceability_validation",
-        data_version=data_version_of(all_matches),
+        data_version=data_version_of(all_matches) if all_matches else _files_version(all_results),
         versions={"irreplaceability": IRR_VERSION},
         params={
             "competitions": leagues,
