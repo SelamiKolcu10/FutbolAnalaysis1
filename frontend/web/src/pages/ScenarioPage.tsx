@@ -35,6 +35,7 @@ import { ImpactViewTabs } from "../components/ImpactViewTabs";
 import { PassNetworkChart } from "../components/PassNetworkChart";
 import { ReplacementPanel } from "../components/ReplacementPanel";
 import { EmptyState, ErrorState, PageSkeleton } from "../components/States";
+import { GuideBox } from "../components/GuideBox";
 import { useDocumentTitle, useMediaQuery } from "../platform/hooks";
 import { playerHref, teamHref, teamsHref } from "../app/links";
 
@@ -172,6 +173,7 @@ export function ScenarioPage() {
             )}
           </div>
       </TeamHero>
+      <GuideBox screen="scenario" teamId={teamId} />
       <ImpactViewTabs
         value={view}
         onChange={(v) => update({ faz: impactViewParam(v), metrik: null })}

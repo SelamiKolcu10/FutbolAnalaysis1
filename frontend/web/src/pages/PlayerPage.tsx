@@ -22,6 +22,7 @@ import { parsePhase, PhaseTabs } from "../components/PhaseTabs";
 import { SimilarPanel } from "../components/SimilarPanel";
 import { EmptyState, ErrorState, PageSkeleton } from "../components/States";
 import { ZoneHeatmap } from "../components/ZoneHeatmap";
+import { GuideBox } from "../components/GuideBox";
 import { useDocumentTitle, useMediaQuery } from "../platform/hooks";
 import { playerHref, teamsHref } from "../app/links";
 
@@ -113,6 +114,7 @@ export function PlayerPage() {
             )}
           </div>
       </TeamHero>
+      <GuideBox screen="player" teamId={teamId} playerId={playerId} />
 
       {!profile ? (
         <EmptyState title={`${phaseLabel(phase)} fazında profil yok`}>

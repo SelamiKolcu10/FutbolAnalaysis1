@@ -20,6 +20,7 @@ import { TeamHero } from "../components/TeamHero";
 import { PassNetworkChart } from "../components/PassNetworkChart";
 import { parsePhase, PhaseTabs } from "../components/PhaseTabs";
 import { EmptyState, ErrorState, PageSkeleton } from "../components/States";
+import { GuideBox } from "../components/GuideBox";
 import { useDocumentTitle, useMediaQuery } from "../platform/hooks";
 
 const STARTERS = 11;
@@ -110,6 +111,7 @@ export function TeamPage() {
             </Link>
           </div>
       </TeamHero>
+      <GuideBox screen="team" teamId={teamId} />
 
       {rows.length === 0 ? (
         <EmptyState title={`${phaseLabel(phase)} fazında profil yok`}>

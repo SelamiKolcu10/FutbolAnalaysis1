@@ -1,4 +1,6 @@
 import type { RouteObject } from "react-router";
+import { GlossaryPage } from "../pages/GlossaryPage";
+import { HomePage } from "../pages/HomePage";
 import { MatchReportPage } from "../pages/MatchReportPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { PlayerPage } from "../pages/PlayerPage";
@@ -14,7 +16,9 @@ export const routes: RouteObject[] = [
   {
     element: <AppShell />,
     children: [
-      { path: "/", element: <TeamsPage /> },
+      { path: "/", element: <HomePage /> },
+      { path: "/takimlar", element: <TeamsPage /> },
+      { path: "/sozluk", element: <GlossaryPage /> },
       { path: "/teams/:teamId", element: <TeamPage /> },
       { path: "/teams/:teamId/scenario", element: <ScenarioPage /> },
       { path: "/teams/:teamId/report", element: <ReportPage /> },

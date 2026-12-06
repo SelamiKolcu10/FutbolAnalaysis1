@@ -7,6 +7,7 @@ import { LeagueTabs } from "../components/LeagueTabs";
 import { TeamCrest } from "../components/TeamCrest";
 import { EmptyState, ErrorState, Skeleton } from "../components/States";
 import { teamHref } from "../app/links";
+import { GuideBox } from "../components/GuideBox";
 import { useDocumentTitle } from "../platform/hooks";
 
 /** Sayfa üstü satır: seçili lig, tek lig ya da "N lig · sezon". */
@@ -85,6 +86,7 @@ export function TeamsPage() {
           </p>
         </div>
       </div>
+      <GuideBox screen="teams" />
 
       {teams.isPending && (
         <div className="team-grid" aria-busy="true">

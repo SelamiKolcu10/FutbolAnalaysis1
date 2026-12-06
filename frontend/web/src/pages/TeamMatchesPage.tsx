@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router";
 import { Crumbs } from "../components/Crumbs";
 import { TeamHero } from "../components/TeamHero";
 import { EmptyState, ErrorState, PageSkeleton } from "../components/States";
+import { GuideBox } from "../components/GuideBox";
 import { useDocumentTitle } from "../platform/hooks";
 import { matchHref, teamHref, teamsHref } from "../app/links";
 
@@ -43,6 +44,7 @@ export function TeamMatchesPage() {
             <span>Göstergeler takımın kendi sezon ortalamasına göre</span>
           </div>
       </TeamHero>
+      <GuideBox screen="matches" teamId={teamId} />
       {matches.data.length === 0 ? (
         <EmptyState title="Raporlu maç yok">
           <p>Bu takım için maç sonrası raporu henüz üretilmedi.</p>

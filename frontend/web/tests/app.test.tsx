@@ -20,6 +20,7 @@ beforeAll(() => {
     unobserve() {}
     disconnect() {}
   } as unknown as typeof ResizeObserver;
+  window.scrollTo = (() => {}) as typeof window.scrollTo;
   window.matchMedia = ((q: string) => ({
     matches: q.includes("min-width"),
     media: q,
@@ -281,25 +282,25 @@ function renderAt(path: string, { session = SESSION as Session | null, client = 
       </QueryClientProvider>
     </SessionProvider>,
   );
-  return { search: () => current.location?.search ?? "", store };
+  return { search: () => current.location?.search ?? "", path: () => current.location?.pathname ?? "", store };
 }
 
 describe("veri kaynakları", () => {
   it("oturumda altbilgi kiracının kaynak atfını ve ticari kısıtı gösterir", async () => {
-    renderAt("/");
+    renderAt("/takimlar");
     expect(await screen.findByText(/Pappalardo vd\. \(2019\)/)).toBeTruthy();
     expect(screen.getByText(/lisans etiketi eksik/)).toBeTruthy();
   });
 
   it("oturum yokken genel açık veri atfı", () => {
-    renderAt("/", { session: null });
+    renderAt("/takimlar", { session: null });
     expect(screen.getByText(/CC BY 4\.0/)).toBeTruthy();
   });
 });
 
 describe("giriş", () => {
   it("oturum yokken giriş ekranı; yanlış anahtar hata verir, doğrusu derin bağlantıyı açar", async () => {
-    const { store } = renderAt("/?lig=c", { session: null });
+    const { store } = renderAt("/takimlar?lig=c", { session: null });
     expect(screen.getByRole("heading", { name: "Giriş" })).toBeTruthy();
     expect(screen.queryByRole("navigation", { name: "Ana menü" })).toBeNull();
     const input = screen.getByLabelText("Erişim anahtarı");
@@ -319,7 +320,7 @@ describe("giriş", () => {
   });
 
   it("çıkış giriş ekranına döner", async () => {
-    renderAt("/");
+    renderAt("/takimlar");
     expect(await screen.findByText("Liverpool")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Çıkış yap" }));
     expect(screen.getByRole("heading", { name: "Giriş" })).toBeTruthy();
@@ -333,7 +334,7 @@ describe("giriş", () => {
         throw new ApiError(401, "erişim anahtarı geçersiz veya iptal edilmiş");
       },
     };
-    const { store } = renderAt("/", { client: revoked });
+    const { store } = renderAt("/takimlar", { client: revoked });
     expect(await screen.findByRole("heading", { name: "Giriş" })).toBeTruthy();
     expect(store.get()).toBeNull();
   });
@@ -341,7 +342,7 @@ describe("giriş", () => {
 
 describe("web paneli", () => {
   it("takımları listeler ve Türkçe harf farkına rağmen arar", async () => {
-    renderAt("/?lig=c");
+    renderAt("/takimlar?lig=c");
     expect(await screen.findByText("Liverpool")).toBeTruthy();
     expect(screen.getByText("English first division · 2017/2018")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Takım ara"), { target: { value: "CITY" } });
@@ -350,7 +351,7 @@ describe("web paneli", () => {
   });
 
   it("tüm ligler varsayılan: lig başlıklı gruplar; arama ligler arası", async () => {
-    renderAt("/");
+    renderAt("/takimlar");
     expect(await screen.findByRole("heading", { name: /Almanya/ })).toBeTruthy();
     expect(screen.getByRole("heading", { name: /İngiltere/ })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Tüm ligler" }).getAttribute("aria-selected")).toBe("true");
@@ -362,7 +363,7 @@ describe("web paneli", () => {
   });
 
   it("lig seçimi URL'ye yazılır ve listeyi o lige daraltır", async () => {
-    const router = renderAt("/");
+    const router = renderAt("/takimlar");
     fireEvent.click(await screen.findByRole("tab", { name: "Almanya" }));
     expect(router.search()).toContain("lig=g");
     expect(screen.getByText("Bayern München")).toBeTruthy();
@@ -376,7 +377,7 @@ describe("web paneli", () => {
     renderAt("/teams/t3");
     await screen.findByRole("heading", { name: "Bayern München" });
     const crumbs = screen.getByRole("navigation", { name: "Sayfa yolu" });
-    expect(within(crumbs).getByRole("link", { name: "Takımlar" }).getAttribute("href")).toBe("/?lig=g");
+    expect(within(crumbs).getByRole("link", { name: "Takımlar" }).getAttribute("href")).toBe("/takimlar?lig=g");
   });
 
   it("takım sayfası kadroyu PageRank sırasıyla gösterir; seçim URL'ye yazılır", async () => {
@@ -475,8 +476,8 @@ describe("web paneli", () => {
     expect(await screen.findByText("Bu takım için rapor yok")).toBeTruthy();
     cleanup();
     renderAt("/teams/t1");
-    const link = await screen.findByRole("link", { name: /Rakip raporu/ });
-    expect(link.getAttribute("href")).toBe("/teams/t1/report");
+    const links = await screen.findAllByRole("link", { name: /Rakip raporu/ });
+    expect(links.map((l) => l.getAttribute("href"))).toContain("/teams/t1/report");
   });
 
   it("maçlar: yeniden eskiye, sonuç etiketi, dikkat çeken sayısı; rapora bağlantı", async () => {
@@ -519,8 +520,8 @@ describe("web paneli", () => {
 
   it("takım sayfasından senaryoya bağlantı", async () => {
     renderAt("/teams/t1?oyuncu=p1");
-    const link = await screen.findByRole("link", { name: /Giderse ne olur/ });
-    expect(link.getAttribute("href")).toBe("/teams/t1/scenario?oyuncu=p1");
+    const links = await screen.findAllByRole("link", { name: /Giderse ne olur/ });
+    expect(links.map((l) => l.getAttribute("href"))).toContain("/teams/t1/scenario?oyuncu=p1");
   });
 
   it("oyuncu sayfası: benzer roller takım adıyla, sınırlı güven notuyla; rol kartına bağlantı", async () => {
@@ -557,5 +558,64 @@ describe("web paneli", () => {
     renderAt("/players/x");
     expect(await screen.findByText("Bulunamadı")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Tekrar dene/ })).toBeNull();
+  });
+});
+
+describe("yönlendirme (Faz 9)", () => {
+  afterEach(() => window.localStorage.clear());
+
+  it("ana sayfa: yol seç → takım seç → yolun ekranı", async () => {
+    const router = renderAt("/");
+    expect(await screen.findByRole("heading", { name: "Bugün neyi analiz ediyorsun?" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Maçı incele/ }));
+    expect(router.search()).toContain("yol=mac");
+    const picker = await screen.findByRole("region", { name: /Maçı incele: hangi takım/ });
+    fireEvent.click(within(picker).getByRole("link", { name: /Liverpool/ }));
+    expect(router.path()).toBe("/teams/t1/matches");
+  });
+
+  it("ana sayfa: ?yol= derin bağlantısı seçili yolla açılır; yolsuz doğrudan takım ızgarası", async () => {
+    renderAt("/?yol=rakip");
+    const picker = await screen.findByRole("region", { name: /Rakibi tanı: hangi takım/ });
+    expect(within(picker).getByRole("link", { name: /Bayern/ }).getAttribute("href")).toBe("/teams/t3/report");
+    expect(screen.getByRole("button", { name: /Rakibi tanı/ }).getAttribute("aria-pressed")).toBe("true");
+    cleanup();
+    renderAt("/");
+    const direct = await screen.findByRole("region", { name: "Ya da doğrudan takıma git" });
+    expect(within(direct).getByRole("link", { name: /Liverpool/ }).getAttribute("href")).toBe("/teams/t1");
+  });
+
+  it("rehber kutusu: sıradaki adım takıma göre; gizlenince kalıcı", async () => {
+    renderAt("/teams/t1");
+    const guide = await screen.findByRole("region", { name: "Bu ekran ne söylüyor?" });
+    const next = within(guide).getByRole("navigation", { name: "Sıradaki adım" });
+    expect(within(next).getByRole("link", { name: /Maçlar/ }).getAttribute("href")).toBe("/teams/t1/matches");
+    fireEvent.click(within(guide).getByRole("button", { name: "Rehberi gizle" }));
+    expect(screen.queryByRole("region", { name: "Bu ekran ne söylüyor?" })).toBeNull();
+    cleanup();
+    renderAt("/teams/t1");
+    expect(await screen.findByRole("button", { name: /Bu ekran nasıl okunur/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Bu ekran nasıl okunur/ }));
+    expect(screen.getByRole("region", { name: "Bu ekran ne söylüyor?" })).toBeTruthy();
+  });
+
+  it("terim: dokununca tanım açılır, Esc kapatır, sözlüğe bağlanır", async () => {
+    renderAt("/teams/t1");
+    const guide = await screen.findByRole("region", { name: "Bu ekran ne söylüyor?" });
+    const term = within(guide).getByRole("button", { name: "oyun kurmadaki ağırlık" });
+    fireEvent.click(term);
+    expect(term.getAttribute("aria-expanded")).toBe("true");
+    const note = screen.getByRole("note");
+    expect(note.textContent).toContain("PageRank");
+    expect(within(note).getByRole("link", { name: "Sözlükte aç" }).getAttribute("href")).toBe("/sozluk#pagerank");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("note")).toBeNull();
+  });
+
+  it("sözlük sayfası tüm terimleri listeler", async () => {
+    renderAt("/sozluk");
+    expect(screen.getByRole("heading", { name: "Sözlük" })).toBeTruthy();
+    expect(screen.getByText("xT (beklenen tehdit)")).toBeTruthy();
+    expect(document.getElementById("press-chain")).toBeTruthy();
   });
 });

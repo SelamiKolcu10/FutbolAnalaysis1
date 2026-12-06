@@ -7,7 +7,7 @@ export function NotFoundPage() {
   return (
     <EmptyState title="Sayfa bulunamadı">
       <p>
-        Adres yanlış ya da sayfa taşınmış olabilir. <Link to="/">Takımlar listesine dönün.</Link>
+        Adres yanlış ya da sayfa taşınmış olabilir. <Link to="/">Ana sayfaya dönün.</Link>
       </p>
     </EmptyState>
   );

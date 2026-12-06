@@ -14,6 +14,7 @@ import {
 import { useParams, useSearchParams } from "react-router";
 import { Crumbs } from "../components/Crumbs";
 import { EmptyState, ErrorState, PageSkeleton } from "../components/States";
+import { GuideBox } from "../components/GuideBox";
 import { useDocumentTitle } from "../platform/hooks";
 import { teamHref, teamMatchesHref, teamsHref } from "../app/links";
 
@@ -79,6 +80,7 @@ export function MatchReportPage() {
           </div>
         </div>
       </div>
+      <GuideBox screen="match" teamId={teamId} />
       <div className="match-sides">
         <TeamSide side={data.home} />
         <TeamSide side={data.away} />

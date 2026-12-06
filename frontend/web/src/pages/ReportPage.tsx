@@ -12,6 +12,7 @@ import { Link, useParams } from "react-router";
 import { Crumbs } from "../components/Crumbs";
 import { TeamHero } from "../components/TeamHero";
 import { EmptyState, ErrorState, PageSkeleton } from "../components/States";
+import { GuideBox } from "../components/GuideBox";
 import { useDocumentTitle } from "../platform/hooks";
 import { playerHref, teamHref, teamsHref } from "../app/links";
 
@@ -79,6 +80,7 @@ export function ReportPage() {
             <span className="num">En az {formatMinutes(minMinutes)} oynayanlar, kaleci hariç</span>
           </div>
       </TeamHero>
+      <GuideBox screen="report" teamId={teamId} />
 
       {link && (
         <p className="panel report-link">

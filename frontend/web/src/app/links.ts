@@ -1,4 +1,5 @@
 import type { PhaseGroup } from "@nf/api-client";
+import type { PathId, ScreenId } from "@nf/domain";
 
 /** Ekranlar arası derin bağlantılar (durum URL'de; paylaşılabilir). */
 export function teamHref(teamId: string) {
@@ -30,5 +31,41 @@ export function matchHref(matchId: string, teamId?: string | null) {
 
 /** Takım listesi; lig verilirse o lige süzülmüş (`?lig=`). */
 export function teamsHref(competitionId?: string | null) {
-  return competitionId ? `/?lig=${encodeURIComponent(competitionId)}` : "/";
+  return competitionId ? `/takimlar?lig=${encodeURIComponent(competitionId)}` : "/takimlar";
+}
+
+/** Analiz yolu seçili ana sayfa (`/?yol=`). */
+export function pathHref(path?: PathId | null) {
+  return path ? `/?yol=${path}` : "/";
+}
+
+export function glossaryHref(termId?: string) {
+  return termId ? `/sozluk#${termId}` : "/sozluk";
+}
+
+/**
+ * İçerikteki ekran kimliğini adrese çevirir; takım gerektiren ekranlar takım yoksa null döner.
+ * Maç raporu belirli bir maç ister: takım bağlamında maç listesine gider.
+ */
+export function screenHref(screen: ScreenId, ctx: { teamId?: string | null; playerId?: string | null } = {}) {
+  const { teamId, playerId } = ctx;
+  switch (screen) {
+    case "home":
+      return "/";
+    case "teams":
+      return teamsHref();
+    case "glossary":
+      return glossaryHref();
+    case "team":
+      return teamId ? teamHref(teamId) : null;
+    case "scenario":
+      return teamId ? scenarioHref(teamId, playerId ?? undefined) : null;
+    case "report":
+      return teamId ? reportHref(teamId) : null;
+    case "matches":
+    case "match":
+      return teamId ? teamMatchesHref(teamId) : null;
+    case "player":
+      return null;
+  }
 }

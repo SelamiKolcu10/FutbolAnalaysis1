@@ -70,8 +70,10 @@ export function AppShell() {
             <>
               <nav className="topnav" aria-label="Ana menü">
                 <NavLink to="/" end>
-                  Takımlar
+                  Analiz
                 </NavLink>
+                <NavLink to="/takimlar">Takımlar</NavLink>
+                <NavLink to="/sozluk">Sözlük</NavLink>
               </nav>
               <div className="session">
                 <span className="session__label" title={`Kiracı: ${session.tenantId}`}>
