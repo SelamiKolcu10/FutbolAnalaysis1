@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "netfootball API",
-    "version": "0.10.0"
+    "version": "0.11.0"
   },
   "paths": {
     "/v1/health": {
@@ -244,6 +244,51 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TeamImpactOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/teams/{team_id}/report": {
+      "get": {
+        "summary": "Team Report",
+        "description": "Rakip raporu: oyunu kuranlar, tehlike yaratanlar, baskıyı başlatanlar, hücum ve savunma\nbağımlılığı, en güçlü pas bağlantısı (mevcut sonuçlardan derlenir).",
+        "operationId": "team_report_v1_teams__team_id__report_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamReportOut"
                 }
               }
             }
@@ -853,6 +898,143 @@
         ],
         "title": "ReplacementOut"
       },
+      "ReportLink": {
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "source_name": {
+            "type": "string",
+            "title": "Source Name"
+          },
+          "target_id": {
+            "type": "string",
+            "title": "Target Id"
+          },
+          "target_name": {
+            "type": "string",
+            "title": "Target Name"
+          },
+          "passes": {
+            "type": "number",
+            "title": "Passes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_id",
+          "source_name",
+          "target_id",
+          "target_name",
+          "passes"
+        ],
+        "title": "ReportLink"
+      },
+      "ReportPlayer": {
+        "properties": {
+          "player_id": {
+            "type": "string",
+            "title": "Player Id"
+          },
+          "player_name": {
+            "type": "string",
+            "title": "Player Name"
+          },
+          "player_short_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Player Short Name"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "observed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed"
+          },
+          "observed_absent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed Absent"
+          },
+          "replacement_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replacement Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player_id",
+          "player_name",
+          "value"
+        ],
+        "title": "ReportPlayer"
+      },
+      "ReportSection": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "metric": {
+            "type": "string",
+            "title": "Metric"
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/ReportPlayer"
+            },
+            "type": "array",
+            "title": "Players"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "metric",
+          "players"
+        ],
+        "title": "ReportSection"
+      },
       "RoleProfileOut": {
         "properties": {
           "player_id": {
@@ -1274,6 +1456,48 @@
           "players"
         ],
         "title": "TeamOut"
+      },
+      "TeamReportOut": {
+        "properties": {
+          "team_id": {
+            "type": "string",
+            "title": "Team Id"
+          },
+          "min_minutes": {
+            "type": "number",
+            "title": "Min Minutes"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/ReportSection"
+            },
+            "type": "array",
+            "title": "Sections"
+          },
+          "key_link": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportLink"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "data_version": {
+            "type": "string",
+            "title": "Data Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "team_id",
+          "min_minutes",
+          "sections",
+          "key_link",
+          "data_version"
+        ],
+        "title": "TeamReportOut"
       },
       "Triangle": {
         "properties": {

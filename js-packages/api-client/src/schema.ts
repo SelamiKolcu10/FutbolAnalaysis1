@@ -137,6 +137,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/teams/{team_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Team Report
+         * @description Rakip raporu: oyunu kuranlar, tehlike yaratanlar, baskıyı başlatanlar, hücum ve savunma
+         *     bağımlılığı, en güçlü pas bağlantısı (mevcut sonuçlardan derlenir).
+         */
+        get: operations["team_report_v1_teams__team_id__report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/players/{player_id}/profiles": {
         parameters: {
             query?: never;
@@ -345,6 +366,47 @@ export interface components {
             /** Ambiguous */
             ambiguous: number;
         };
+        /** ReportLink */
+        ReportLink: {
+            /** Source Id */
+            source_id: string;
+            /** Source Name */
+            source_name: string;
+            /** Target Id */
+            target_id: string;
+            /** Target Name */
+            target_name: string;
+            /** Passes */
+            passes: number;
+        };
+        /** ReportPlayer */
+        ReportPlayer: {
+            /** Player Id */
+            player_id: string;
+            /** Player Name */
+            player_name: string;
+            /** Player Short Name */
+            player_short_name?: string | null;
+            /** Position */
+            position?: string | null;
+            /** Value */
+            value: number;
+            /** Observed */
+            observed?: number | null;
+            /** Observed Absent */
+            observed_absent?: number | null;
+            /** Replacement Name */
+            replacement_name?: string | null;
+        };
+        /** ReportSection */
+        ReportSection: {
+            /** Key */
+            key: string;
+            /** Metric */
+            metric: string;
+            /** Players */
+            players: components["schemas"]["ReportPlayer"][];
+        };
         /**
          * RoleProfileOut
          * @description API yanıtı: motor çıktısı + görüntü adı ve köken (veri ve algoritma sürümü).
@@ -487,6 +549,18 @@ export interface components {
             season: string;
             /** Players */
             players: number;
+        };
+        /** TeamReportOut */
+        TeamReportOut: {
+            /** Team Id */
+            team_id: string;
+            /** Min Minutes */
+            min_minutes: number;
+            /** Sections */
+            sections: components["schemas"]["ReportSection"][];
+            key_link: components["schemas"]["ReportLink"] | null;
+            /** Data Version */
+            data_version: string;
         };
         /** Triangle */
         Triangle: {
@@ -686,6 +760,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TeamImpactOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    team_report_v1_teams__team_id__report_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamReportOut"];
                 };
             };
             /** @description Validation Error */

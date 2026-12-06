@@ -16,6 +16,7 @@ from nf_services import (
     ImpactService,
     MetaOut,
     ProfileService,
+    ReportService,
     RoleProfileOut,
     SessionOut,
     SimilarityService,
@@ -24,6 +25,7 @@ from nf_services import (
     SourcesOut,
     TeamImpactOut,
     TeamOut,
+    TeamReportOut,
     TeamService,
     meta,
 )
@@ -41,7 +43,7 @@ def create_app(
     ping: Callable[[], bool] | None = None,
     cors_origins: Sequence[str] = (),
 ) -> FastAPI:
-    app = FastAPI(title="netfootball API", version="0.10.0")
+    app = FastAPI(title="netfootball API", version="0.11.0")
     if cors_origins:
         app.add_middleware(
             CORSMiddleware,
@@ -123,6 +125,15 @@ def create_app(
         found = ImpactService(store).team_impact(team_id, phase_group)
         if found is None:
             raise HTTPException(404, f"takım etki sonucu bulunamadı: {team_id}")
+        return found
+
+    @app.get("/v1/teams/{team_id}/report")
+    def team_report(team_id: str, store: Store) -> TeamReportOut:
+        """Rakip raporu: oyunu kuranlar, tehlike yaratanlar, baskıyı başlatanlar, hücum ve savunma
+        bağımlılığı, en güçlü pas bağlantısı (mevcut sonuçlardan derlenir)."""
+        found = ReportService(store).team_report(team_id)
+        if found is None:
+            raise HTTPException(404, f"takım raporu bulunamadı: {team_id}")
         return found
 
     @app.get("/v1/players/{player_id}/profiles")

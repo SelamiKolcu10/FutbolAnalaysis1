@@ -354,3 +354,44 @@ def test_sources_are_tenant_scoped_and_summarised(client: TestClient, tmp_path: 
         "attributions": ["W"],
     }
     assert client.get("/v1/sources", headers=B).json()["datasets"] == []
+
+
+def test_team_report_and_404(client: TestClient, tmp_path: Path) -> None:
+    profile = {
+        "player_id": "wyscout:1",
+        "team_id": "wyscout:10",
+        "phase_group": "in_possession",
+        "position": "MD",
+        "minutes": 2000.0,
+        "actions_per90": 50.0,
+        "zone_share": [1.0],
+        "pagerank": 0.2,
+        "hub": 0.1,
+        "authority": 0.1,
+        "betweenness": 0.0,
+        "clustering": 0.1,
+        "top_links": [],
+        "triangles": [],
+        "press_out_per90": 1.0,
+        "press_in_per90": 1.0,
+        "xt_per90": 0.1,
+        "xt_net_per90": 0.05,
+        "player_name": "Hub",
+        "player_short_name": "H.",
+        "data_version": "dv",
+        "algorithm_version": "1.2.0",
+        "provenance_key": "k",
+    }
+    ResultParquetStore(tmp_path, tenant_id="club_a").write("role_profiles", [profile])
+    body = client.get("/v1/teams/wyscout:10/report", headers=A).json()
+    assert [s["key"] for s in body["sections"]] == [
+        "build_up",
+        "threat",
+        "press",
+        "dependency_attack",
+        "dependency_defence",
+    ]
+    assert body["sections"][0]["players"][0]["player_short_name"] == "H."
+    assert body["key_link"] is None
+    assert client.get("/v1/teams/wyscout:99/report", headers=A).status_code == 404
+    assert client.get("/v1/teams/wyscout:10/report", headers=B).status_code == 404
