@@ -16,6 +16,7 @@ import { useMemo } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { playerHref, reportHref, scenarioHref, teamMatchesHref, teamsHref } from "../app/links";
 import { Crumbs } from "../components/Crumbs";
+import { TeamHero } from "../components/TeamHero";
 import { PassNetworkChart } from "../components/PassNetworkChart";
 import { parsePhase, PhaseTabs } from "../components/PhaseTabs";
 import { EmptyState, ErrorState, PageSkeleton } from "../components/States";
@@ -82,8 +83,13 @@ export function TeamPage() {
   return (
     <>
       <Crumbs items={[{ label: "Takımlar", to: teamsHref(team?.competition_id) }, { label: name }]} />
-      <div className="page-head">
-        <div>
+      <TeamHero team={team}
+        aside={
+          <>
+            <PhaseTabs value={phase} onChange={(p) => update({ faz: p })} controls="team-content" />
+          </>
+        }
+      >
           <p className="eyebrow" lang={team ? "en" : undefined}>
             {team ? `${team.competition_name} · ${team.season}` : "Takım"}
           </p>
@@ -103,9 +109,7 @@ export function TeamPage() {
               <CalendarDays aria-hidden="true" /> Maçlar
             </Link>
           </div>
-        </div>
-        <PhaseTabs value={phase} onChange={(p) => update({ faz: p })} controls="team-content" />
-      </div>
+      </TeamHero>
 
       {rows.length === 0 ? (
         <EmptyState title={`${phaseLabel(phase)} fazında profil yok`}>

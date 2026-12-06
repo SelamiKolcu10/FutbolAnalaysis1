@@ -202,12 +202,12 @@ export function PassNetworkChart({ network, g, orientation, label, selectedId, r
                       />
                     ) : (
                       <circle
-                        className="net-node__dot"
+                        className={isActive || isSelected ? "net-node__dot net-node__dot--hot" : "net-node__dot"}
                         cx={cx}
                         cy={cy}
                         r={r}
                         style={{
-                          fill: isActive || isSelected ? "var(--color-highlight)" : "var(--color-accent)",
+                          fill: isActive || isSelected ? "var(--color-highlight)" : "var(--team-accent, var(--color-accent))",
                           opacity: dim ? 0.3 : 1,
                         }}
                       />

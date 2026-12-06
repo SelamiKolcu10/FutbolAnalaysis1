@@ -1,6 +1,7 @@
 import { formatMatchDate, resultLabel, useTeamMatches, useTeams } from "@nf/domain";
 import { Link, useParams } from "react-router";
 import { Crumbs } from "../components/Crumbs";
+import { TeamHero } from "../components/TeamHero";
 import { EmptyState, ErrorState, PageSkeleton } from "../components/States";
 import { useDocumentTitle } from "../platform/hooks";
 import { matchHref, teamHref, teamsHref } from "../app/links";
@@ -32,8 +33,7 @@ export function TeamMatchesPage() {
   return (
     <>
       <Crumbs items={crumbs} />
-      <div className="page-head">
-        <div>
+      <TeamHero team={team}>
           <p className="eyebrow">Maç sonrası raporları</p>
           <h1 className="display" lang="en">
             {name}
@@ -42,8 +42,7 @@ export function TeamMatchesPage() {
             <span className="num">{matches.data.length} maç</span>
             <span>Göstergeler takımın kendi sezon ortalamasına göre</span>
           </div>
-        </div>
-      </div>
+      </TeamHero>
       {matches.data.length === 0 ? (
         <EmptyState title="Raporlu maç yok">
           <p>Bu takım için maç sonrası raporu henüz üretilmedi.</p>

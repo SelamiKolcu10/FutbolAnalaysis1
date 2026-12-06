@@ -17,6 +17,7 @@ import {
 import { useId, useMemo } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { Crumbs } from "../components/Crumbs";
+import { TeamHero } from "../components/TeamHero";
 import { parsePhase, PhaseTabs } from "../components/PhaseTabs";
 import { SimilarPanel } from "../components/SimilarPanel";
 import { EmptyState, ErrorState, PageSkeleton } from "../components/States";
@@ -36,6 +37,7 @@ export function PlayerPage() {
   const teamIds = useMemo(() => [...new Set((player.data ?? []).map((p) => p.team_id))], [player.data]);
   const teamId = teamIds.includes(params.get("takim") ?? "") ? params.get("takim")! : teamIds[0];
   const team = useTeamProfiles(teamId);
+  const heroTeam = teams.data?.find((t) => t.team_id === teamId);
   const wide = useMediaQuery("(min-width: 768px)");
 
   const profile = player.data?.find((p) => p.team_id === teamId && p.phase_group === phase);
@@ -75,8 +77,13 @@ export function PlayerPage() {
           { label: name },
         ]}
       />
-      <div className="page-head">
-        <div>
+      <TeamHero team={heroTeam}
+        aside={
+          <>
+            <PhaseTabs value={phase} onChange={(p) => set("faz", p)} controls="player-content" />
+          </>
+        }
+      >
           <p className="eyebrow">
             {positionLabel(anyProfile.position)} · <span lang="en">{teamName(teamId)}</span>
           </p>
@@ -105,9 +112,7 @@ export function PlayerPage() {
               </span>
             )}
           </div>
-        </div>
-        <PhaseTabs value={phase} onChange={(p) => set("faz", p)} controls="player-content" />
-      </div>
+      </TeamHero>
 
       {!profile ? (
         <EmptyState title={`${phaseLabel(phase)} fazında profil yok`}>

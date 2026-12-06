@@ -10,6 +10,7 @@ import {
 } from "@nf/domain";
 import { Link, useParams } from "react-router";
 import { Crumbs } from "../components/Crumbs";
+import { TeamHero } from "../components/TeamHero";
 import { EmptyState, ErrorState, PageSkeleton } from "../components/States";
 import { useDocumentTitle } from "../platform/hooks";
 import { playerHref, teamHref, teamsHref } from "../app/links";
@@ -59,8 +60,7 @@ export function ReportPage() {
   return (
     <>
       <Crumbs items={crumbs} />
-      <div className="page-head">
-        <div>
+      <TeamHero team={team}>
           <p className="eyebrow">
             {team ? (
               <>
@@ -78,8 +78,7 @@ export function ReportPage() {
             <span>Sezon özeti, mevcut analizlerden</span>
             <span className="num">En az {formatMinutes(minMinutes)} oynayanlar, kaleci hariç</span>
           </div>
-        </div>
-      </div>
+      </TeamHero>
 
       {link && (
         <p className="panel report-link">

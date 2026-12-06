@@ -4,6 +4,7 @@ import { ChevronRight, Search } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { LeagueTabs } from "../components/LeagueTabs";
+import { TeamCrest } from "../components/TeamCrest";
 import { EmptyState, ErrorState, Skeleton } from "../components/States";
 import { teamHref } from "../app/links";
 import { useDocumentTitle } from "../platform/hooks";
@@ -23,6 +24,7 @@ function TeamList({ teams }: { teams: TeamOut[] }) {
       {teams.map((t) => (
         <li key={t.team_id}>
           <Link className="team-row" to={teamHref(t.team_id)}>
+            <TeamCrest team={t} size={32} decorative />
             <span className="team-row__name" lang="en">
               {t.name}
             </span>

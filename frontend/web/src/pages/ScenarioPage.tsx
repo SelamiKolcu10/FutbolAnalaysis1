@@ -30,6 +30,7 @@ import { useId, useMemo } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { ChangeBar } from "../components/ChangeBar";
 import { Crumbs } from "../components/Crumbs";
+import { TeamHero } from "../components/TeamHero";
 import { ImpactViewTabs } from "../components/ImpactViewTabs";
 import { PassNetworkChart } from "../components/PassNetworkChart";
 import { ReplacementPanel } from "../components/ReplacementPanel";
@@ -141,8 +142,23 @@ export function ScenarioPage() {
   return (
     <>
       <Crumbs items={crumbs} />
-      <div className="page-head">
-        <div>
+      <TeamHero team={team}
+        aside={
+          <>
+            <div className="metric-pick">
+          <label htmlFor={selectId}>Ölçüt</label>
+          <select id={selectId} className="select" value={metric} onChange={(e) => update({ metrik: e.target.value })}>
+            {metrics.map((m) => (
+              <option key={m.key} value={m.key}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+          <p className="metric-pick__help">{def.help}</p>
+        </div>
+          </>
+        }
+      >
           <p className="eyebrow">
             <span lang="en">{name}</span> · {defence ? "Savunma" : "Hücum"} fazı
           </p>
@@ -155,19 +171,7 @@ export function ScenarioPage() {
               <span>Yapısal ve gerçekleşen etki</span>
             )}
           </div>
-        </div>
-        <div className="metric-pick">
-          <label htmlFor={selectId}>Ölçüt</label>
-          <select id={selectId} className="select" value={metric} onChange={(e) => update({ metrik: e.target.value })}>
-            {metrics.map((m) => (
-              <option key={m.key} value={m.key}>
-                {m.label}
-              </option>
-            ))}
-          </select>
-          <p className="metric-pick__help">{def.help}</p>
-        </div>
-      </div>
+      </TeamHero>
       <ImpactViewTabs
         value={view}
         onChange={(v) => update({ faz: impactViewParam(v), metrik: null })}

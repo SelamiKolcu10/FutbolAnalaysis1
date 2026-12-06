@@ -5,6 +5,7 @@ import "@fontsource/ibm-plex-sans/500.css";
 import "@fontsource/ibm-plex-sans/600.css";
 import "./styles/base.css";
 import "./styles/app.css";
+import "./styles/brand.css";
 
 import { createApiClient } from "@nf/api-client";
 import { ApiProvider, SessionProvider, createAppQueryClient, createSessionStore } from "@nf/domain";

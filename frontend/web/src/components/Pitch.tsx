@@ -66,6 +66,7 @@ function PitchLines({ g, p }: { g: PitchGeometry; p: Projection }) {
   const spots = [p.point(11, cy), p.point(L - 11, cy), [ccx, ccy] as [number, number]];
   return (
     <g aria-hidden="true">
+      <path className="pitch-turf" d={rect(0, 0, L, W)} />
       <path className="pitch-line" d={d} />
       <circle className="pitch-line" cx={ccx} cy={ccy} r={9.15 * p.scale} />
       {spots.map(([x, y], i) => (
