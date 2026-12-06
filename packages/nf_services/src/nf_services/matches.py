@@ -30,6 +30,13 @@ class StandoutOut(BaseModel):
     passes: int
 
 
+class WindowOut(BaseModel):
+    start: int  # genişletilmiş dakika
+    end: int | None  # None = 90+ (uzatmalar)
+    xt: float
+    passes: int
+
+
 class TeamMatchReportOut(BaseModel):
     team_id: str
     team_name: str
@@ -41,6 +48,7 @@ class TeamMatchReportOut(BaseModel):
     standouts: list[StandoutOut]
     hub_player_id: str | None
     hub_player_name: str | None
+    windows: list[WindowOut] = []  # maç içi akış (rapor 1.1.0+)
 
 
 class MatchReportOut(BaseModel):
@@ -65,8 +73,9 @@ class MatchSummaryOut(BaseModel):
 
 
 def _team(row: dict[str, Any]) -> TeamMatchReportOut:
-    keys = TeamMatchReportOut.model_fields
-    return TeamMatchReportOut.model_validate({k: row.get(k) for k in keys})
+    fields = {k: row.get(k) for k in TeamMatchReportOut.model_fields}
+    fields["windows"] = row.get("windows") or []
+    return TeamMatchReportOut.model_validate(fields)
 
 
 class MatchService:

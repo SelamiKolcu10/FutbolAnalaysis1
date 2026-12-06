@@ -49,6 +49,10 @@ def _row(
                 "passes": 40,
             }
         ],
+        "windows": [
+            {"start": 0, "end": 15, "xt": 0.2, "passes": 40},
+            {"start": 90, "end": None, "xt": 0.0, "passes": 3},
+        ],
         "hub_player_id": "p1",
         "hub_player_name": "Pe",
         "data_version": "dv",
@@ -87,4 +91,5 @@ def test_match_report_has_both_sides(tmp_path: Path) -> None:
     assert report.home.indicators[1].z is None
     assert report.away.notable == ["shots"]
     assert report.home.standouts[0].player_name == "Pe"
+    assert [(w.start, w.end) for w in report.home.windows] == [(0, 15), (90, None)]
     assert MatchService(_store(tmp_path)).match_report("m9") is None

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "netfootball API",
-    "version": "0.12.0"
+    "version": "0.13.0"
   },
   "paths": {
     "/v1/health": {
@@ -1795,6 +1795,14 @@
               }
             ],
             "title": "Hub Player Name"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/WindowOut"
+            },
+            "type": "array",
+            "title": "Windows",
+            "default": []
           }
         },
         "type": "object",
@@ -1971,6 +1979,41 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "WindowOut": {
+        "properties": {
+          "start": {
+            "type": "integer",
+            "title": "Start"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "xt": {
+            "type": "number",
+            "title": "Xt"
+          },
+          "passes": {
+            "type": "integer",
+            "title": "Passes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "xt",
+          "passes"
+        ],
+        "title": "WindowOut"
       }
     },
     "securitySchemes": {

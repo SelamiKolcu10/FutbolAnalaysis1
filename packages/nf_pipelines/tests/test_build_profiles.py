@@ -431,3 +431,4 @@ def test_match_report_rows_flatten_with_names_and_kickoff() -> None:
         }
     ]
     assert row["hub_player_name"] == "Mo Salah" and row["notable"] == []
+    assert row["windows"] == []

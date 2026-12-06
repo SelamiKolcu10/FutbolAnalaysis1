@@ -657,6 +657,11 @@ export interface components {
             hub_player_id: string | null;
             /** Hub Player Name */
             hub_player_name: string | null;
+            /**
+             * Windows
+             * @default []
+             */
+            windows: components["schemas"]["WindowOut"][];
         };
         /** TeamOut */
         TeamOut: {
@@ -709,6 +714,17 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** WindowOut */
+        WindowOut: {
+            /** Start */
+            start: number;
+            /** End */
+            end: number | null;
+            /** Xt */
+            xt: number;
+            /** Passes */
+            passes: number;
         };
     };
     responses: never;

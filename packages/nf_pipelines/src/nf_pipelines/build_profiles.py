@@ -409,6 +409,7 @@ def match_report_rows(
                     }
                     for s in r.standouts
                 ],
+                "windows": [w.model_dump(mode="json") for w in r.windows],
                 "hub_player_id": r.hub_player_id,
                 "hub_player_name": names.get(r.hub_player_id, r.hub_player_id)
                 if r.hub_player_id
