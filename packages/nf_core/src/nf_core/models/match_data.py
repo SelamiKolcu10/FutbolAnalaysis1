@@ -47,4 +47,12 @@ class MatchData(CanonicalModel):
         known = set(ids)
         if any(f.action_id not in known for f in self.freeze_frames):
             raise ValueError("donmuş kare var olmayan bir aksiyona bağlı")
+
+        identified = [(f.action_id, f.player_id) for f in self.freeze_frames if f.player_id]
+        if len(identified) != len(set(identified)):
+            raise ValueError("bir oyuncu aynı karede iki kez yer alamaz")
+        if self.appearances:
+            lineup = {p.player_id for p in self.appearances}
+            if any(pid not in lineup for _, pid in identified):
+                raise ValueError("karedeki oyuncu kimliği maç kadrosunda yok")
         return self

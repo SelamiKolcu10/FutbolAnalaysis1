@@ -86,3 +86,43 @@ def test_freeze_frame_must_belong_to_match() -> None:
             actions=(_action(0),),
             freeze_frames=(_ff(match_id="m2"),),
         )
+
+
+def test_player_id_is_optional_and_defaults_to_unknown() -> None:
+    assert _ff().player_id is None
+    assert _ff(player_id="p1").player_id == "p1"
+
+
+def test_frame_player_must_be_in_lineup_when_lineup_known() -> None:
+    from nf_core import Appearance
+
+    caps = CAPS | {Capability.LINEUPS}
+    app = Appearance(
+        match_id="m1", team_id="t1", player_id="p1", is_starter=True, minute_in=0, minute_out=90
+    )
+    ok = MatchData(
+        match=MATCH,
+        capabilities=caps,
+        appearances=(app,),
+        actions=(_action(0),),
+        freeze_frames=(_ff(player_id="p1"),),
+    )
+    assert ok.freeze_frames[0].player_id == "p1"
+    with pytest.raises(ValidationError, match="kadro"):
+        MatchData(
+            match=MATCH,
+            capabilities=caps,
+            appearances=(app,),
+            actions=(_action(0),),
+            freeze_frames=(_ff(player_id="p9"),),
+        )
+
+
+def test_player_appears_at_most_once_per_frame() -> None:
+    with pytest.raises(ValidationError, match="iki kez"):
+        MatchData(
+            match=MATCH,
+            capabilities=CAPS,
+            actions=(_action(0),),
+            freeze_frames=(_ff(player_id="p1"), _ff(actor=False, player_id="p1")),
+        )

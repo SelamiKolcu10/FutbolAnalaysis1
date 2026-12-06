@@ -1,7 +1,8 @@
 """Donmuş kare (StatsBomb 360 türü): aksiyon anında görünen oyuncuların konumu.
 
-Her satır karedeki bir oyuncudur. Kimlik yoktur (sağlayıcı anonim verir); `teammate`, aksiyonu
-yapan takıma göredir. Koordinatlar aksiyonu yapan takımın kanonik çerçevesindedir: o takım soldan
+Her satır karedeki bir oyuncudur. Sağlayıcı kimlik vermez (anonim); `player_id` türetilmiş bir
+alandır (zenginleştirme: `nf_enrich.frame_identity`), bilinmiyorsa None. `teammate`, aksiyonu yapan
+takıma göredir. Koordinatlar aksiyonu yapan takımın kanonik çerçevesindedir: o takım soldan
 sağa hücum eder, y = 0 sağ taç çizgisi (`Action` ile aynı).
 """
 
@@ -21,6 +22,7 @@ class FreezeFramePlayer(CanonicalModel):
     keeper: bool
     x: float = Field(ge=0, le=PITCH_LENGTH)
     y: float = Field(ge=0, le=PITCH_WIDTH)
+    player_id: str | None = None  # zenginleştirme: çapa (aktör/kaleci) veya çıkarılan kimlik
 
     @model_validator(mode="after")
     def _actor_is_teammate(self) -> Self:

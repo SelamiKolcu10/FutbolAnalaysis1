@@ -173,6 +173,7 @@ def _with_frames(md: MatchData) -> MatchData:
             keeper=False,
             x=50.0 + a.action_id,
             y=30.0,
+            player_id=a.player_id if teammate else None,
         )
         for a in md.actions
         for teammate in (True, False)
