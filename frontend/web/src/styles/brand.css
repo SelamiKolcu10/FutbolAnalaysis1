@@ -725,3 +725,15 @@ body {
     font-size: 64px;
   }
 }
+
+/* Takım ekranlarında çubuklar kulüp rengiyle. */
+.bar__fill {
+  background: var(--team-accent, var(--color-accent));
+}
+
+/* app.css'teki `.team-row svg` (ok simgesi) kuralı rozeti küçültmesin. */
+.team-row .crest {
+  width: 32px;
+  height: 37px;
+  color: inherit;
+}

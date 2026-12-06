@@ -1,6 +1,6 @@
 import { dark, light, type Palette } from "@nf/design-tokens";
 import { teamTheme, type TeamIdentityFields, type TeamTheme } from "@nf/domain";
-import type { CSSProperties } from "react";
+import { useLayoutEffect, type CSSProperties } from "react";
 import { useMediaQuery } from "./hooks";
 
 /** Sistem tema tercihine göre etkin palet (CSS değişkenleriyle aynı kaynak). */
@@ -24,4 +24,21 @@ export function teamStyle(t: TeamTheme | null): CSSProperties | undefined {
     "--hero-from": t.heroFrom,
     "--hero-to": t.heroTo,
   } as CSSProperties;
+}
+
+/**
+ * Takım ekranındayken kulüp renklerini belge köküne de verir: saha, çubuklar ve kutucuklar başlığın
+ * dışında da `--team-*` değişkenlerini görür. Ekrandan çıkınca kaldırılır (web'e özgü; RN'de tema
+ * bağlamı kullanılır).
+ */
+export function useRootTeamVars(t: TeamTheme | null): void {
+  useLayoutEffect(() => {
+    const style = teamStyle(t) as Record<string, string> | undefined;
+    if (!style) return;
+    const root = document.documentElement;
+    for (const [k, v] of Object.entries(style)) root.style.setProperty(k, v);
+    return () => {
+      for (const k of Object.keys(style)) root.style.removeProperty(k);
+    };
+  }, [t?.primary, t?.accent, t?.heroFrom]);
 }

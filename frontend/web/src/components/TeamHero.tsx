@@ -1,6 +1,6 @@
 import type { TeamIdentityFields } from "@nf/domain";
 import type { ReactNode } from "react";
-import { teamStyle, useTeamTheme } from "../platform/scheme";
+import { teamStyle, useRootTeamVars, useTeamTheme } from "../platform/scheme";
 import { TeamCrest } from "./TeamCrest";
 
 /**
@@ -18,6 +18,7 @@ export function TeamHero({
   aside?: ReactNode;
 }) {
   const theme = useTeamTheme(team);
+  useRootTeamVars(theme);
   return (
     <div className={team ? "page-head team-hero" : "page-head"} style={teamStyle(theme)}>
       <div className="team-hero__main">
@@ -25,16 +26,6 @@ export function TeamHero({
         <div className="team-hero__text">{children}</div>
       </div>
       {aside}
-    </div>
-  );
-}
-
-/** Kulüp renklerini başlıksız bir kapsayıcıya verir (ör. takım sayfasının tamamı). */
-export function TeamScope({ team, children }: { team: TeamIdentityFields | undefined | null; children: ReactNode }) {
-  const theme = useTeamTheme(team);
-  return (
-    <div className="team-scope" style={teamStyle(theme)}>
-      {children}
     </div>
   );
 }
