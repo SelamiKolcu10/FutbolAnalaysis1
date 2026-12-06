@@ -20,7 +20,7 @@ describe.each([
 ])("%s tema", (_, p) => {
   it("metin rolleri yüzey ve sayfa üzerinde AA (4.5:1) sağlar", () => {
     for (const role of ["ink", "inkSecondary", "inkMuted", "accentText", "highlightText", "danger"] as const) {
-      for (const bg of [p.page, p.surface, p.sunken]) {
+      for (const bg of [p.page, p.surface, p.sunken, p.raised]) {
         expect(contrast(p[role], bg), `${role} / ${bg}`).toBeGreaterThanOrEqual(4.5);
       }
     }
@@ -29,6 +29,11 @@ describe.each([
   it("veri işaretleri yüzeyde en az 3:1", () => {
     expect(contrast(p.accent, p.surface)).toBeGreaterThanOrEqual(3);
     expect(contrast(p.highlight, p.surface)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("saha çizgisi saha zemininde seçilir, saha zemini sayfadan ayrışır", () => {
+    expect(contrast(p.pitchLine, p.pitch)).toBeGreaterThanOrEqual(1.6);
+    expect(contrast(p.ink, p.pitch)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("vurgu dolgusu üzerindeki metin okunur", () => {
@@ -46,7 +51,9 @@ describe("sıralı ramp", () => {
 describe("toCssVariables", () => {
   it("renkleri kebab-case değişken olarak üretir", () => {
     const css = toCssVariables(light);
-    expect(css).toContain("--color-ink-secondary: #52514e;");
+    expect(css).toContain("--color-ink-secondary: #3d4560;");
+    expect(css).toContain("--shadow-md: ");
+    expect(css).toContain("--radius-lg: 12px;");
     expect(css).toContain("--space-4: 16px;");
     expect(css).toContain("--seq-0: #cde2fb;");
   });

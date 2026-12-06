@@ -1,5 +1,5 @@
 import type { Palette } from "./tokens";
-import { font, motion, radius, sequentialRamp, space, text } from "./tokens";
+import { font, motion, radius, sequentialRamp, shadow, space, text } from "./tokens";
 
 const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
@@ -13,6 +13,7 @@ export function toCssVariables(
   if (withScales) {
     Object.entries(space).forEach(([k, v]) => lines.push(`--space-${k}: ${v}px;`));
     Object.entries(radius).forEach(([k, v]) => lines.push(`--radius-${k}: ${v}px;`));
+    Object.entries(shadow).forEach(([k, v]) => lines.push(`--shadow-${k}: ${v};`));
     Object.entries(text).forEach(([k, v]) => {
       lines.push(`--text-${k}: ${v.size}px;`, `--leading-${k}: ${v.line}px;`);
     });
