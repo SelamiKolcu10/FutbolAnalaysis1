@@ -3,6 +3,7 @@
 __version__ = "0.1.0"
 
 from nf_core.capabilities import Capability, missing_capabilities
+from nf_core.match_clock import expanded_minutes
 from nf_core.models import (
     PITCH_LENGTH,
     PITCH_WIDTH,
@@ -33,6 +34,7 @@ from nf_core.provenance import Provenance
 from nf_core.registry import Registry, RegistryEntry, RegistryError
 
 __all__ = [
+    "expanded_minutes",
     "PITCH_LENGTH",
     "PITCH_WIDTH",
     "DEFAULT_GRID",

@@ -126,3 +126,11 @@ def test_player_appears_at_most_once_per_frame() -> None:
             actions=(_action(0),),
             freeze_frames=(_ff(player_id="p1"), _ff(actor=False, player_id="p1")),
         )
+
+
+def test_expanded_minutes_lives_in_core() -> None:
+    from nf_core import expanded_minutes
+
+    a = _action(0).model_copy(update={"time_seconds": 47 * 60.0})
+    b = _action(1).model_copy(update={"period_id": 2, "time_seconds": 60.0})
+    assert expanded_minutes([a, b]) == {0: 47.0, 1: 48.0}

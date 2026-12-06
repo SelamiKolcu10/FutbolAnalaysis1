@@ -11,7 +11,7 @@ konumuna doğru çekilir.
 
 import math
 from collections import defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Sequence
 from enum import StrEnum
 
 import numpy as np
@@ -28,7 +28,10 @@ from nf_core import (
     MatchData,
     Phase,
 )
+from nf_core.match_clock import expanded_minutes
 from nf_enrich.registry import enrichers
+
+__all__ = ["IdentityVariant", "expanded_minutes", "identify_frames"]
 
 VERSION = "1.0.0"
 
@@ -37,7 +40,6 @@ LINEUP_TOLERANCE_MIN = 1.0  # kadro dakikaları tam sayıya yuvarlı → ±1 dk 
 SHIFT_ITERATIONS = 3
 TRACK_WINDOW_S = 3.0  # bu süreden eski konum izlemede kullanılmaz
 TRACK_TAU_S = 2.0  # izleme ağırlığı w = exp(−Δt / τ)
-_REGULAR_PERIOD_MINUTES = (45.0, 45.0, 15.0, 15.0)
 _OUT_OF_POSSESSION = frozenset({Phase.DEFENCE, Phase.TRANSITION_TO_DEFENCE})
 _GOALKEEPER = "GK"
 _CENTRE = (PITCH_LENGTH / 2, PITCH_WIDTH / 2)
@@ -53,24 +55,6 @@ class IdentityVariant(StrEnum):
 
 # oyuncu → (dönem, dönem içi sn, kendi takımının çerçevesinde konum)
 _Tracks = dict[str, tuple[int, float, Vec]]
-
-
-def expanded_minutes(actions: Iterable[Action]) -> dict[int, float]:
-    """Aksiyon → önceki dönemlerin oynanan süresini içeren maç dakikası (adaptör kuralı: dönem
-    uzunluğu son aksiyondan; penaltı dönemi 5 sayılmaz)."""
-    actions = list(actions)
-    length: dict[int, float] = {}
-    for a in actions:
-        length[a.period_id] = max(length.get(a.period_id, 0.0), a.time_seconds / 60)
-    offset: dict[int, float] = {}
-    total = 0.0
-    for period in range(1, 6):
-        offset[period] = total
-        if period in length:
-            total += length[period]
-        elif period <= len(_REGULAR_PERIOD_MINUTES) and any(p > period for p in length):
-            total += _REGULAR_PERIOD_MINUTES[period - 1]
-    return {a.action_id: offset[a.period_id] + a.time_seconds / 60 for a in actions}
 
 
 def _in_possession(action: Action) -> bool:
