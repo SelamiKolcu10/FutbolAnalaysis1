@@ -2,7 +2,7 @@
 
 import hashlib
 from collections import Counter
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from enum import StrEnum
 from functools import cached_property
 from typing import Any
@@ -35,9 +35,29 @@ def phases_of(group: PhaseGroup) -> frozenset[Phase]:
 
 def data_version_of(matches: Sequence[MatchData]) -> str:
     """Maç kümesinin kararlı kimliği: sayı + sıralı maç kimliklerinin özeti."""
-    ids = sorted(md.match.match_id for md in matches)
+    return data_version_of_ids(md.match.match_id for md in matches)
+
+
+def data_version_of_ids(match_ids: Iterable[str]) -> str:
+    """`data_version_of` ile aynı kimlik, yalnız maç kimliklerinden (özet yolları için)."""
+    ids = sorted(match_ids)
     digest = hashlib.sha256("\n".join(ids).encode("utf-8")).hexdigest()[:12]
     return f"matches:{len(ids)}:{digest}"
+
+
+def eligible_players(
+    minutes: Mapping[str, float],
+    position: Mapping[str, str | None],
+    min_minutes: float,
+    *,
+    exclude_goalkeepers: bool = False,
+) -> list[str]:
+    """Uygun oyuncular: dakika > 0 ve ≥ eşik, istenirse kaleci hariç (sıralı)."""
+    return sorted(
+        pid
+        for pid, m in minutes.items()
+        if m > 0 and m >= min_minutes and not (exclude_goalkeepers and position.get(pid) == "GK")
+    )
 
 
 def team_matches(matches: Sequence[MatchData], team_id: str) -> list[MatchData]:
@@ -114,12 +134,8 @@ class PlayerSummary:
         return self.fine_position if level is PositionLevel.FINE else self.position
 
     def eligible(self, min_minutes: float, *, exclude_goalkeepers: bool = False) -> list[str]:
-        return sorted(
-            pid
-            for pid, m in self.minutes.items()
-            if m > 0
-            and m >= min_minutes
-            and not (exclude_goalkeepers and self.position.get(pid) == "GK")
+        return eligible_players(
+            self.minutes, self.position, min_minutes, exclude_goalkeepers=exclude_goalkeepers
         )
 
 

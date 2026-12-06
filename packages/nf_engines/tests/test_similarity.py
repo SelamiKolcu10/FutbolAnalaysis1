@@ -89,3 +89,36 @@ def test_many_matches_single_queries(role_league: list[MatchData]) -> None:
     assert many["a_cb"] == similar_players(role_league, reqs[0])
     with pytest.raises(ValueError, match="aynı"):
         similar_players_many(role_league, [reqs[0], reqs[1].model_copy(update={"method": "ppr"})])
+
+
+def test_digest_space_equals_match_space(role_league: list[MatchData]) -> None:
+    from nf_engines.similarity import (
+        PoolDigest,
+        SimilarityRequest,
+        similar_players_many,
+        similar_players_many_digest,
+    )
+
+    # iki "lig" özeti birleştirilince tek havuzla aynı uzay ve aynı sonuçlar
+    digest = PoolDigest.merge([PoolDigest.of(role_league[:1]), PoolDigest.of(role_league[1:])])
+    for group in PhaseGroup:
+        direct = SampleSpace({"": role_league}, group)
+        via = SampleSpace.from_digest(digest, group)
+        assert via.keys == direct.keys and via.team_of == direct.team_of
+        assert via.minutes_of == direct.minutes_of
+        assert via.graph.edges == direct.graph.edges
+        requests = [
+            SimilarityRequest(query_player_id=p, phase_group=group)
+            for p in sorted(direct.player_of.values())
+        ]
+        assert similar_players_many_digest(digest, requests) == similar_players_many(
+            role_league, requests
+        )
+
+
+def test_digest_space_has_no_stats_features(role_league: list[MatchData]) -> None:
+    from nf_engines.similarity import PoolDigest
+
+    space = SampleSpace.from_digest(PoolDigest.of(role_league), PhaseGroup.IN_POSSESSION)
+    with pytest.raises(ValueError, match="özet"):
+        _ = space.features
