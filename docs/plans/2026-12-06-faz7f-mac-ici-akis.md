@@ -23,11 +23,17 @@ betimsel dilim: maç sonrası raporuna dönem dönem akış — hangi bölümde 
 
 ## İlerleme
 
-- [ ] 1
-- [ ] 2
-- [ ] 3
-- [ ] 4
+- [x] 1: motor 1.1.0 `windows` (+ test).
+- [x] 2: satır, servis (`WindowOut`; eski satırda alan yoksa boş liste), API 0.13.0, şema + istemci.
+- [x] 3: `flowRows` / `windowLabel` (+ test), "Maç içi akış" tablosu (+ web testi); tablo yalnız
+  `windows` doluysa görünür.
+- [ ] 4: **yeniden üretim bekliyor** — `build_profiles` koşusu sistem belleği azaldığı için Claude Code
+  tarafından durduruldu (komut hatası değil; sonuç dosyaları bozulmadı, önceki üretim duruyor).
+  Kod `main`'e birleştirildi (geriye uyumlu). Yapılacak:
+  `PYTHONIOENCODING=utf-8 uv run python -m nf_pipelines.build_profiles` →
+  `uv run python -m nf_pipelines.publish_results --collection match_reports`.
 
 ## Sonuçlar ve bulgular
 
-(faz sonunda)
+- Kod tamam ve testli; panelde akış tablosu yeniden üretimden sonra görünecek.
+- Not: birinci yarı uzatması 45–60 dönemine düşer (genişletilmiş dakika); sayfada yazılı.
