@@ -11,6 +11,7 @@ from nf_services.impacts import (
     TeamImpactOut,
 )
 from nf_services.profiles import ProfileService, RoleProfileOut
+from nf_services.report import ReportLink, ReportPlayer, ReportSection, ReportService, TeamReportOut
 from nf_services.similar import SimilarityService, SimilarOut, SimilarPlayerOut
 from nf_services.sources import SourceService, SourcesOut
 from nf_services.teams import MetaOut, TeamOut, TeamService, meta
@@ -25,6 +26,10 @@ __all__ = [
     "ProfileService",
     "ReplacementCandidateOut",
     "ReplacementOut",
+    "ReportLink",
+    "ReportPlayer",
+    "ReportSection",
+    "ReportService",
     "RoleProfileOut",
     "SessionOut",
     "SimilarOut",
@@ -34,6 +39,7 @@ __all__ = [
     "SourcesOut",
     "TeamImpactOut",
     "TeamOut",
+    "TeamReportOut",
     "TeamService",
     "hash_api_key",
     "meta",
