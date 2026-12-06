@@ -186,21 +186,32 @@ def _identify_frame(
         taken: set[str] = set()
         anchor_residuals: list[Vec] = []
         free_rows: list[int] = []
-        for i, f in enumerate(rows):
-            if f.teammate != teammate:
-                continue
-            xy = (
+        side = [i for i, f in enumerate(rows) if f.teammate == teammate]
+        for i in side:
+            f = rows[i]
+            own_xy[i] = (
                 np.array([f.x, f.y])
                 if teammate
                 else np.array([PITCH_LENGTH - f.x, PITCH_WIDTH - f.y])
             )
-            own_xy[i] = xy
-            if f.actor and anchor_actor and action.player_id is not None:
-                ids[i] = action.player_id
-                taken.add(action.player_id)
-                if any(p.player_id == action.player_id for p in candidates):
-                    anchor_residuals.append(xy - priors.mean(action.player_id, in_possession))
-            elif f.keeper:
+        # Aktör çapası önce (kaleci aktörken kaleci satırı ayrıca gelebilir). Sağlayıcı nadiren iki
+        # satırı aktör işaretler: aksiyon başlangıcına en yakını çapa, diğerleri bilinmiyor.
+        actor_id = action.player_id if anchor_actor else None
+        actor_rows = [i for i in side if rows[i].actor] if actor_id is not None else []
+        start = (action.start_x, action.start_y)
+        anchor = min(
+            actor_rows, key=lambda i: math.dist((rows[i].x, rows[i].y), start), default=None
+        )
+        if anchor is not None and actor_id is not None:
+            ids[anchor] = actor_id
+            taken.add(actor_id)
+            anchor_xy = own_xy[anchor]
+            if anchor_xy is not None and any(p.player_id == actor_id for p in candidates):
+                anchor_residuals.append(anchor_xy - priors.mean(actor_id, in_possession))
+        for i in side:
+            if i in actor_rows:
+                continue
+            if rows[i].keeper:
                 if len(keepers) == 1 and keepers[0] not in taken:
                     ids[i] = keepers[0]
                     taken.add(keepers[0])

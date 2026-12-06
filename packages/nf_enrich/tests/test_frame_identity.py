@@ -234,3 +234,19 @@ def test_track_variant_follows_recent_position() -> None:
     md = b.build()
     assert _ids(identify_frames(md, IdentityVariant.PRIOR_SHIFT), second) == ["a", "e"]
     assert _ids(identify_frames(md, IdentityVariant.TRACK), second) == ["a", "b"]
+
+
+def test_keeper_actor_listed_after_keeper_row_is_not_duplicated() -> None:
+    b = _Builder()
+    _priors(b)
+    aid = b.act("g1", H, 6.0, 34.0)  # kaleci aktör; sağlayıcı kaleci satırını ayrıca vermiş
+    b.frame(aid, (True, False, True, 5.0, 34.0), (True, True, False, 6.0, 34.0))
+    assert _ids(identify_frames(b.build()), aid) == [None, "g1"]
+
+
+def test_duplicate_actor_rows_anchor_only_the_nearest() -> None:
+    b = _Builder()
+    _priors(b)
+    aid = b.act("a", H, 20.0, 10.0)
+    b.frame(aid, (True, True, False, 60.0, 30.0), (True, True, False, 20.5, 10.0))
+    assert _ids(identify_frames(b.build()), aid) == [None, "a"]
