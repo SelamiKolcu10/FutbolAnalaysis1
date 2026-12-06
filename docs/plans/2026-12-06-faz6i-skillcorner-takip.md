@@ -45,13 +45,31 @@ adaptör + kanonik takip tablosu; MarkingBipartite (kim kimi tutuyor) sonraki di
 
 ## İlerleme
 
-- [ ] 1
-- [ ] 2
-- [ ] 3
-- [ ] 4
-- [ ] 5
-- [ ] 6
+- [x] 1: `TrackingPoint` (top = `player_id` None; takımsız oyuncu / takımlı top reddedilir),
+  `MatchData.tracking` (yetenek, aynı maç, takım maçta, oyuncu kadroda).
+- [x] 2: `tracking` tablosu; `read_match_data` dahil eder, `read_all_match_data(with_tracking=True)`
+  isteğe bağlı.
+- [x] 3: `nf_adapters.skillcorner` (`ids`, `license`, `raw`, `convert`, `download` + sha256); 4 test.
+- [x] 4: `load_skillcorner_open` (maç başına parça; takım/oyuncu bir kez) + 2 test.
+- [x] 5: 20 maç indirildi (1,7 GB, ~0,9 MB/s), yüklendi (33 sn): 623 kadro kaydı, 2 022 160 takip
+  satırı (1 fps). `test_skillcorner_real.py` 4 test geçti.
+- [x] 6: pytest, real_data, ruff, mypy, lint-imports; CLAUDE.md; `main`'e ff-merge + push.
 
 ## Sonuçlar ve bulgular
 
-(faz sonunda)
+- **Yön sözleşmesi tutuyor:** ev sahibi kalecisi iki yarıda da ort. x ≈ 13,6, deplasman ≈ 91,1
+  (maç çerçevesi). Kare başına medyan 22 oyuncu.
+- **Kalite:** oyuncu konumlarının %57'si görüntüde algılanmış, %43'ü sağlayıcı tahmini (yayın
+  görüntüsü dışı); sahiplik takımı karelerin %71'inde biliniyor. Sağlayıcı: kimliklerin ~%97'si doğru.
+- **Sağlayıcı biçim farkı:** bazı maçlarda `playing_time.sequences` yok, yalnız `by_period` →
+  ikisi de destekleniyor (ilk gerçek deneme kadroyu boş çıkarmıştı).
+- **y yönü varsayımı:** standart eksen (+y, +x'e hücum edenin solu) varsayıldı; olayla doğrulanmadı
+  (bu fazda SkillCorner olayları alınmadı). Kaleci/x sözleşmesi doğrulandı.
+- **Lisans:** Metrica örnek verisinde lisans yok → kullanılmadı.
+
+Açık kararlar / sonraki dilim:
+- **Önerilen 6j:** MarkingBipartite (kim kimi tutuyor) — rakip sahipken savunma oyuncusu ↔ en yakın
+  hücum oyuncusu (Macar), saniye ağırlıklı iki parçalı ağ, el değiştirmeler; önceden konan
+  akla yatkınlık kuralı (ör. stoperlerin en çok tuttuğu rakip forvet/kanat). Sadece algılanan
+  (`detected`) konumlarla duyarlılık.
+- SkillCorner dinamik olayları (pas, pres) ayrı adaptör dilimi; y yönünü de doğrular.
