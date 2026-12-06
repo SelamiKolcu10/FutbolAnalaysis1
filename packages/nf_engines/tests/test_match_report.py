@@ -3,7 +3,7 @@
 import pytest
 
 from nf_core import Action, Appearance, Capability, Match, MatchData
-from nf_engines.match_report import MatchReportRequest, match_report
+from nf_engines.match_report import MatchReportRequest, match_report, match_reports
 
 
 def _match(mid: str, day: int, passes: int, xt_p2: float = 0.01) -> MatchData:
@@ -121,3 +121,11 @@ def test_unknown_match_or_team_rejected(season: list[MatchData]) -> None:
         match_report(season, MatchReportRequest(match_id="m9", team_id="t1"))
     with pytest.raises(ValueError, match="takım"):
         match_report(season, MatchReportRequest(match_id="m6", team_id="t9"))
+
+
+def test_batch_equals_single_reports(season: list[MatchData]) -> None:
+    batch = match_reports(season)
+    assert len(batch) == 2 * len(season)
+    for r in batch:
+        single = match_report(season, MatchReportRequest(match_id=r.match_id, team_id=r.team_id))
+        assert r == single

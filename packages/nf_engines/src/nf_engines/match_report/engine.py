@@ -133,20 +133,26 @@ def _indicator(key: str, value: float, baseline: Sequence[float]) -> TeamIndicat
     )
 
 
-@engines.register(NAME, requires={Capability.EVENTS}, version=VERSION)
-def match_report(matches: Sequence[MatchData], request: MatchReportRequest) -> MatchReport:
-    target = next((md for md in matches if md.match.match_id == request.match_id), None)
-    if target is None:
-        raise ValueError(f"maç bulunamadı: {request.match_id}")
-    m, team = target.match, request.team_id
-    if team not in (m.home_team_id, m.away_team_id):
-        raise ValueError(f"takım bu maçta oynamıyor: {team}")
+_Cache = dict[tuple[str, str], dict[str, float]]
+
+
+def _values(md: MatchData, team: str, cache: _Cache) -> dict[str, float]:
+    key = (md.match.match_id, team)
+    if key not in cache:
+        cache[key] = {k: fn(md, team) for k, fn in INDICATORS.items()}
+    return cache[key]
+
+
+def _report(
+    target: MatchData, team: str, matches: Sequence[MatchData], cache: _Cache, top_n: int
+) -> MatchReport:
+    m = target.match
     home = team == m.home_team_id
     others = [md for md in team_matches(matches, team) if md.match.match_id != m.match_id]
-
+    current = _values(target, team, cache)
+    baseline = [_values(md, team, cache) for md in others]
     indicators = tuple(
-        _indicator(key, fn(target, team), [fn(md, team) for md in others])
-        for key, fn in INDICATORS.items()
+        _indicator(key, current[key], [b[key] for b in baseline]) for key in INDICATORS
     )
     notable = tuple(i.key for i in indicators if i.z is not None and abs(i.z) >= NOTABLE_Z)
 
@@ -159,7 +165,7 @@ def match_report(matches: Sequence[MatchData], request: MatchReportRequest) -> M
             xt[a.player_id] += a.xt
         if a.action_type in PASS_TYPES_PUBLIC and a.result is ActionResult.SUCCESS:
             passes[a.player_id] += 1
-    ranked = sorted(xt, key=lambda p: (-xt[p], p))[: request.top_n]
+    ranked = sorted(xt, key=lambda p: (-xt[p], p))[:top_n]
     network = build("pass_network", [target], team_id=team)
     pagerank: dict[str, float] = compute("pagerank", network) if network.edges else {}
     hub = max(sorted(pagerank), key=lambda p: pagerank[p]) if pagerank else None
@@ -179,6 +185,26 @@ def match_report(matches: Sequence[MatchData], request: MatchReportRequest) -> M
             data_version=data_version_of([target, *others]),
             algorithm=NAME,
             algorithm_version=VERSION,
-            params=request.model_dump(mode="json"),
+            params={"match_id": m.match_id, "team_id": team, "top_n": top_n},
         ),
     )
+
+
+@engines.register(NAME, requires={Capability.EVENTS}, version=VERSION)
+def match_report(matches: Sequence[MatchData], request: MatchReportRequest) -> MatchReport:
+    target = next((md for md in matches if md.match.match_id == request.match_id), None)
+    if target is None:
+        raise ValueError(f"maç bulunamadı: {request.match_id}")
+    if request.team_id not in (target.match.home_team_id, target.match.away_team_id):
+        raise ValueError(f"takım bu maçta oynamıyor: {request.team_id}")
+    return _report(target, request.team_id, matches, {}, request.top_n)
+
+
+def match_reports(matches: Sequence[MatchData], *, top_n: int = 3) -> list[MatchReport]:
+    """Kümedeki her maç × iki takım; göstergeler (maç, takım) başına bir kez hesaplanır."""
+    cache: _Cache = {}
+    return [
+        _report(md, team, matches, cache, top_n)
+        for md in matches
+        for team in (md.match.home_team_id, md.match.away_team_id)
+    ]
