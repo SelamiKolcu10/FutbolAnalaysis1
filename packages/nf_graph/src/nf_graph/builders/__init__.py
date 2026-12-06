@@ -6,6 +6,7 @@ Yeni kurucu = bu klasöre yeni dosya + `@builders.register(...)` + aşağıdaki 
 from nf_graph.builders import (  # noqa: F401  (kayıt yan etkisi)
     club_style,
     club_transfer,
+    cover_network,
     defensive_chain,
     pass_network,
     player_zone,
