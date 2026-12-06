@@ -99,3 +99,16 @@ def test_frames_capability_follows_content() -> None:
         Capability.FREEZE_FRAMES in md.capabilities for md in store.read_all_match_data()
     )
     assert with_frames == 31  # 3 maçta sağlayıcının 360 sürümü olaylarla eşleşmiyor
+
+
+def test_frame_anchors_carry_identity(q: Query) -> None:
+    """Faz 6e çapaları: aktör satırı aksiyonun oyuncusu, kaleci satırları sahadaki kaleci."""
+    ((actors, actor_ok, keepers, keeper_ok),) = q(
+        "select count(*) filter (where f.actor),"
+        " count(*) filter (where f.actor and f.player_id = a.player_id),"
+        " count(*) filter (where f.keeper and not f.actor),"
+        " count(*) filter (where f.keeper and not f.actor and f.player_id is not null)"
+        " from freeze_frames f join actions a using (match_id, action_id)"
+    )
+    assert actors > 50_000 and actor_ok == actors
+    assert keeper_ok / keepers > 0.99

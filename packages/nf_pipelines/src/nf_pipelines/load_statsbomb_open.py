@@ -9,6 +9,10 @@ Bir yarışma-sezonun tüm maçlarını dönüştürür, possession/faz etiketle
 (ticari ✗) `public` kiracısının sonuçlarına karışmaz. 360 karelerinin olay kimlikleri olay
 dosyasıyla eşleşmeyen maçlar (sağlayıcı iki dosyayı ayrı sürümlemiş) karesiz yüklenir ve
 raporlanır.
+
+Kare kimliği (`nf_enrich.frame_identity`): varsayılan yalnız çapalar (aktör + kaleci). Çıkarılan
+kimlikler yalnız `--infer-identity <varyant>` ile yazılır; Faz 6e kuralı geçmeden varsayılan
+değişmez (docs/plans/2026-12-06-faz6e-360-kimlik.md).
 """
 
 import argparse
@@ -27,6 +31,7 @@ from nf_adapters.statsbomb.convert import (
 from nf_adapters.statsbomb.license import OPEN_DATA_LICENSE, SOURCE
 from nf_adapters.statsbomb.raw import RawRecord, StatsBombOpenData
 from nf_core import DatasetRecord, MatchData, Player, Team
+from nf_enrich.frame_identity import IdentityVariant, identify_frames
 from nf_enrich.phases import enrich_match
 from nf_enrich.xt import apply_xt, fit_xt
 from nf_storage.canonical import CanonicalParquetStore
@@ -43,6 +48,7 @@ class LoadSummary:
     appearances: int = 0
     actions: int = 0
     freeze_frames: int = 0
+    identified_frame_rows: int = 0
     matches_with_frames: int = 0
     frame_mismatches: list[tuple[int, float]] = field(default_factory=list)
     failures: list[tuple[int, str]] = field(default_factory=list)
@@ -75,6 +81,7 @@ def load_season(
     season: int,
     tenant_id: str = DEFAULT_TENANT,
     models_root: Path | None = None,
+    identity_variant: IdentityVariant | None = None,
 ) -> LoadSummary:
     data = StatsBombOpenData(raw_root)
     raw_matches = data.matches(competition, season)
@@ -98,7 +105,14 @@ def load_season(
             coverage = frame_coverage(events, frames)
             if coverage < MIN_FRAME_COVERAGE:
                 summary.frame_mismatches.append((match_id, coverage))
-            converted.append(enrich_match(convert_match(raw, lineups, events, frames)))
+            md = enrich_match(convert_match(raw, lineups, events, frames))
+            converted.append(
+                identify_frames(
+                    md,
+                    identity_variant or IdentityVariant.PRIOR,
+                    infer=identity_variant is not None,
+                )
+            )
             teams.update((t.team_id, t) for t in to_teams(raw))
             players.update((p.player_id, p) for p in to_players(lineups))
         except Exception as exc:  # noqa: BLE001 — maç atlanır, özetle raporlanır
@@ -127,6 +141,9 @@ def load_season(
     summary.actions = sum(len(md.actions) for md in converted)
     summary.freeze_frames = sum(len(md.freeze_frames) for md in converted)
     summary.matches_with_frames = sum(bool(md.freeze_frames) for md in converted)
+    summary.identified_frame_rows = sum(
+        f.player_id is not None for md in converted for f in md.freeze_frames
+    )
     return summary
 
 
@@ -138,13 +155,23 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--season", type=int, default=281)
     parser.add_argument("--tenant", default=DEFAULT_TENANT)
     parser.add_argument("--models", type=Path, default=Path("data/models"))
+    parser.add_argument(
+        "--infer-identity",
+        choices=[v.value for v in IdentityVariant],
+        default=None,
+        help="kare kimliği çıkarım varyantı (verilmezse yalnız aktör/kaleci çapaları)",
+    )
     args = parser.parse_args(argv)
+    variant = IdentityVariant(args.infer_identity) if args.infer_identity else None
 
     print(f"yükleniyor: {args.competition}/{args.season} <- {args.raw}", flush=True)
-    s = load_season(args.raw, args.out, args.competition, args.season, args.tenant, args.models)
+    s = load_season(
+        args.raw, args.out, args.competition, args.season, args.tenant, args.models, variant
+    )
     print(
         f"parça={s.part} maç={s.matches} kadro={s.appearances} aksiyon={s.actions} "
-        f"kare satırı={s.freeze_frames} (kareli maç {s.matches_with_frames}/{s.matches})"
+        f"kare satırı={s.freeze_frames} (kareli maç {s.matches_with_frames}/{s.matches}, "
+        f"kimlikli satır {s.identified_frame_rows})"
     )
     print(f"xT modeli: {s.xt_model_path}")
     for match_id, coverage in s.frame_mismatches:
