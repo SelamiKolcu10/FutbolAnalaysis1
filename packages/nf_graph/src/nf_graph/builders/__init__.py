@@ -8,6 +8,7 @@ from nf_graph.builders import (  # noqa: F401  (kayıt yan etkisi)
     club_transfer,
     cover_network,
     defensive_chain,
+    marking,
     pass_network,
     player_zone,
     zone_flow,
