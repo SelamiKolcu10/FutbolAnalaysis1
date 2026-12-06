@@ -144,6 +144,31 @@ const fake: ApiClient = {
             provenance_key: "k",
           },
         ],
+  teamMatches: async (teamId: string): ReturnType<ApiClient["teamMatches"]> =>
+    teamId !== "t1"
+      ? []
+      : [
+          { match_id: "m9", kickoff: "2018-05-13T14:00:00+00:00", opponent_id: "t2", opponent_name: "Brighton", home: true, goals_for: 4, goals_against: 0, notable_count: 1 },
+          { match_id: "m8", kickoff: "2018-05-06T15:30:00+00:00", opponent_id: "t3", opponent_name: "Chelsea", home: false, goals_for: 0, goals_against: 1, notable_count: 0 },
+        ],
+  matchReport: async (matchId: string): ReturnType<ApiClient["matchReport"]> => {
+    if (matchId !== "m9") throw new ApiError(404, `maç raporu bulunamadı: ${matchId}`);
+    const side = (id: string, name: string, home: boolean, goals: number) => ({
+      team_id: id, team_name: name, home, goals_for: goals, goals_against: home ? 0 : 4,
+      indicators: [
+        { key: "passes", value: home ? 679 : 218, season_mean: home ? 540 : 331, season_sd: 100, z: home ? 1.1 : -1.6, n_matches: 37 },
+        { key: "xt", value: 3.31, season_mean: 1.99, season_sd: 0.6, z: 2.14, n_matches: 37 },
+      ],
+      notable: home ? ["xt"] : ["passes", "xt"],
+      standouts: [{ player_id: "p1", player_name: "Mohamed Salah", player_short_name: "M. Salah", xt: 0.32, passes: 15 }],
+      hub_player_id: "p2", hub_player_name: "Jordan Henderson",
+    });
+    return {
+      match_id: "m9", competition_id: "c", kickoff: "2018-05-13T14:00:00+00:00",
+      home: side("t1", "Liverpool", true, 4), away: side("t2", "Brighton", false, 0),
+      data_version: "d", algorithm_version: "1.0.0",
+    };
+  },
   teamReport: async (teamId: string): ReturnType<ApiClient["teamReport"]> => {
     if (teamId !== "t1") throw new ApiError(404, `takım raporu bulunamadı: ${teamId}`);
     const p = (id: string, name: string, value: number, extra = {}) => ({
@@ -448,6 +473,33 @@ describe("web paneli", () => {
     renderAt("/teams/t1");
     const link = await screen.findByRole("link", { name: /Rakip raporu/ });
     expect(link.getAttribute("href")).toBe("/teams/t1/report");
+  });
+
+  it("maçlar: yeniden eskiye, sonuç etiketi, dikkat çeken sayısı; rapora bağlantı", async () => {
+    renderAt("/teams/t1/matches");
+    const rows = await screen.findAllByRole("link", { name: /Brighton|Chelsea/ });
+    expect(rows[0]?.textContent).toContain("4–0 G");
+    expect(rows[0]?.textContent).toContain("1 dikkat çeken");
+    expect(rows[1]?.textContent).toContain("0–1 M");
+    expect(rows[0]?.getAttribute("href")).toBe("/matches/m9?takim=t1");
+  });
+
+  it("maç raporu: iki taraf, z işaretli, dikkat rozeti, öne çıkanlar", async () => {
+    renderAt("/matches/m9?takim=t1");
+    const home = await screen.findByRole("region", { name: "Liverpool" });
+    const away = screen.getByRole("region", { name: "Brighton" });
+    expect(within(home).getByRole("row", { name: /xT katkısı/ }).textContent).toContain("+2,1");
+    expect(within(home).getAllByText("dikkat")).toHaveLength(1);
+    expect(within(away).getAllByText("dikkat")).toHaveLength(2);
+    expect(within(away).getByRole("row", { name: /Başarılı pas/ }).textContent).toContain("−1,6");
+    expect(home.textContent).toContain("M. Salah");
+    expect(home.textContent).toContain("Pas ağının merkezi: Jordan Henderson");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("4–0");
+  });
+
+  it("raporu olmayan maç için boş durum", async () => {
+    renderAt("/matches/m1");
+    expect(await screen.findByText("Bu maç için rapor yok")).toBeTruthy();
   });
 
   it("senaryo sonucu olmayan takım için boş durum", async () => {

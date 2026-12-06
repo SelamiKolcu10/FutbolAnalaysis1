@@ -1,0 +1,26 @@
+import { describe, expect, it } from "vitest";
+import { formatIndicator, formatZ, indicatorLabel, isNotable, resultLabel } from "../src";
+
+describe("maç sonrası raporu", () => {
+  it("gösterge etiketleri ve biçimleri", () => {
+    expect(indicatorLabel("passes")).toBe("Başarılı pas");
+    expect(formatIndicator("action_share", 0.674)).toBe("%67");
+    expect(formatIndicator("xt", 3.312)).toBe("3,31");
+    expect(formatIndicator("passes", null)).toBe("—");
+  });
+
+  it("z ve dikkat çeken eşiği", () => {
+    expect(formatZ(2.14)).toBe("+2,1");
+    expect(formatZ(-0.44)).toBe("−0,4");
+    expect(formatZ(null)).toBe("—");
+    expect(isNotable({ z: -1.6 })).toBe(true);
+    expect(isNotable({ z: 1.4 })).toBe(false);
+    expect(isNotable({ z: null })).toBe(false);
+  });
+
+  it("sonuç etiketi takımın bakışından", () => {
+    expect(resultLabel({ goals_for: 4, goals_against: 0 })).toBe("4–0 G");
+    expect(resultLabel({ goals_for: 1, goals_against: 1 })).toBe("1–1 B");
+    expect(resultLabel({ goals_for: 0, goals_against: 2 })).toBe("0–2 M");
+  });
+});

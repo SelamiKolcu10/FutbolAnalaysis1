@@ -27,6 +27,8 @@ export const queryKeys = {
   teamImpact: (teamId: string, phaseGroup: PhaseGroup = "in_possession") =>
     ["teams", teamId, "impact", phaseGroup] as const,
   teamReport: (teamId: string) => ["teams", teamId, "report"] as const,
+  teamMatches: (teamId: string) => ["teams", teamId, "matches"] as const,
+  matchReport: (matchId: string) => ["matches", matchId, "report"] as const,
   playerSimilar: (playerId: string) => ["players", playerId, "similar"] as const,
   playerSimilarOtherLeagues: (playerId: string) => ["players", playerId, "similar", "other-leagues"] as const,
 };
@@ -112,6 +114,28 @@ export function useTeamReport(teamId: string | undefined) {
     queryKey: queryKeys.teamReport(teamId ?? ""),
     queryFn: () => api.teamReport(teamId!),
     enabled: Boolean(teamId),
+    staleTime: RESULT_STALE_MS,
+    retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 2,
+  });
+}
+
+export function useTeamMatches(teamId: string | undefined) {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.teamMatches(teamId ?? ""),
+    queryFn: () => api.teamMatches(teamId!),
+    enabled: Boolean(teamId),
+    staleTime: RESULT_STALE_MS,
+  });
+}
+
+/** 404 = bu maç için rapor yok. */
+export function useMatchReport(matchId: string | undefined) {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.matchReport(matchId ?? ""),
+    queryFn: () => api.matchReport(matchId!),
+    enabled: Boolean(matchId),
     staleTime: RESULT_STALE_MS,
     retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 2,
   });

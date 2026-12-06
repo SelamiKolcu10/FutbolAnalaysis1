@@ -3,6 +3,7 @@ export * from "./network";
 export * from "./metrics";
 export * from "./impact";
 export * from "./report";
+export * from "./match";
 export * from "./replacement";
 export * from "./similar";
 export * from "./league";

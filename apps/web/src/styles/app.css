@@ -1456,3 +1456,119 @@
 .report-list__value {
   font-weight: 600;
 }
+
+/* Maç sonrası raporu (Faz 7c) */
+.match-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.match-list li + li {
+  border-top: 1px solid var(--color-hairline);
+}
+
+.match-list__row {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+  grid-template-areas:
+    "date opp score"
+    "date opp flags";
+  align-items: center;
+  column-gap: var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.match-list__row:hover {
+  background: var(--color-sunken);
+}
+
+.match-list__row:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.match-list__date {
+  grid-area: date;
+}
+
+.match-list__opp {
+  grid-area: opp;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.match-list__score {
+  grid-area: score;
+  justify-self: end;
+  font-weight: 600;
+}
+
+.match-list__flags {
+  grid-area: flags;
+  justify-self: end;
+}
+
+.match-sides {
+  display: grid;
+  gap: var(--space-5);
+}
+
+@media (min-width: 900px) {
+  .match-sides {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.indicator-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+}
+
+.indicator-table th,
+.indicator-table td {
+  padding: var(--space-2) var(--space-2);
+  border-bottom: 1px solid var(--color-hairline);
+  text-align: left;
+}
+
+.indicator-table thead th {
+  color: var(--color-ink-muted);
+  font-weight: 500;
+}
+
+.indicator-table .num {
+  text-align: right;
+}
+
+.indicator-table tbody th {
+  font-weight: 500;
+}
+
+.indicator-table tr.is-notable th,
+.indicator-table tr.is-notable td {
+  background: var(--color-sunken);
+}
+
+.badge {
+  display: inline-block;
+  margin-left: var(--space-2);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  color: var(--color-accent-text);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  font-weight: 600;
+}
+
+.report-card__sub {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}

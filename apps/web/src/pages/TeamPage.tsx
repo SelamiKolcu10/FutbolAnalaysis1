@@ -11,10 +11,10 @@ import {
   useTeamProfiles,
   useTeams,
 } from "@nf/domain";
-import { ArrowRight, ArrowUp, FileText, IdCard, Unlink } from "lucide-react";
+import { ArrowRight, ArrowUp, CalendarDays, FileText, IdCard, Unlink } from "lucide-react";
 import { useMemo } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
-import { playerHref, reportHref, scenarioHref, teamsHref } from "../app/links";
+import { playerHref, reportHref, scenarioHref, teamMatchesHref, teamsHref } from "../app/links";
 import { Crumbs } from "../components/Crumbs";
 import { PassNetworkChart } from "../components/PassNetworkChart";
 import { parsePhase, PhaseTabs } from "../components/PhaseTabs";
@@ -98,6 +98,9 @@ export function TeamPage() {
             </Link>
             <Link className="inline-link" to={reportHref(teamId)}>
               <FileText aria-hidden="true" /> Rakip raporu
+            </Link>
+            <Link className="inline-link" to={teamMatchesHref(teamId)}>
+              <CalendarDays aria-hidden="true" /> Maçlar
             </Link>
           </div>
         </div>
