@@ -34,7 +34,7 @@ jobs:
       # API şeması ve üretilen TS tipleri depodakiyle aynı olmalı (API değişip gen:api unutulmasın)
       - run: uv run python -m nf_api.openapi_export
       - run: pnpm gen:api
-      - run: git diff --exit-code -- js-packages/api-client
+      - run: git diff --exit-code -- frontend/packages/api-client
       - run: pnpm test
       - run: pnpm typecheck
       - run: pnpm build

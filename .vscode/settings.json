@@ -1,0 +1,24 @@
+{
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/.pytest_cache": true,
+    "**/.mypy_cache": true,
+    "**/.ruff_cache": true,
+    "**/.import_linter_cache": true,
+    "**/*.egg-info": true,
+    "**/node_modules": true,
+    "**/dist": true,
+    ".venv": true
+  },
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.expand": false,
+  "explorer.fileNesting.patterns": {
+    "pyproject.toml": "uv.lock, .python-version, conftest.py",
+    "package.json": "pnpm-lock.yaml, pnpm-workspace.yaml, tsconfig.base.json",
+    "README.md": "CLAUDE.md",
+    ".gitignore": ".gitattributes, .env, .env.example",
+    "tsconfig.json": "tsconfig.*.json",
+    "vite.config.ts": "vitest.config.ts, index.html"
+  },
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe"
+}

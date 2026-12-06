@@ -162,7 +162,7 @@ Veritabanı seçiminin gerekçesi: `docs/adr/0001-veritabani-secimi.md`. Her kat
 
 **API:** FastAPI ile sürümlenmiş bir REST API (`/v1/...`). API yalnızca bir kapıdır, içinde iş mantığı yoktur, servis katmanını çağırır. Arayüz, dış entegrasyonlar ve gelecekteki müşteri sistemleri aynı API'yi kullanır.
 
-**Arayüz:** Web paneli (React + TypeScript), baştan mobil uyumlu (mobile-first). İleride React Native mobil uygulama eklenecek; bu yüzden API istemcisi, tipler, veri hook'ları ve iş mantığı DOM'a bağlı olmayan ortak paketlerde (`js-packages/`) durur, uygulamalar yalnızca ekran ve stil içerir. Ana ekranlar: takım ağı (hücum, savunma, geçiş sekmeleri, saha üzerinde), oyuncu rol kartı, "giderse ne olur" senaryo ekranı, aday listesi ve yan yana karşılaştırma, rakip raporu. Raporlar PDF olarak dışa aktarılabilir, çünkü teknik ekipler sunumla çalışır.
+**Arayüz:** Web paneli (React + TypeScript), baştan mobil uyumlu (mobile-first). İleride React Native mobil uygulama eklenecek; bu yüzden API istemcisi, tipler, veri hook'ları ve iş mantığı DOM'a bağlı olmayan ortak paketlerde (`frontend/packages/`) durur, uygulamalar yalnızca ekran ve stil içerir. Ana ekranlar: takım ağı (hücum, savunma, geçiş sekmeleri, saha üzerinde), oyuncu rol kartı, "giderse ne olur" senaryo ekranı, aday listesi ve yan yana karşılaştırma, rakip raporu. Raporlar PDF olarak dışa aktarılabilir, çünkü teknik ekipler sunumla çalışır.
 
 **Çok kiracılık ve lisans izolasyonu:**
 
@@ -177,29 +177,29 @@ Tek bir depo (monorepo) içinde, her katman ayrı bir Python paketidir. Paketler
 
 ```text
 netfootball/
-├── packages/
-│   ├── nf_core/          # kanonik model, sözleşmeler, registry, ortak tipler (hiçbir pakete bağımlı değil)
-│   ├── nf_adapters/      # wyscout/, statsbomb/, opta/, skillcorner/, transfermarkt/  → nf_core
-│   ├── nf_enrich/        # fazlar, bölgeler, xT, VAEP  → nf_core
-│   ├── nf_graph/         # builders/, transforms/, metrics/  → nf_core
-│   ├── nf_engines/       # role/, irreplaceability/, similarity/, fit/, synergy/,
-│   │                     # opponent/, temporal/, market/  → nf_graph, nf_core
-│   ├── nf_services/      # recommendation, senaryo sorguları, raporlar  → nf_engines
-│   ├── nf_validation/    # backtest, deney kaydı, vaka çalışması  → nf_engines
-│   ├── nf_storage/       # depo uygulamaları (DuckDB, MongoDB, S3)  → nf_core
-│   └── nf_pipelines/     # Dagster/Prefect iş akışları  → hepsini birleştirir
-├── apps/
-│   ├── api/              # FastAPI, yalnızca nf_services'i çağırır
-│   ├── web/              # React paneli (yalnızca ekran + stil), js-packages üzerinden API'yi çağırır
-│   └── mobile/           # ileride React Native; aynı js-packages'ı kullanır
-├── js-packages/          # web ve mobilin ortak TypeScript kodu (DOM'a bağımlı değil)
-│   ├── api-client/       # API çağrıları, tipli istemci
-│   ├── domain/           # tipler, veri hook'ları, iş mantığı
-│   └── design-tokens/    # renk, boşluk, tipografi değerleri (web ve RN ortak)
-├── notebooks/            # keşif; ürün kodu buradan import edilmez
-├── docs/adr/             # mimari karar kayıtları
-├── docs/plans/           # uygulama planları
-└── tests/                # paket dışı entegrasyon testleri
+├── backend/
+│   ├── packages/             # Python katmanları (her biri ayrı paket)
+│   │   ├── nf_core/          # kanonik model, sözleşmeler, registry, ortak tipler (hiçbir pakete bağımlı değil)
+│   │   ├── nf_adapters/      # wyscout/, statsbomb/, opta/, skillcorner/, transfermarkt/  → nf_core
+│   │   ├── nf_enrich/        # fazlar, bölgeler, xT, VAEP  → nf_core
+│   │   ├── nf_graph/         # builders/, transforms/, metrics/  → nf_core
+│   │   ├── nf_engines/       # role/, irreplaceability/, similarity/, fit/, synergy/,
+│   │   │                     # opponent/, temporal/, market/  → nf_graph, nf_core
+│   │   ├── nf_services/      # recommendation, senaryo sorguları, raporlar  → nf_engines
+│   │   ├── nf_validation/    # backtest, deney kaydı, vaka çalışması  → nf_engines
+│   │   ├── nf_storage/       # depo uygulamaları (DuckDB, MongoDB, S3)  → nf_core
+│   │   └── nf_pipelines/     # iş akışları  → hepsini birleştirir
+│   └── api/                  # FastAPI, yalnızca nf_services'i çağırır
+├── frontend/
+│   ├── web/                  # React paneli (yalnızca ekran + stil), frontend/packages üzerinden API'yi çağırır
+│   └── packages/             # web ve mobilin ortak TypeScript kodu (DOM'a bağımlı değil)
+│       ├── api-client/       # API çağrıları, tipli istemci
+│       ├── domain/           # tipler, veri hook'ları, iş mantığı
+│       └── design-tokens/    # renk, boşluk, tipografi değerleri (web ve RN ortak)
+├── mobile/                   # ileride React Native; aynı frontend/packages'ı kullanır
+├── docs/adr/                 # mimari karar kayıtları
+├── docs/plans/               # uygulama planları
+└── tests/                    # paket dışı entegrasyon testleri
 ```
 
 **Eklenti kaydı:** Yeni bir graf kurucu, metrik veya motor, ilgili klasöre bir dosya eklenip bir dekoratörle kaydedilir (örneğin `@register_builder("cover_network", requires={"freeze_frames"})`). Başka hiçbir dosyaya dokunulmaz.

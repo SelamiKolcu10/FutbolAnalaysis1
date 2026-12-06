@@ -28,7 +28,7 @@ nf-services = { workspace = true }
 nf-api = { workspace = true }
 
 [tool.uv.workspace]
-members = ["packages/*", "apps/api"]
+members = ["backend/packages/*", "backend/api"]
 
 [dependency-groups]
 dev = [
@@ -58,14 +58,14 @@ known-first-party = ["nf_*"]
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
-files = ["packages/*/src", "apps/api/src"]
+files = ["backend/packages/*/src", "backend/api/src"]
 
 [[tool.mypy.overrides]]
 module = ["socceraction.*", "duckdb.*", "scipy.*", "mplsoccer.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
-testpaths = ["packages", "apps", "tests"]
+testpaths = ["backend", "tests"]
 addopts = "--import-mode=importlib -q -m 'not real_data and not real_db'"
 filterwarnings = [
     "ignore::DeprecationWarning:multimethod",

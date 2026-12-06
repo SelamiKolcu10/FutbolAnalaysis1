@@ -1180,16 +1180,16 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "nf-adapters", editable = "packages/nf_adapters" },
-    { name = "nf-api", editable = "apps/api" },
-    { name = "nf-core", editable = "packages/nf_core" },
-    { name = "nf-engines", editable = "packages/nf_engines" },
-    { name = "nf-enrich", editable = "packages/nf_enrich" },
-    { name = "nf-graph", editable = "packages/nf_graph" },
-    { name = "nf-pipelines", editable = "packages/nf_pipelines" },
-    { name = "nf-services", editable = "packages/nf_services" },
-    { name = "nf-storage", editable = "packages/nf_storage" },
-    { name = "nf-validation", editable = "packages/nf_validation" },
+    { name = "nf-adapters", editable = "backend/packages/nf_adapters" },
+    { name = "nf-api", editable = "backend/api" },
+    { name = "nf-core", editable = "backend/packages/nf_core" },
+    { name = "nf-engines", editable = "backend/packages/nf_engines" },
+    { name = "nf-enrich", editable = "backend/packages/nf_enrich" },
+    { name = "nf-graph", editable = "backend/packages/nf_graph" },
+    { name = "nf-pipelines", editable = "backend/packages/nf_pipelines" },
+    { name = "nf-services", editable = "backend/packages/nf_services" },
+    { name = "nf-storage", editable = "backend/packages/nf_storage" },
+    { name = "nf-validation", editable = "backend/packages/nf_validation" },
 ]
 
 [package.metadata.requires-dev]
@@ -1217,7 +1217,7 @@ wheels = [
 [[package]]
 name = "nf-adapters"
 version = "0.1.0"
-source = { editable = "packages/nf_adapters" }
+source = { editable = "backend/packages/nf_adapters" }
 dependencies = [
     { name = "multimethod" },
     { name = "nf-core" },
@@ -1228,7 +1228,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "multimethod", specifier = "<2" },
-    { name = "nf-core", editable = "packages/nf_core" },
+    { name = "nf-core", editable = "backend/packages/nf_core" },
     { name = "pandas", specifier = ">=2.2" },
     { name = "socceraction", specifier = "==1.5.3" },
 ]
@@ -1236,7 +1236,7 @@ requires-dist = [
 [[package]]
 name = "nf-api"
 version = "0.1.0"
-source = { editable = "apps/api" }
+source = { editable = "backend/api" }
 dependencies = [
     { name = "fastapi" },
     { name = "nf-engines" },
@@ -1248,16 +1248,16 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
-    { name = "nf-engines", editable = "packages/nf_engines" },
-    { name = "nf-services", editable = "packages/nf_services" },
-    { name = "nf-storage", editable = "packages/nf_storage" },
+    { name = "nf-engines", editable = "backend/packages/nf_engines" },
+    { name = "nf-services", editable = "backend/packages/nf_services" },
+    { name = "nf-storage", editable = "backend/packages/nf_storage" },
     { name = "uvicorn", specifier = ">=0.30" },
 ]
 
 [[package]]
 name = "nf-core"
 version = "0.1.0"
-source = { editable = "packages/nf_core" }
+source = { editable = "backend/packages/nf_core" }
 dependencies = [
     { name = "pydantic" },
 ]
@@ -1268,7 +1268,7 @@ requires-dist = [{ name = "pydantic", specifier = ">=2.8" }]
 [[package]]
 name = "nf-engines"
 version = "0.1.0"
-source = { editable = "packages/nf_engines" }
+source = { editable = "backend/packages/nf_engines" }
 dependencies = [
     { name = "networkx" },
     { name = "nf-core" },
@@ -1280,8 +1280,8 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "networkx", specifier = ">=3.3" },
-    { name = "nf-core", editable = "packages/nf_core" },
-    { name = "nf-graph", editable = "packages/nf_graph" },
+    { name = "nf-core", editable = "backend/packages/nf_core" },
+    { name = "nf-graph", editable = "backend/packages/nf_graph" },
     { name = "numpy", specifier = ">=1.26" },
     { name = "scipy", specifier = ">=1.11" },
 ]
@@ -1289,7 +1289,7 @@ requires-dist = [
 [[package]]
 name = "nf-enrich"
 version = "0.1.0"
-source = { editable = "packages/nf_enrich" }
+source = { editable = "backend/packages/nf_enrich" }
 dependencies = [
     { name = "nf-core" },
     { name = "numpy" },
@@ -1298,7 +1298,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "nf-core", editable = "packages/nf_core" },
+    { name = "nf-core", editable = "backend/packages/nf_core" },
     { name = "numpy", specifier = ">=1.26" },
     { name = "scipy", specifier = ">=1.11" },
 ]
@@ -1306,7 +1306,7 @@ requires-dist = [
 [[package]]
 name = "nf-graph"
 version = "0.1.0"
-source = { editable = "packages/nf_graph" }
+source = { editable = "backend/packages/nf_graph" }
 dependencies = [
     { name = "networkx" },
     { name = "nf-core" },
@@ -1317,7 +1317,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "networkx", specifier = ">=3.3" },
-    { name = "nf-core", editable = "packages/nf_core" },
+    { name = "nf-core", editable = "backend/packages/nf_core" },
     { name = "numpy", specifier = ">=1.26" },
     { name = "scipy", specifier = ">=1.11" },
 ]
@@ -1325,7 +1325,7 @@ requires-dist = [
 [[package]]
 name = "nf-pipelines"
 version = "0.1.0"
-source = { editable = "packages/nf_pipelines" }
+source = { editable = "backend/packages/nf_pipelines" }
 dependencies = [
     { name = "matplotlib" },
     { name = "mplsoccer" },
@@ -1342,19 +1342,19 @@ dependencies = [
 requires-dist = [
     { name = "matplotlib", specifier = ">=3.8" },
     { name = "mplsoccer", specifier = ">=1.4" },
-    { name = "nf-adapters", editable = "packages/nf_adapters" },
-    { name = "nf-core", editable = "packages/nf_core" },
-    { name = "nf-engines", editable = "packages/nf_engines" },
-    { name = "nf-enrich", editable = "packages/nf_enrich" },
-    { name = "nf-graph", editable = "packages/nf_graph" },
-    { name = "nf-storage", editable = "packages/nf_storage" },
-    { name = "nf-validation", editable = "packages/nf_validation" },
+    { name = "nf-adapters", editable = "backend/packages/nf_adapters" },
+    { name = "nf-core", editable = "backend/packages/nf_core" },
+    { name = "nf-engines", editable = "backend/packages/nf_engines" },
+    { name = "nf-enrich", editable = "backend/packages/nf_enrich" },
+    { name = "nf-graph", editable = "backend/packages/nf_graph" },
+    { name = "nf-storage", editable = "backend/packages/nf_storage" },
+    { name = "nf-validation", editable = "backend/packages/nf_validation" },
 ]
 
 [[package]]
 name = "nf-services"
 version = "0.1.0"
-source = { editable = "packages/nf_services" }
+source = { editable = "backend/packages/nf_services" }
 dependencies = [
     { name = "nf-core" },
     { name = "nf-engines" },
@@ -1363,15 +1363,15 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "nf-core", editable = "packages/nf_core" },
-    { name = "nf-engines", editable = "packages/nf_engines" },
-    { name = "nf-storage", editable = "packages/nf_storage" },
+    { name = "nf-core", editable = "backend/packages/nf_core" },
+    { name = "nf-engines", editable = "backend/packages/nf_engines" },
+    { name = "nf-storage", editable = "backend/packages/nf_storage" },
 ]
 
 [[package]]
 name = "nf-storage"
 version = "0.1.0"
-source = { editable = "packages/nf_storage" }
+source = { editable = "backend/packages/nf_storage" }
 dependencies = [
     { name = "duckdb" },
     { name = "nf-core" },
@@ -1382,7 +1382,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "duckdb", specifier = ">=1.1" },
-    { name = "nf-core", editable = "packages/nf_core" },
+    { name = "nf-core", editable = "backend/packages/nf_core" },
     { name = "pyarrow", specifier = ">=23.0.1,<24" },
     { name = "pymongo", specifier = ">=4.8,<5" },
 ]
@@ -1390,7 +1390,7 @@ requires-dist = [
 [[package]]
 name = "nf-validation"
 version = "0.1.0"
-source = { editable = "packages/nf_validation" }
+source = { editable = "backend/packages/nf_validation" }
 dependencies = [
     { name = "nf-core" },
     { name = "nf-engines" },
@@ -1400,8 +1400,8 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "nf-core", editable = "packages/nf_core" },
-    { name = "nf-engines", editable = "packages/nf_engines" },
+    { name = "nf-core", editable = "backend/packages/nf_core" },
+    { name = "nf-engines", editable = "backend/packages/nf_engines" },
     { name = "numpy", specifier = ">=1.26" },
     { name = "scipy", specifier = ">=1.11" },
 ]

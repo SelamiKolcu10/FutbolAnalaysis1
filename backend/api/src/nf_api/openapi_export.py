@@ -1,8 +1,8 @@
-"""OpenAPI şemasını dosyaya yazar; `js-packages/api-client` tipleri bundan üretilir.
+"""OpenAPI şemasını dosyaya yazar; `frontend/packages/api-client` tipleri bundan üretilir.
 
     uv run python -m nf_api.openapi_export [hedef]
 
-Varsayılan hedef `js-packages/api-client/openapi.json`. Depoya bağlanmaz: şema yalnızca uç
+Varsayılan hedef `frontend/packages/api-client/openapi.json`. Depoya bağlanmaz: şema yalnızca uç
 imzalarından üretilir.
 """
 
@@ -14,7 +14,7 @@ from typing import Any
 from nf_api.app import create_app
 from nf_storage.protocols import ResultStore
 
-DEFAULT_TARGET = Path("js-packages/api-client/openapi.json")
+DEFAULT_TARGET = Path("frontend/packages/api-client/openapi.json")
 
 
 def _no_store(tenant: str) -> ResultStore:

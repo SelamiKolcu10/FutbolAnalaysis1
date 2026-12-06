@@ -12,7 +12,59 @@ importers:
         specifier: 10.34.9
         version: 10.34.9
 
-  apps/web:
+  frontend/packages/api-client:
+    devDependencies:
+      openapi-typescript:
+        specifier: ^7.6.1
+        version: 7.13.0(typescript@5.8.3)
+      typescript:
+        specifier: ~5.8.3
+        version: 5.8.3
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(@types/node@22.20.7)(jsdom@26.1.0)(vite@6.4.6(@types/node@22.20.7))
+
+  frontend/packages/design-tokens:
+    devDependencies:
+      typescript:
+        specifier: ~5.8.3
+        version: 5.8.3
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(@types/node@22.20.7)(jsdom@26.1.0)(vite@6.4.6(@types/node@22.20.7))
+
+  frontend/packages/domain:
+    dependencies:
+      '@nf/api-client':
+        specifier: workspace:*
+        version: link:../api-client
+    devDependencies:
+      '@tanstack/react-query':
+        specifier: ^5.75.0
+        version: 5.108.5(@types/react@19.3.3)(react@19.3.1)
+      '@testing-library/react':
+        specifier: ^16.3.0
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@types/react':
+        specifier: ^19.1.2
+        version: 19.3.3
+      jsdom:
+        specifier: ^26.1.0
+        version: 26.1.0
+      react:
+        specifier: ^19.1.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.1.0
+        version: 19.3.1(react@19.3.1)
+      typescript:
+        specifier: ~5.8.3
+        version: 5.8.3
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(@types/node@22.20.7)(jsdom@26.1.0)(vite@6.4.6(@types/node@22.20.7))
+
+  frontend/web:
     dependencies:
       '@fontsource/barlow-condensed':
         specifier: ^5.2.5
@@ -22,13 +74,13 @@ importers:
         version: 5.3.0
       '@nf/api-client':
         specifier: workspace:*
-        version: link:../../js-packages/api-client
+        version: link:../packages/api-client
       '@nf/design-tokens':
         specifier: workspace:*
-        version: link:../../js-packages/design-tokens
+        version: link:../packages/design-tokens
       '@nf/domain':
         specifier: workspace:*
-        version: link:../../js-packages/domain
+        version: link:../packages/domain
       '@tanstack/react-query':
         specifier: ^5.75.0
         version: 5.108.5(@types/react@19.3.3)(react@19.3.1)
@@ -69,58 +121,6 @@ importers:
       vite:
         specifier: ^6.3.4
         version: 6.4.6(@types/node@22.20.7)
-      vitest:
-        specifier: ^4.1.12
-        version: 4.1.12(@types/node@22.20.7)(jsdom@26.1.0)(vite@6.4.6(@types/node@22.20.7))
-
-  js-packages/api-client:
-    devDependencies:
-      openapi-typescript:
-        specifier: ^7.6.1
-        version: 7.13.0(typescript@5.8.3)
-      typescript:
-        specifier: ~5.8.3
-        version: 5.8.3
-      vitest:
-        specifier: ^4.1.12
-        version: 4.1.12(@types/node@22.20.7)(jsdom@26.1.0)(vite@6.4.6(@types/node@22.20.7))
-
-  js-packages/design-tokens:
-    devDependencies:
-      typescript:
-        specifier: ~5.8.3
-        version: 5.8.3
-      vitest:
-        specifier: ^4.1.12
-        version: 4.1.12(@types/node@22.20.7)(jsdom@26.1.0)(vite@6.4.6(@types/node@22.20.7))
-
-  js-packages/domain:
-    dependencies:
-      '@nf/api-client':
-        specifier: workspace:*
-        version: link:../api-client
-    devDependencies:
-      '@tanstack/react-query':
-        specifier: ^5.75.0
-        version: 5.108.5(@types/react@19.3.3)(react@19.3.1)
-      '@testing-library/react':
-        specifier: ^16.3.0
-        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@types/react':
-        specifier: ^19.1.2
-        version: 19.3.3
-      jsdom:
-        specifier: ^26.1.0
-        version: 26.1.0
-      react:
-        specifier: ^19.1.0
-        version: 19.3.1
-      react-dom:
-        specifier: ^19.1.0
-        version: 19.3.1(react@19.3.1)
-      typescript:
-        specifier: ~5.8.3
-        version: 5.8.3
       vitest:
         specifier: ^4.1.12
         version: 4.1.12(@types/node@22.20.7)(jsdom@26.1.0)(vite@6.4.6(@types/node@22.20.7))
