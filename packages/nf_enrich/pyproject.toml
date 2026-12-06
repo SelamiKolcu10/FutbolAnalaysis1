@@ -1,9 +1,9 @@
 [project]
 name = "nf-enrich"
 version = "0.1.0"
-description = "Kanonik veriye türetilmiş alanlar: possession, faz, saha bölgeleri, xT"
+description = "Kanonik veriye türetilmiş alanlar: possession, faz, saha bölgeleri, xT, 360 kare kimliği"
 requires-python = ">=3.12"
-dependencies = ["nf-core", "numpy>=1.26"]
+dependencies = ["nf-core", "numpy>=1.26", "scipy>=1.11"]
 
 [tool.uv.sources]
 nf-core = { workspace = true }

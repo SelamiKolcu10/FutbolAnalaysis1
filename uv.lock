@@ -1293,12 +1293,14 @@ source = { editable = "packages/nf_enrich" }
 dependencies = [
     { name = "nf-core" },
     { name = "numpy" },
+    { name = "scipy" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "nf-core", editable = "packages/nf_core" },
     { name = "numpy", specifier = ">=1.26" },
+    { name = "scipy", specifier = ">=1.11" },
 ]
 
 [[package]]
