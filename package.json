@@ -1,7 +1,7 @@
 {
   "name": "netfootball-js",
   "private": true,
-  "packageManager": "pnpm@9.15.4",
+  "packageManager": "pnpm@10.34.9",
   "scripts": {
     "dev": "pnpm --filter @nf/web dev",
     "build": "pnpm --filter @nf/web build",
@@ -9,7 +9,10 @@
     "typecheck": "pnpm -r --if-present typecheck",
     "gen:api": "pnpm --filter @nf/api-client gen"
   },
+  "pnpm": {
+    "onlyBuiltDependencies": ["esbuild"]
+  },
   "devDependencies": {
-    "pnpm": "9.15.4"
+    "pnpm": "10.34.9"
   }
 }
