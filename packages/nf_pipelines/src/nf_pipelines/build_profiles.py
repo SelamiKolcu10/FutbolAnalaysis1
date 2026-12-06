@@ -47,7 +47,12 @@ from nf_engines.irreplaceability import (
 from nf_engines.match_report import MatchReport, match_reports
 from nf_engines.replacement import ReplacementRequest, ReplacementResult, replacement
 from nf_engines.role import RoleRequest, role_profiles
-from nf_engines.similarity import SimilarityRequest, SimilarityResult, similar_players_many
+from nf_engines.similarity import (
+    PoolDigest,
+    SimilarityRequest,
+    SimilarityResult,
+    similar_players_many_digest,
+)
 from nf_pipelines.result_stores import BACKENDS, open_result_store
 from nf_storage.canonical import CanonicalParquetStore
 
@@ -217,13 +222,20 @@ def similar_results(
 ) -> list[SimilarityResult]:
     """Havuzdaki her uygun oyuncu için faz grubu başına benzerlik; matris faz başına bir kez
     hesaplanır, uygun olmayan oyuncu (dakika az, kaleci) sonuçta yer almaz."""
-    players = sorted({a.player_id for md in pool for a in md.appearances})
+    return similar_results_digest(PoolDigest.of(pool, groups), groups, top_n)
+
+
+def similar_results_digest(
+    digest: PoolDigest, groups: Sequence[PhaseGroup], top_n: int = SIMILAR_TOP_N
+) -> list[SimilarityResult]:
+    """`similar_results` ile aynı, maç nesneleri yerine lig özetinden (Faz 8b, bellek)."""
+    players = sorted(digest.minutes)
     results: list[SimilarityResult] = []
     for group in groups:
         requests = [
             SimilarityRequest(query_player_id=p, phase_group=group, top_n=top_n) for p in players
         ]
-        results.extend(similar_players_many(pool, requests).values())
+        results.extend(similar_players_many_digest(digest, requests).values())
     return results
 
 
@@ -253,18 +265,34 @@ def other_league_results(
     içinde lig değiştiren oyuncu iki satır, birleşik havuzda tek örnek). Tek lig: boş."""
     if len(matches_by_league) < 2:
         return []
-    league_of_team = {
-        team: league
-        for league, ms in matches_by_league.items()
-        for md in ms
-        for team in (md.match.home_team_id, md.match.away_team_id)
-    }
+    return other_league_results_digest(
+        {league: PoolDigest.of(ms, groups) for league, ms in matches_by_league.items()},
+        {league: teams_of(ms) for league, ms in matches_by_league.items()},
+        groups,
+        top_n,
+    )
+
+
+def teams_of(matches: Sequence[MatchData]) -> set[str]:
+    return {t for md in matches for t in (md.match.home_team_id, md.match.away_team_id)}
+
+
+def other_league_results_digest(
+    digests: Mapping[str, PoolDigest],
+    teams_by_league: Mapping[str, set[str]],
+    groups: Sequence[PhaseGroup],
+    top_n: int = SIMILAR_TOP_N,
+) -> list[tuple[str, SimilarityResult]]:
+    """`other_league_results` ile aynı, lig özetlerinden (birleşik havuz = özetlerin birleşimi,
+    lig sırasıyla)."""
+    if len(digests) < 2:
+        return []
+    league_of_team = {team: league for league, teams in teams_by_league.items() for team in teams}
     leagues_of_player: dict[str, set[str]] = {}
-    for league, ms in matches_by_league.items():
-        for md in ms:
-            for a in md.appearances:
-                leagues_of_player.setdefault(a.player_id, set()).add(league)
-    pool = [md for ms in matches_by_league.values() for md in ms]
+    for league, d in digests.items():
+        for pid in d.minutes:
+            leagues_of_player.setdefault(pid, set()).add(league)
+    pool = PoolDigest.merge(list(digests.values()))
     players = sorted(leagues_of_player)
     out: list[tuple[str, SimilarityResult]] = []
     for group in groups:
@@ -272,7 +300,7 @@ def other_league_results(
             SimilarityRequest(query_player_id=p, phase_group=group, top_n=len(players))
             for p in players
         ]
-        found = similar_players_many(pool, requests)
+        found = similar_players_many_digest(pool, requests)
         for p in players:
             if p in found:
                 for league in sorted(leagues_of_player[p]):
@@ -480,35 +508,37 @@ def main(argv: list[str] | None = None) -> int:
     short = {p.player_id: p.short_name for p in players if p.short_name}
     team_names = {t.team_id: t.name for t in store.read("teams") if isinstance(t, Team)}
     parts = []
-    matches: dict[str, list[MatchData]] = {}
+    # Bellek (Faz 8b): her lig işlendikten sonra yalnız benzerlik özeti tutulur, maç nesneleri
+    # bırakılır; lig içi ve ligler arası benzerlik özetlerden (maç yoluyla birebir aynı sonuç).
+    digests: dict[str, PoolDigest] = {}
+    teams_by_league: dict[str, set[str]] = {}
     for competition_id in leagues:
-        matches[competition_id] = store.read_all_match_data(competition_id)
+        league = store.read_all_match_data(competition_id)
         part = league_collections(
-            store,
-            competition_id,
-            matches[competition_id],
-            names,
-            short,
-            team_names,
-            args.min_minutes,
+            store, competition_id, league, names, short, team_names, args.min_minutes
         )
         print(f"{competition_id}: {len(part['teams'])} takım, {len(part['role_profiles'])} profil")
         parts.append(part)
-    pools: dict[str | None, list[MatchData]] = (
-        {None: [md for ms in matches.values() for md in ms]}
-        if args.similar_pool == "all"
-        else {league_id: ms for league_id, ms in matches.items()}
-    )
+        digests[competition_id] = PoolDigest.of(league, list(PhaseGroup))
+        teams_by_league[competition_id] = teams_of(league)
+        del league
+    pools: dict[str | None, PoolDigest] = {}
+    if args.similar_pool == "all":
+        pools[None] = PoolDigest.merge(list(digests.values()))
+    else:
+        pools.update(digests)
     similar = [
         row
         for league_id, pool in pools.items()
         for row in similarity_rows(
-            similar_results(pool, list(PhaseGroup)), names, short, competition_id=league_id
+            similar_results_digest(pool, list(PhaseGroup)), names, short, competition_id=league_id
         )
     ]
     other = [
         row
-        for league_id, result in other_league_results(matches, list(PhaseGroup))
+        for league_id, result in other_league_results_digest(
+            digests, teams_by_league, list(PhaseGroup)
+        )
         for row in similarity_rows([result], names, short, competition_id=league_id)
     ]
     parts.append({"similar": similar, "similar_other_leagues": other})

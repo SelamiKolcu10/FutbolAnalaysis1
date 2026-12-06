@@ -15,7 +15,13 @@ from nf_engines.replacement import (
     PlayerReplacement,
     ReplacementResult,
 )
-from nf_engines.similarity import Scope, ScoredPlayer, SimilarityRequest, SimilarityResult
+from nf_engines.similarity import (
+    PoolDigest,
+    Scope,
+    ScoredPlayer,
+    SimilarityRequest,
+    SimilarityResult,
+)
 from nf_pipelines import build_profiles
 from nf_pipelines.build_profiles import (
     competition_ids,
@@ -322,16 +328,16 @@ def test_other_league_results_pool_all_leagues_row_per_played_league(
     pools: list[int] = []
 
     def fake_many(
-        matches: list[MatchData], requests: list[SimilarityRequest]
+        digest: PoolDigest, requests: list[SimilarityRequest]
     ) -> dict[str, SimilarityResult]:
-        pools.append(len(matches))
+        pools.append(len(digest.match_ids))
         return {
             r.query_player_id: ranked[r.query_player_id]
             for r in requests
             if r.query_player_id in ranked
         }
 
-    monkeypatch.setattr(build_profiles, "similar_players_many", fake_many)
+    monkeypatch.setattr(build_profiles, "similar_players_many_digest", fake_many)
     out = other_league_results(leagues, [PhaseGroup.IN_POSSESSION], top_n=10)
     assert pools == [3]  # tek birleşik havuz
     assert [(c, r.query_player_id, [s.player_id for s in r.ranking]) for c, r in out] == [

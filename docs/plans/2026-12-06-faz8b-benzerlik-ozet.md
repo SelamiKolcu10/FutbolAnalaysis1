@@ -17,10 +17,21 @@ nesnelerini (~1,2 GB/lig) ligler arası benzerlik için birlikte tutuyor.
 
 ## İlerleme
 
-- [ ] 1 `PoolDigest` + `SampleSpace.from_digest` + eşdeğerlik testleri
-- [ ] 2 `build_profiles` özet yolu
-- [ ] 3 gerçek veri eşdeğerliği + bellek ölçümü, `main`'e birleştirme
+- [x] 1 `PoolDigest` (`of`, `merge`), `SampleSpace.from_digest`, `similar_players_many_digest`;
+  `nf_engines.common.eligible_players` / `data_version_of_ids` (ortak); eşdeğerlik testleri.
+- [x] 2 `build_profiles`: lig işlendikten sonra özet, maç nesneleri bırakılır; `similar_results` ve
+  `other_league_results` maç alan sarmalayıcı olarak kaldı (testler yeni yolu sınar).
+- [x] 3 gerçek veri + bellek, `main`'e birleştirme.
 
 ## Sonuçlar
 
-(faz sonunda)
+Gerçek veri (ligler tek tek yüklenip özetlendi, mevcut yayınla satır satır karşılaştırma):
+
+| koleksiyon | özet yolu | eski yol | sonuç |
+|---|---|---|---|
+| `similar` | 2 736 | 2 736 | **aynı** |
+| `similar_other_leagues` | 2 775 | 2 775 | **aynı** |
+
+Benzerlik hesabı (3 lig) tepe belleği **1,53 GB**; önceki yolda yalnız üç ligin maç nesneleri
+~3,7 GB kalıcı tutuluyordu. Faz 8a (okuma tepe belleği −%64) ile birlikte `build_profiles` artık
+tek ligin belleğiyle çalışır.
