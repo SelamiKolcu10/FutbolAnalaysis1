@@ -71,8 +71,21 @@ def to_teams(meta: RawDict) -> list[Team]:
     ]
 
 
+def _stints(p: RawDict) -> list[RawDict]:
+    """Oyuncunun sahada kaldığı aralıklar: `sequences` (varsa; birden çok giriş-çıkış) yoksa
+    `by_period` (maçlar arasında sağlayıcı biçimi değişiyor). Her öğede dönem adı `name` ya da
+    `period` alanında ("period_1")."""
+    played = p.get("playing_time") or {}
+    stints: list[RawDict] = played.get("sequences") or played.get("by_period") or []
+    return stints
+
+
+def _period_no(stint: RawDict) -> int:
+    return int(str(stint.get("period") or stint["name"]).split("_")[1])
+
+
 def _played(p: RawDict) -> bool:
-    return bool((p.get("playing_time") or {}).get("sequences"))
+    return bool(_stints(p))
 
 
 def to_players(meta: RawDict) -> list[Player]:
@@ -134,10 +147,10 @@ def to_appearances(meta: RawDict) -> list[Appearance]:
             continue
         spans = [
             (
-                _expanded_minute(int(s["start_frame"]), int(s["period"].split("_")[1]), periods),
-                _expanded_minute(int(s["end_frame"]), int(s["period"].split("_")[1]), periods),
+                _expanded_minute(int(s["start_frame"]), _period_no(s), periods),
+                _expanded_minute(int(s["end_frame"]), _period_no(s), periods),
             )
-            for s in p["playing_time"]["sequences"]
+            for s in _stints(p)
         ]
         minute_in = round(min(a for a, _ in spans))
         minute_out = max(round(max(b for _, b in spans)), minute_in)

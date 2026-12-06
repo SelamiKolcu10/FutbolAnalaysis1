@@ -60,6 +60,13 @@ META: dict[str, Any] = {
         _player(13, 1, "Midfield", "AM", [(2, 39000, 57000)], start="01:00:00"),
         _player(21, 2, "Central Defender", "LCB", [(1, 10, 27010), (2, 30000, 57000)]),
         _player(22, 2, "Other", "SUB", []),  # oynamadı
+        {  # bazı maçlarda `sequences` yok, yalnız `by_period`
+            **_player(23, 2, "Full Back", "RB", []),
+            "start_time": "00:30:00",
+            "playing_time": {
+                "by_period": [{"name": "period_1", "start_frame": 18010, "end_frame": 27010}]
+            },
+        },
     ],
 }
 
@@ -91,7 +98,14 @@ def test_match_and_appearances() -> None:
     )
     assert (m.home_score, m.away_score, m.competition_id) == (2, 1, "skillcorner:61")
     apps = {a.player_id: a for a in to_appearances(META)}
-    assert set(apps) == {"skillcorner:11", "skillcorner:12", "skillcorner:13", "skillcorner:21"}
+    assert set(apps) == {
+        "skillcorner:11",
+        "skillcorner:12",
+        "skillcorner:13",
+        "skillcorner:21",
+        "skillcorner:23",
+    }
+    assert (apps["skillcorner:23"].minute_in, apps["skillcorner:23"].minute_out) == (30, 45)
     assert (apps["skillcorner:12"].minute_in, apps["skillcorner:12"].minute_out) == (0, 60)
     assert (
         apps["skillcorner:13"].minute_in,
