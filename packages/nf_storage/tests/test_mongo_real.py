@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 from pymongo.database import Database
 
-from nf_storage.mongo import PREFIX, MongoSettings, ResultMongoStore, ping
+from nf_storage.mongo import PREFIX, ApiKeyMongoStore, MongoSettings, ResultMongoStore, ping
 
 pytestmark = pytest.mark.real_db
 COLLECTION = "healthcheck"
@@ -40,3 +40,24 @@ def test_write_read_isolated(db: Database[Any], tenants: list[str]) -> None:
     assert a.read(COLLECTION) == rows
     assert len(b.read(COLLECTION)) == 2
     assert a.read(COLLECTION, {"player_id": "p3"}) == [rows[3]]
+
+
+def test_api_key_store_roundtrip(db: Database[Any]) -> None:
+    """Gerçek Atlas'ta benzersiz indeksler ve iptal; yalnızca rastgele test kaydına dokunur."""
+    digest = uuid.uuid4().hex + uuid.uuid4().hex
+    record = {
+        "key_id": digest[:12],
+        "key_hash": digest,
+        "tenant_id": f"test_{digest[:8]}",
+        "label": "real_db testi",
+        "created_at": "2026-12-06T00:00:00+00:00",
+    }
+    store = ApiKeyMongoStore(db)
+    try:
+        store.add(record)
+        assert store.find(digest) == record
+        with pytest.raises(ValueError, match="zaten var"):
+            store.add(record)
+    finally:
+        assert store.remove(record["key_id"]) == 1
+    assert store.find(digest) is None

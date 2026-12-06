@@ -52,8 +52,16 @@ Doğrulama: `uv run pytest`, ruff, mypy, lint-imports; JS test/typecheck/build; 
   api-client 8, domain 41, web 20), tip denetimi, derleme. Ekran: 390 px koyu + 1440 px açık giriş,
   hata, derin bağlantı (`/teams/wyscout:1612`) girişten sonra açılıyor, yeniden yüklemede oturum
   korunuyor, çıkış depoyu temizliyor; yatay taşma yok. Yerel API: anahtarsız 401, anahtarla 200.
-- [ ] 6: Atlas canlı doğrulaması (geçici anahtar → `/v1/me` → iptal → 401) yapılmadı.
-- [ ] `main`'e birleştirme + gönderme yapılmadı (6'dan sonra).
+- [x] 6: Atlas canlı doğrulaması. `-m real_db` anahtar deposu testi (benzersiz indeks, iptal)
+  geçti. Mongo arka uçlu API: `/v1/health?deep=true` 200; anahtarsız `/v1/teams` 401; geçici
+  anahtarla `/v1/me` 200 (`public`), `/v1/teams` 200 (58 takım); `nf_api.keys revoke` sonrası aynı
+  anahtar `/v1/me` ve `/v1/teams` 401 (anında). Atlas `api_keys` boş bırakıldı (`list`: anahtar yok).
+- [x] `main`'e birleştirildi ve gönderildi.
+
+**Pilot için kullanıcı adımı:** kulüp başına anahtar üret
+(`uv run python -m nf_api.keys create --backend mongo --tenant <kiracı> --label "<kulüp, kişi>"`),
+anahtarı güvenli kanaldan ilet. Şu an Atlas'ta hiç anahtar yok → panel ve API veri uçları anahtarsız
+kullanılamaz.
 
 Açık kararlar: kullanıcı başına giriş / rol tabanlı yetki; üretim CORS kökleri; Atlas ağ kısıtı
 (konsol); anahtar localStorage'da (XSS riski; pilot için kabul); oturum kapanınca "anahtar iptal
