@@ -34,3 +34,22 @@ def test_min_pair_minutes_filters(lineup_match: Any) -> None:
         "m0", 0, "t", "o", {"t": lineup, "o": [("o1", 0, 90, "MD")]}, {"t": [["d", "a"]]}
     )
     assert synergy([md], SynergyRequest(team_id="t", min_pair_minutes=30)).pairs == ()
+
+
+def test_out_of_possession_uses_press_chain_pairs(toy_match: Any) -> None:
+    from nf_engines import PhaseGroup
+
+    r = synergy(
+        [toy_match],
+        SynergyRequest(team_id="t1", phase_group=PhaseGroup.OUT_OF_POSSESSION, min_pair_minutes=0),
+    )
+    (pair,) = r.pairs
+    assert pair.players == ("p1", "p3")
+    assert pair.shared_minutes == 45  # p3 yalnız ilk yarı
+    assert pair.press_per90 == pytest.approx(2.0)  # 1 zincir / 45 ortak dk
+    assert (pair.passes_per90, pair.triangles_per90, pair.score) == (0.0, 0.0, 1.0)
+
+
+def test_in_possession_press_component_is_zero(toy_match: Any) -> None:
+    r = synergy([toy_match], SynergyRequest(team_id="t1", min_pair_minutes=0))
+    assert r.pairs and all(p.press_per90 == 0.0 for p in r.pairs)
