@@ -10,8 +10,9 @@ koleksiyonlar tek seferde yazılır (yazmak koleksiyonu yeniler: yalnız verilen
 Çıktı: `--backend parquet` →
 `<results>/<kiracı>/{role_profiles,teams,impacts,replacements}.parquet` (git'e girmez);
 `--backend mongo` → MongoDB `results_<koleksiyon>` (`.env`). Bölge payları
-`nf_core.DEFAULT_GRID.zones()` sırasıyladır. `impacts`: hücum fazı vazgeçilmezlik (simüle +
-gözlenen etki, düzenli oyuncular). `replacements`: aynı düzenli oyuncuların olası ve gözlenen
+`nf_core.DEFAULT_GRID.zones()` sırasıyladır. `impacts`: vazgeçilmezlik (simüle +
+gözlenen etki, düzenli oyuncular) — hücum: pas ağı; savunma: pres zinciri hacmi (Faz 6g).
+`replacements`: aynı düzenli oyuncuların olası ve gözlenen
 yedeği (faz grubundan bağımsız). `similar`: uygun oyuncu (≥ 900 dk, kaleci hariç) × faz grubu
 için SimRank'e göre en benzer 10 oyuncu; havuz `--similar-pool` (`all`: verilen tüm ligler,
 `league`: oyuncunun kendi ligi; varsayılan, Faz 5h karar kuralı: birleşik havuzda
@@ -105,6 +106,7 @@ def impact_rows(
                 {
                     "team_id": result.team_id,
                     "phase_group": result.phase_group.value,
+                    "network": result.network,
                     "player_id": p.player_id,
                     "player_name": names.get(p.player_id, p.player_id),
                     "player_short_name": (short_names or {}).get(p.player_id),
@@ -277,12 +279,29 @@ def team_replacements(league: Sequence[MatchData]) -> list[ReplacementResult]:
     return [replacement(league, ReplacementRequest(team_id=t)) for t in teams]
 
 
+# Savunma vazgeçilmezliği (Faz 6g): pres zinciri, yalnız kuralı geçen hacim metriği
+DEFENSIVE_IMPACT = IrreplaceabilityRequest(
+    team_id="_",
+    network="defensive_chain",
+    phase_group=PhaseGroup.OUT_OF_POSSESSION,
+    metrics=("pass_volume",),
+)
+
+
+def team_impact_requests(team_id: str) -> list[IrreplaceabilityRequest]:
+    """Hücum (pas ağı, Faz 3) ve savunma (pres zinciri, Faz 6g) vazgeçilmezliği."""
+    return [
+        IrreplaceabilityRequest(team_id=team_id),
+        DEFENSIVE_IMPACT.model_copy(update={"team_id": team_id}),
+    ]
+
+
 def team_impacts(league: Sequence[MatchData]) -> list[IrreplaceabilityResult]:
-    """Her takım için hücum fazı vazgeçilmezlik sonucu (Faz 3 doğrulaması bu fazda)."""
+    """Her takım için hücum ve savunma vazgeçilmezlik sonuçları."""
     teams = sorted(
         {md.match.home_team_id for md in league} | {md.match.away_team_id for md in league}
     )
-    return [irreplaceability(league, IrreplaceabilityRequest(team_id=t)) for t in teams]
+    return [irreplaceability(league, r) for t in teams for r in team_impact_requests(t)]
 
 
 def league_label(store: CanonicalParquetStore, competition_id: str) -> dict[str, str | None]:

@@ -54,6 +54,7 @@ def test_impact_rows_flatten_result_with_names_and_baseline() -> None:
     assert rows[0] == {
         "team_id": "t1",
         "phase_group": "in_possession",
+        "network": "pass_network",
         "player_id": "h",
         "player_name": "Hub Oyuncu",
         "player_short_name": "H. Oyuncu",
@@ -67,6 +68,17 @@ def test_impact_rows_flatten_result_with_names_and_baseline() -> None:
     # ad bilinmiyorsa kimlik; gözlenen etki tanımsızsa None
     assert rows[1]["player_name"] == "x" and rows[1]["player_short_name"] is None
     assert rows[1]["observed"] is None
+
+
+def test_team_impacts_add_defensive_chain_volume_only() -> None:
+    from nf_pipelines.build_profiles import DEFENSIVE_IMPACT, team_impact_requests
+
+    requests = team_impact_requests("t1")
+    assert [(r.network, r.phase_group) for r in requests] == [
+        ("pass_network", PhaseGroup.IN_POSSESSION),
+        ("defensive_chain", PhaseGroup.OUT_OF_POSSESSION),
+    ]
+    assert requests[1].metrics == ("pass_volume",) == DEFENSIVE_IMPACT.metrics
 
 
 def test_team_rows_counts_distinct_players_and_names() -> None:
