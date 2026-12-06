@@ -737,3 +737,22 @@ body {
   height: 37px;
   color: inherit;
 }
+
+/* Telefonda üst çubuk: yalnız işaret + üç menü + çıkış sığar. */
+@media (max-width: 519px) {
+  .wordmark__text {
+    display: none;
+  }
+
+  .topbar__inner {
+    gap: var(--space-2);
+  }
+
+  .topnav {
+    gap: 0;
+  }
+
+  .topnav a {
+    padding-inline: var(--space-2);
+  }
+}

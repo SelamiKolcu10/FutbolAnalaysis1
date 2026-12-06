@@ -64,7 +64,7 @@ export function AppShell() {
         <div className="topbar__inner">
           <NavLink to="/" className="wordmark" aria-label="netfootball ana sayfa">
             <Mark />
-            netfootball
+            <span className="wordmark__text">netfootball</span>
           </NavLink>
           {session && (
             <>
